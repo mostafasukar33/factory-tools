@@ -3390,6 +3390,16 @@ const T0 = Date.now();
       await M.evaluate(() => { __sh.pop = 0; }); await M.click('#mstGo'); await M.waitForFunction(() => __sh.n === 3); await M.settle(300);
       eq('الدوسة التانية بتفتح المشاركة والنافذة مفتوحة', await M.evaluate(() => [__sh.mask, __sh.pop]), [true, 0]);
       await M.evaluate(() => __sh.done()); await M.settle(300);
+      /* بطلبه 30/11/2026 («عاوزه زي الحسابات بالظبط»): الكشف بيتجهز في الخلفية أول ما النافذة تتفتح، فدوسة واحدة بتفتح المشاركة على طول */
+      await M.click('#cSt'); await M.waitForFunction(() => document.querySelector('#modal #mstS') && MkStmt.ready(), null, {timeout: 30000});
+      await M.click('#mstS');
+      eq('دوسة واحدة على «ابعت الكشف واتساب»: المشاركة اتفتحت في نفس الدوسة (الملف كان جاهز) والنافذة مفتوحة ومن غير «جاري تجهيز»', await M.evaluate(() => [__sh.n, __sh.mask, /\.pdf$/.test(__sh.f), !$('#modal').textContent.includes('جاري تجهيز')]), [4, true, true, true]);
+      await M.evaluate(() => __sh.done()); await M.settle(300);
+      await M.click('#cSt'); await M.waitForFunction(() => document.querySelector('#modal #mstS') && MkStmt.ready(), null, {timeout: 30000});
+      await M.click('#mstP [data-k=m]'); await M.click('#mstS');
+      eq('غيّر المدة وداس على طول: «جاري تجهيز» وبعدها المشاركة (مش الكشف القديم)', await M.evaluate(() => [__sh.n, $('#modal').textContent.includes('جاري تجهيز')]), [4, true]);
+      await M.waitForFunction(() => __sh.n === 5, null, {timeout: 30000});
+      await M.evaluate(() => __sh.done()); await M.settle(300);
       await M.evaluate(() => { delete navigator.share; delete navigator.canShare; });
       await M.evaluate(() => closeModal()); await M.settle(100);
       const vid = await M.evaluate(() => Object.values(S.sup).find(v => !v.del && v.name && v.s).id);

@@ -3430,6 +3430,39 @@ const T0 = Date.now();
       await M.evaluate(() => nav('')); await M.settle(100);
     }
 
+    sec('٢٢ب١أ) حركة السوق: أحمد فاتح من سامسونج (بيرفض الـ PDF) = زرار بينقل التطبيق لكروم مربوط، وفي كروم «ثبّت التطبيق»');
+    {
+      /* بطلبه 1/12/2026: «نفذ» (النقل لكروم بدوسة، والتثبيت من جوه التطبيق) */
+      const SUA = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36';
+      await bg(M, 'sync()'); await M.settle(200);
+      await M.evaluate(ua => { Object.defineProperty(navigator, 'userAgent', {configurable: true, get: () => ua}); window.__mv = []; window.__mvo = mvOpen; window.mvOpen = u => __mv.push(u);
+        window.__vfq = S.vf && S.vf.q; if (S.vf) S.vf.q = {}; window.__wal = S.wal; S.wal = [{o: 'أحمد', n: 'أحمد', p: '01000000001', t: ['vf']}]; nav(''); }, SUA); await M.settle(150);
+      eq('سامسونج: كارت فوق الرئيسية بزرار «افتح التطبيق في كروم»', await M.evaluate(() => [!!$('#main > .mvc:first-child #qMv'), $('#qMv').textContent.includes('كروم'), pending().length]), [true, true, 0]);
+      await M.evaluate(() => { S.vf.q.x_test = [1, 'op', 0]; }); await M.click('#qMv');
+      eq('حركة لسه بتتأكد في الشيت: مبيتنقلش وبيقوله يستنى', await M.evaluate(() => [__mv.length, $('#toast').textContent.includes('استنى')]), [0, true]);
+      await M.evaluate(() => { delete S.vf.q.x_test; Object.defineProperty(document, 'hidden', {configurable: true, get: () => !!window.__hid}); });
+      await M.click('#qMv');
+      const mv = await M.evaluate(() => { const m = (__mv[0] || '').match(/^intent:\/\/([^#]+)#(marketjoin=([\w-]+))#Intent;scheme=https;package=com\.android\.chrome;end$/), o = m && JSON.parse(decodeURIComponent(escape(atob(m[3].replace(/-/g, '+').replace(/_/g, '/')))));
+        return [!!m, m && m[1] === location.host + location.pathname, !!o && o.u === S.u && o.k === S.k && o.mv === 1 && JSON.stringify(o.w) === JSON.stringify(S.wal), m && m[2]]; });
+      eq('مفيش حاجة مستنية: كروم بيتفتح على نفس التطبيق ومعاه الربط وأرقام التحويل (intent لكروم)', mv.slice(0, 3), [true, true, true]);
+      await M.evaluate(() => { __hid = true; document.dispatchEvent(new Event('visibilitychange')); __hid = false; document.dispatchEvent(new Event('visibilitychange')); });
+      await M.waitForFunction(() => document.querySelector('.mvc.ok'));
+      eq('كروم اتفتح (التطبيق راح الخلفية): الكارت بيقول «اتنقل لكروم، امسح الأيقونة دي»', await M.evaluate(() => [!!S.mvd, $('.mvc.ok').textContent.includes('امسح الأيقونة'), !!$('#qMv')]), [true, true, true]);
+      await M.click('#qMv'); await M.waitForFunction(() => document.querySelector('#modal #mvCp'), null, {timeout: 8000});
+      await M.click('#mvCp'); await M.waitForFunction(() => $('#toast').textContent.includes('اتنسخ'));
+      eq('كروم مفتحش في 3 ثواني: «انسخ الرابط» بيدّيه رابط الربط يلصقه في كروم', await M.evaluate(async () => { const t = await navigator.clipboard.readText(); return t.startsWith(location.origin + location.pathname + '#marketjoin='); }), true);
+      await M.evaluate(() => { closeModal(); delete S.mvd; delete navigator.userAgent; delete document.hidden; window.mvOpen = __mvo; S.vf.q = Object.assign(__vfq || {}, S.vf.q); if (__wal) S.wal = __wal; else delete S.wal; save(); nav(''); }); await M.settle(150);
+      eq('كروم أو آيفون: مفيش كارت النقل', await M.evaluate(() => !!$('#qMv')), false);
+      const DC = await newDevice(browser, base, sheets), C = await DC.page('market.html#' + mv[3]); await C.settle(1500);
+      eq('في كروم: اتربط لوحده من النقل (والرابط اتشال)، وأرقام التحويل وصلت، وكارت «ثبّت التطبيق» فوق', await C.evaluate(() => [location.hash, !!S.u && !!S.k, (S.wal || [])[0] && S.wal[0].p, S.inst, !!$('#main > .mvc:first-child') && $('.mvc').textContent.includes('ثبّت التطبيق')]), ['', true, '01000000001', 1, true]);
+      await C.evaluate(() => { const e = new Event('beforeinstallprompt', {cancelable: true}); e.prompt = () => { window.__pr = 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({outcome: 'accepted'}); dispatchEvent(e); });
+      await C.waitForFunction(() => document.querySelector('#qIn')); await C.click('#qIn'); await C.waitForFunction(() => window.__pr === 1);
+      await C.evaluate(() => dispatchEvent(new Event('appinstalled'))); await C.waitForFunction(() => !document.querySelector('.mvc'));
+      eq('«ثبّت التطبيق» بيفتح سؤال التثبيت بتاع كروم، وبعد التثبيت الكارت بيختفي', await C.evaluate(() => [__pr, S.inst, $('#toast').textContent.includes('اتثبت')]), [1, 0, true]);
+      eq('النقل لكروم: مفيش أخطاء في الصفحة', DC.errs, []);
+      await DC.close();
+    }
+
     sec('٢٢ب٢) حركة السوق: أحمد بيسجل فاتورة/مرتجع شراء للمورد ببنودها (اقتراحات بآخر سعر) وبتدخل الحسابات لوحدها وإشعار في الوارد');
     {
       const VN = 'مورد تجربة', vid = await A.evaluate(n => liveParties().find(x => x.name === n).id, VN), ib0 = await A.evaluate(id => balance(id), vid);

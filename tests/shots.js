@@ -291,6 +291,16 @@ const SCREENS = [
   {name: 'mkt-homeinv-m-dark', app: 'mkt', vp: MOB, dark: true, full: true, go: async M => { await M.evaluate(() => { ldTab = 'inv'; nav(''); drawHome(); }); }},
   {name: 'mkt-cust-m-dark', app: 'mkt', vp: MOB, dark: true, go: mktGo('c')},
   {name: 'mkt-arch-m-dark', app: 'mkt', vp: MOB, dark: true, go: mktGo('a')},
+  /* النقل لكروم (بطلبه 1/12/2026): أحمد فاتح من سامسونج ← الكارت، كروم مفتحش، اتنقل، وفي كروم «ثبّت التطبيق» */
+  ...[['mkt-mv-m', 1, 0, 0, 0, 0], ['mkt-mvhelp-m', 1, 0, 0, 0, 1], ['mkt-mvd-m', 1, 1, 0, 0, 0], ['mkt-inst-m', 0, 0, 1, 1, 0], ['mkt-inst2-m', 0, 0, 0, 1, 0]].map(([name, sam, mvd, pr, inst, help]) => ({name, app: 'mkt', vp: MOB, go: async M => {
+    await M.evaluate(([sam, mvd, pr, inst, help]) => {
+      if (sam) Object.defineProperty(navigator, 'userAgent', {configurable: true, get: () => 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36'}); else delete navigator.userAgent;
+      if (mvd) S.mvd = nowS(); else delete S.mvd;
+      if (inst) S.inst = 1; else delete S.inst;
+      mvPrompt = pr ? {prompt: () => Promise.resolve(), userChoice: Promise.resolve({})} : null;
+      nav(''); drawHome(); if (help) mvHelp();
+    }, [sam, mvd, pr, inst, help]);
+  }})),
   /* عهدة حسن (lib/hsn.js): تطبيق المرتبات متربط وفيه بيانات تجريبية (من غير نت، db.pay جاهز) */
   {name: 'acc-hsn-cash-m', app: 'acc', vp: MOB, go: async A => { await A.evaluate(HSSHOT); await accEval(`cashView = 'type'; cashMode = 'week'; cashDay = ''; cashOpenV = false; go('cash'); renderCash()`)(A); }},
   {name: 'acc-hsn-m', app: 'acc', vp: MOB, go: async A => { await A.evaluate(HSSHOT); await accEval(`go('cash'); renderCash()`)(A); await A.evaluate(() => hsLoad('hsWin')); await A.waitForSelector('#hsM'); }},

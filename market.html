@@ -94,6 +94,7 @@ html[data-theme=dark] .seg button.on{background:#3a352a;color:var(--ink)}
 /* الطلبيات والتسعير: صف لوحده بعيد عن زراير الفلوس (علشان ميدوسش عليهم غلط) */
 .xrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 6px;padding-top:14px;border-top:2px solid var(--line)}
 .xb{min-height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font:inherit;font-weight:700;font-size:var(--f2);color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.mvc{background:var(--gold-l);border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;margin-bottom:10px;text-align:center}.mvc b{display:block;font-size:var(--f3);font-weight:800}.mvc span{display:block;color:var(--sub);font-size:var(--f2);font-weight:600;margin-top:2px}.mvc.ok{background:var(--green-l);border-color:var(--green)}.mvc .lnk{margin-top:4px}
 .pnl{width:100%;margin-top:10px;min-height:42px;border:1.5px dashed var(--tr);background:var(--tr-l);color:var(--tr);border-radius:12px;font:inherit;font-weight:700;font-size:var(--f2);cursor:pointer;padding:6px 10px}
 .fbt td small .st{display:inline;margin-inline-start:6px}
 .fbt .n.tr{color:var(--tr)}
@@ -572,8 +573,11 @@ booted.then(function join() {
   history.replaceState(null, '', location.pathname);
   if (!o || !o.u || !o.k) { setTimeout(() => toast('الرابط ناقص. اطلب من مصطفى يبعته تاني.', 8000), 300); return; }
   if (S.u !== o.u) { S.cursor = 0; S.st = {}; S.cust = {}; S.sup = {}; Object.values(S.ops).forEach(x => { delete x.sy; }); delete S.xs; if (mkx) { mkx.stop(); mkx = null; } }
-  S.u = o.u; S.k = o.k; S.bad = false; save();
-  setTimeout(() => toast('✔ التطبيق اتربط. ممكن تحطه على الشاشة الرئيسية.', 5000), 300);
+  S.u = o.u; S.k = o.k; S.bad = false;
+  if (Array.isArray(o.w) && !Array.isArray(S.wal)) S.wal = o.w;   // اتنقل من سامسونج (mvGo): أرقام التحويل اللي عدّلها بتيجي معاه
+  if (o.mv) S.inst = 1;
+  save();
+  setTimeout(() => toast(o.mv ? '✔ التطبيق اتنقل لكروم واتربط. دوس «ثبّت التطبيق» اللي فوق.' : '✔ التطبيق اتربط. ممكن تحطه على الشاشة الرئيسية.', 6000), 300);
 });
 
 /* ====================== الحسابات ====================== */
@@ -1075,6 +1079,58 @@ booted.then(async () => {
 /* دوسة على الإشعار والتطبيق مفتوح: sw.js بيقول افتح الطلبيات */
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'go-ord' && ready) ordLoad('ordOpen'); });
 
+/* ---------- النقل لكروم والتثبيت (بطلب مصطفى 1/12/2026) ----------
+   متصفح سامسونج بيرفض يبعت أي PDF (كشف الحساب بيروح صور، lib/mkstmt.js). فلو أحمد فاتح منه: كارت فوق الرئيسية بزرار بيفتح التطبيق في كروم
+   مربوط لوحده (نفس رابط الربط + أرقام التحويل بتاعته، والمفتاح بيروح لكروم على نفس الموبايل بس، مبيعديش على أي سيرفر)،
+   وبس لو مفيش ولا حاجة مستنية تتبعت أو تتأكد في الشيت (vf.q). ولو كروم مفتحش في 3 ثواني: «انسخ الرابط» والصقه في كروم.
+   وفي كروم (أو أي متصفح بيعرض التثبيت) كارت «ثبّت التطبيق» بيفتح سؤال التثبيت بتاع المتصفح نفسه */
+const mvSam = () => /SamsungBrowser/i.test(navigator.userAgent || '');
+const mvB64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const mvBusy = () => pending().length + ['ord', 'prc'].reduce((n, k) => n + Object.values(S[k] || {}).filter(o => o.sy !== o.upd).length, 0) + Object.keys((S.vf && S.vf.q) || {}).length;
+const mvJoin = () => { const p = {u: S.u, k: S.k, mv: 1}; if (Array.isArray(S.wal)) p.w = S.wal; return 'marketjoin=' + mvB64(JSON.stringify(p)); };
+const mvIntent = () => `intent://${location.host}${location.pathname}#${mvJoin()}#Intent;scheme=https;package=com.android.chrome;end`;
+let mvAt = 0, mvPrompt = null;
+function mvGo() {
+  if (mvBusy()) { sync(); return toast('لسه فيه حركات بتتبعت. استنى دقيقتين وجرّب تاني (لازم يبقى مكتوب فوق «متصل»).', 7000); }
+  const at = mvAt = Date.now(); mvOpen(mvIntent());
+  setTimeout(() => { if ((!S.mvd || S.mvd < at) && !document.hidden) mvHelp(); }, 3000);
+}
+function mvOpen(u) { location.href = u; }
+function mvHelp() {
+  modal(`<h3>كروم مفتحش؟</h3><p class="hint" style="text-align:right">١- دوس «انسخ الرابط» اللي تحت.<br>٢- افتح كروم، والصق الرابط في الخانة اللي فوق خالص.<br>٣- التطبيق هيفتح مربوط لوحده، ودوس «ثبّت التطبيق».</p>
+    <button class="big b-cash" id="mvCp" type="button">📋 انسخ الرابط</button><button class="big b-home" id="mvX" type="button">رجوع</button>`);
+  $('#mvX').onclick = closeModal;
+  $('#mvCp').onclick = async () => {
+    const u = location.origin + location.pathname + '#' + mvJoin();
+    try { await navigator.clipboard.writeText(u); toast('✔ اتنسخ. افتح كروم والصقه فوق', 6000); }
+    catch (e) { $('#mvCp').outerHTML = `<input class="inp" readonly value="${esc(u)}" style="direction:ltr" onclick="this.select()">`; }
+  };
+}
+/* كروم فتح فعلاً (التطبيق راح الخلفية بعد الدوسة) = اتنقل، والكارت بيقول امسح الأيقونة دي */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mvAt && Date.now() - mvAt < 60000) { mvAt = 0; S.mvd = nowS(); save(); }
+  else if (!document.hidden && S && S.mvd && scr.v === 'home' && !$('#mask').classList.contains('on')) drawHome();
+});
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); mvPrompt = e; booted.then(() => { if (scr.v === 'home' && !$('#mask').classList.contains('on')) drawHome(); }); });
+addEventListener('appinstalled', () => { mvPrompt = null; booted.then(() => { S.inst = 0; save(); if (scr.v === 'home') drawHome(); }); toast('✔ اتثبت. افتحه من الأيقونة اللي على الشاشة', 7000); });
+function mvCard() {
+  if (!S.u || S.bad) return '';
+  if (mvSam()) return S.mvd
+    ? '<div class="mvc ok"><b>✅ التطبيق اتنقل لكروم</b><span>افتحه من الأيقونة الجديدة، وامسح الأيقونة دي.</span><button class="lnk" id="qMv" type="button">افتحه في كروم تاني</button></div>'
+    : '<div class="mvc"><b>📄 علشان كشف الحساب يتبعت PDF</b><span>افتح التطبيق من كروم. مرة واحدة بس، وكل حاجة بتتنقل لوحدها.</span><button class="big b-cash" id="qMv" type="button">افتح التطبيق في كروم</button></div>';
+  if (pnStand()) { if (S.inst) { S.inst = 0; save(); } return ''; }
+  if (mvPrompt) return '<div class="mvc"><b>📲 ثبّت التطبيق على الشاشة</b><span>علشان يفتح من أيقونة زي أي برنامج.</span><button class="big b-cash" id="qIn" type="button">📲 ثبّت التطبيق</button></div>';
+  return S.inst ? '<div class="mvc"><b>📲 ثبّت التطبيق على الشاشة</b><span>من قايمة كروم (⋮ فوق) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</span></div>' : '';
+}
+function mvBind() {
+  if ($('#qMv')) $('#qMv').onclick = mvGo;
+  if ($('#qIn')) $('#qIn').onclick = async () => {
+    const p = mvPrompt; if (!p) return; mvPrompt = null;
+    try { await p.prompt(); await p.userChoice; } catch (e) {}   // سؤال التثبيت بيتفتح مرة واحدة: لو قال لأ الكارت بيقول يثبّت من قايمة كروم
+    drawHome();
+  };
+}
+
 /* ---------- الرئيسية: اللي معايا + حركات النهارده ---------- */
 let homeDays = 3;   // أيام فاتت بتفضل ظاهرة تحت النهارده، وبيزود بزرار
 function drawHome() {
@@ -1083,7 +1139,7 @@ function drawHome() {
   all.forEach(o => { const d = dayOf(o.ts); if (d !== t) { if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(o); } });
   const days = [...byDay.keys()].filter(d => ldHas(byDay.get(d))).sort().reverse(), earlier = days.slice(0, homeDays);
   const k = cntOf(t), on = ordN(), lt = lateList().length;   /* كارت "مطلوب تحصّل من دول" اتشال من هنا بطلب مصطفى 23/10/2026 */
-  $('#main').innerHTML = `${bk.length ? `<button class="alert" id="bk" type="button">🔴 مصطفى رجّعلك ${bk.length === 1 ? 'عملية' : bk.length + ' عمليات'} تصلحها — دوس هنا</button>` : ''}
+  $('#main').innerHTML = `${mvCard()}${bk.length ? `<button class="alert" id="bk" type="button">🔴 مصطفى رجّعلك ${bk.length === 1 ? 'عملية' : bk.length + ' عمليات'} تصلحها — دوس هنا</button>` : ''}
     <section class="panel cashc"><div class="ch"><div class="m"><span>معاك كاش دلوقتي</span><small>الفلوس اللي في إيدك</small></div><b class="money ${cn < 0 ? 'neg' : ''}" id="cashT">${fmtN(cn)}</b></div>
       <div class="cap">النهارده</div>${pnHtml(s, 3, true)}
       ${k ? `<button class="kline ${k.amt === k.sys ? 'ok' : 'bad'}" id="kBtn" type="button">🔒 قفلت يومك ${timeOf(k.ts)}: ${k.amt === k.sys ? 'مظبوط ✓' : `${k.amt < k.sys ? 'ناقص' : 'زيادة'} <span class="money">${fmt(k.amt - k.sys)}</span>`}${k.sys !== cn ? ' <em>· فيه حركات بعد القفل، قفّل تاني</em>' : ''}</button>`
@@ -1098,6 +1154,7 @@ function drawHome() {
     ${days.length > earlier.length ? '<button class="more" id="hMore" type="button" style="margin-top:12px">اعرض أيام أقدم</button>' : ''}
     <button class="lnk" id="goArch" type="button">الأرشيف (أسابيع وشهور) ›</button>`;
   if ($('#bk')) $('#bk').onclick = () => editSheet(bk[0]);
+  mvBind();
   $('#qOrd').onclick = () => ordLoad('ordOpen');
   $('#qPrc').onclick = () => ordLoad('prcOpen');
   $('#qWal').onclick = () => wlOpen();

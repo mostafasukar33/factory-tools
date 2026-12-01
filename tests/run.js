@@ -3400,6 +3400,24 @@ const T0 = Date.now();
       eq('غيّر المدة وداس على طول: «جاري تجهيز» وبعدها المشاركة (مش الكشف القديم)', await M.evaluate(() => [__sh.n, $('#modal').textContent.includes('جاري تجهيز')]), [4, true]);
       await M.waitForFunction(() => __sh.n === 5, null, {timeout: 30000});
       await M.evaluate(() => __sh.done()); await M.settle(300);
+      /* بطلبه 1/12/2026 («مازال بيعمل كدا، عاوز حل جذري»): متصفح سامسونج (عند أحمد) بيرفض أي PDF في المشاركة، فعليه الكشف بيتبعت صور صفحاته من أول دوسة،
+         وأي موبايل تاني رفض الـ PDF من دوسة جديدة الدوسة الجاية صور مش تنزيل */
+      const dlt = () => { const t = $('#toast'); return t.style.display === 'block' && t.textContent.includes('اتنزّل'); };
+      await M.evaluate(() => { __sh.n = 0; __sh.mode = 'ok';
+        Object.defineProperty(navigator, 'share', {configurable: true, value: d => { __sh.n++; __sh.mask = $('#mask').classList.contains('on'); __sh.ty = d.files.map(f => f.type); __sh.nm = d.files.map(f => f.name);
+          return __sh.mode === 'pdfno' && d.files[0].type === 'application/pdf' ? Promise.reject(new DOMException('Permission denied', 'NotAllowedError')) : new Promise(r => { __sh.done = r; }); }});
+        Object.defineProperty(navigator, 'userAgent', {configurable: true, get: () => 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36'}); });
+      await M.click('#cSt'); await M.waitForFunction(() => document.querySelector('#modal #mstS') && MkStmt.ready(), null, {timeout: 30000});
+      await M.click('#mstS'); await M.waitForFunction(() => __sh.n === 1);
+      eq('سامسونج إنترنت: دوسة واحدة بتفتح المشاركة بصور صفحات الكشف (JPG) مش PDF، والنافذة مفتوحة ومفيش تنزيل', await M.evaluate(dl => [__sh.mask, __sh.ty.length >= 1 && __sh.ty.every(t => t === 'image/jpeg'), __sh.nm.every(n => /^kashf-\d+\.jpg$/.test(n)), eval(dl)()], String(dlt)), [true, true, true, false]);
+      await M.evaluate(() => __sh.done()); await M.settle(300);
+      await M.evaluate(() => { delete navigator.userAgent; __sh.mode = 'pdfno'; });
+      await M.click('#cSt'); await M.waitForFunction(() => document.querySelector('#modal #mstS') && MkStmt.ready(), null, {timeout: 30000});
+      await M.click('#mstS'); await M.waitForFunction(() => document.querySelector('#modal #mstGo'));
+      eq('موبايل تاني رفض الـ PDF من دوسة جديدة: «✔ الكشف جاهز» بزرار (مش تنزيل)', await M.evaluate(dl => [__sh.n, __sh.ty[0], !!$('#mstGo'), eval(dl)()], String(dlt)), [2, 'application/pdf', true, false]);
+      await M.click('#mstGo'); await M.waitForFunction(() => __sh.n === 3);
+      eq('… والدوسة التانية بتبعت صور الصفحات والنافذة مفتوحة', await M.evaluate(() => [__sh.ty.every(t => t === 'image/jpeg'), __sh.mask]), [true, true]);
+      await M.evaluate(() => { __sh.done(); __sh.mode = 'ok'; }); await M.settle(300);
       await M.evaluate(() => { delete navigator.share; delete navigator.canShare; });
       await M.evaluate(() => closeModal()); await M.settle(100);
       const vid = await M.evaluate(() => Object.values(S.sup).find(v => !v.del && v.name && v.s).id);

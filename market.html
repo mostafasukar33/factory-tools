@@ -789,15 +789,20 @@ async function sync() {
     };
     await pullFrom(S.cursor, nx => { S.cursor = nx; });
     /* المراجعة (فوق vfOf): اللي اتبعت من دقيقتين أو أكتر لازم يكون في الشيت، وإلا بيتبعت تاني */
-    const R = Date.now(), full = R - (vf.full || 0) > VF_FULL;
-    if (full || (R - (vf.at || 0) >= VF_LAG && (S.cursor > vf.b || Object.values(vf.q).some(q => q[2] <= R - VF_LAG)))) {
+    /* رقم السيرفر (1e12 وفوق) ورقم الشيت مينفعش يتقارنوا (3/12/2026، «لسه فيه حركات بتتبعت» عند أحمد وهو متصل ومفيش حاجة مستنية):
+       لو المراجعة بدأت من رقم من النوع التاني كانت بتقرا ولا حاجة، فكل اللي اتبعت يبان ضايع ويتبعت تاني كل دقيقتين ومبيخلصش.
+       فساعتها قراية كاملة، وvf.b بياخد آخر نقطة من نفس نوع الرقم اللي شغالين بيه دلوقتي */
+    const R = Date.now(), big = x => (x || 0) >= 1e12;
+    const due = R - (vf.at || 0) >= VF_LAG && (S.cursor > vf.b || Object.values(vf.q).some(q => q[2] <= R - VF_LAG));
+    const mix = due && big(vf.b) !== big(S.cursor), full = mix || R - (vf.full || 0) > VF_FULL;
+    if (full || due) {
       const seen = await pullFrom(full ? 0 : vf.b, nx => { if (nx > S.cursor) S.cursor = nx; });
       const gone = [], has = (id, u) => (seen.get(id) || 0) >= u;
       Object.keys(vf.q).forEach(id => { const q = vf.q[id]; if (q[2] > R - VF_LAG) return; if (!has(id, q[0])) gone.push([id, q[1]]); delete vf.q[id]; });
       if (full) { [['op', S.ops], ['ord', S.ord], ['prc', S.prc]].forEach(([k, box]) => Object.values(box).forEach(o => { if (o.upd && o.sy === o.upd && !vf.q[o.id] && !has(o.id, o.upd)) gone.push([o.id, k]); })); vf.full = R; }
       gone.forEach(([id, k]) => { const o = (k === 'op' ? S.ops : S[k])[id]; if (o) delete o.sy; });
-      let nb = null; vf.ck.forEach(c => { if (c[0] <= R - VF_LAG) nb = c; });
-      if (nb) { if (nb[1] > vf.b) vf.b = nb[1]; vf.ck = vf.ck.filter(c => c[0] >= nb[0]); }
+      let nb = null; vf.ck.forEach(c => { if (c[0] <= R - VF_LAG && big(c[1]) === big(S.cursor)) nb = c; });
+      if (nb) { if (nb[1] > vf.b || big(nb[1]) !== big(vf.b)) vf.b = nb[1]; vf.ck = vf.ck.filter(c => c[0] >= nb[0]); }
       vf.at = R;
       if (gone.length) { changed = true; again = true; }   // ضاع من الشيت: يتبعت تاني على طول
     }

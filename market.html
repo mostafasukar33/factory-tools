@@ -1306,16 +1306,18 @@ function drawSuppliers(q0) {
   draw(); $('#vq').oninput = draw;
 }
 /* حساب المورد: رصيده، الدفعات اللي سجلتها ولسه عند مصطفى، وكشف الحساب (الأحدث فوق) بالرصيد بعد كل سطر */
-let vShow = 30;
+let vShow = 30, vOps = 15;
 function drawSup() {
   const v = suppliers().get(scr.sid);
   if (!v) return nav('v', true);
   let run = v.ob; const rows = v.r.map(x => { run += x[3]; return {d: x[0], k: x[1], t: x[2], x: x[3], n: x[4] || '', run}; }).reverse(), shown = rows.slice(0, vShow);
+  /* كل اللي سجله على المورد ده (بطلبه 3/12/2026 «التعديل في الموردين برضو» زي العملاء): حتى اللي اتنقل، والدوسة بتعدّل أو تمسح */
+  const byN = supByName(), mine = liveOps().filter(o => isSupOp(o) && supIdOf(o, byN) === v.id).sort((a, b) => b.ts - a.ts), mShown = mine.slice(0, vOps);
   $('#main').innerHTML = `<div class="cust"><b>${esc(v.name)}<small class="lp">${esc(supLast(v))}</small></b><div><span>${supWord(v.bal)}</span>${v.bal ? `<b class="money">${fmt(v.bal)}</b>` : ''}</div></div>
     <button class="big b-sup" id="vPay" type="button">🏭 دفعتله</button>
     <div class="sdb"><button class="big b-sdi" id="vInv" type="button">🧾 فاتورة شراء</button><button class="big b-sdr" id="vRt" type="button">↩️ مرتجع شراء</button></div>
     <button class="more" id="vSt" type="button" style="margin-top:10px">📄 ابعت كشف حساب</button>
-    ${v.pend.length ? `<div class="lbl" style="margin-top:16px"><span>سجلتها ولسه منزلتش عند مصطفى (${v.pend.length})</span><span>محسوبة في رصيده</span></div><div class="list">${v.pend.sort((a, b) => b.ts - a.ts).map(o => opRow(o, true, true)).join('')}</div>` : ''}
+    ${mine.length ? `<div class="lbl" style="margin-top:16px"><span>كل اللي سجلته على المورد ده (${mine.length})</span><span>دوس تعدّل أو تمسح</span></div><div class="list" id="vOps">${mShown.map(o => opRow(o, true, true)).join('')}</div>${mine.length > mShown.length ? '<button class="more" id="vOMore" type="button" style="margin-top:10px">اعرض أقدم</button>' : ''}${v.pend.length ? `<p class="hint">اللي لسه منزلتش عند مصطفى (${v.pend.length}) محسوبة في رصيده.</p>` : ''}` : ''}
     <div class="lbl" style="margin-top:16px"><span>كشف الحساب${v.from ? ' من ' + dispDate(v.from) : ''}</span><span>الرصيد بعدها</span></div>
     <div class="list sst">${shown.map(r => `<div class="row ${r.x > 0 ? 'd-inv' : 'd-out'}"><div class="m"><b>${esc(r.t)}</b><small>${dispDate(r.d)}${r.n ? ' · ' + esc(r.n) : ''}</small></div><div class="a"><b class="money">${r.x < 0 ? '−' : '+'}${fmt(r.x)}</b><small>${fmt(r.run)}${r.run < 0 ? ' عليه' : ''}</small></div></div>`).join('')}
       ${rows.length > shown.length ? '' : `<div class="row ob"><div class="m"><b>رصيد سابق</b><small>${v.from ? 'قبل ' + dispDate(v.from) : ''}</small></div><div class="a"><b class="money">${fmt(v.ob)}</b><small>${supWord(v.ob)}</small></div></div>`}</div>
@@ -1326,6 +1328,7 @@ function drawSup() {
   $('#vRt').onclick = () => nav('vd/' + v.id + '/srt');
   $('#vSt').onclick = () => mkStOpen(v.st, {name: v.name, sup: true, pend: v.pend});
   if ($('#vMore')) $('#vMore').onclick = () => { vShow += 30; drawSup(); };
+  if ($('#vOMore')) $('#vOMore').onclick = () => { vOps += 15; drawSup(); };
   bindOps('#main');
 }
 

@@ -3500,6 +3500,9 @@ const T0 = Date.now();
       /* مرتجع شراء (بطلبه 26/11/2026 «زي عندي»): الزرار اسمه «مرتجع شراء» زي الحسابات */
       await M.evaluate(id => nav('v/' + id), vid); await M.settle(150);
       eq('حساب المورد عند أحمد: زرار «↩️ مرتجع شراء» زي الحسابات', await M.evaluate(() => $('#vRt').textContent), '↩️ مرتجع شراء');
+      /* بطلبه 3/12/2026 «التعديل في الموردين برضو»: اللي اتنقل بيفضل في حساب المورد والدوسة بتفتح التعديل زي العملاء */
+      eq('حساب المورد: الفاتورة اللي اتنقلت لسه ظاهرة في «كل اللي سجلته» والدوسة بتفتح تعديلها', [await M.evaluate(oid => [!!$(`#vOps .row[data-o="${oid}"]`), $(`#vOps .row[data-o="${oid}"]`) ? opState(S.ops[oid]) : ''], op.id), (await M.click(`#vOps .row[data-o="${op.id}"]`), await M.settle(200), await M.evaluate(oid => [scr.v, scr.op === oid], op.id))], [[true, 'done'], ['sdoc', true]]);
+      await M.evaluate(id => nav('v/' + id), vid); await M.settle(150);
       await M.evaluate(id => nav('vd/' + id + '/srt'), vid); await M.settle(200);
       await M.fill('#sdL .sdi:first-child [data-f=name]', 'خامة تجربة'); await M.evaluate(() => $('#sdL [data-f=name]').dispatchEvent(new Event('change')));
       await M.fill('#sdL .sdi:first-child [data-f=qty]', '1');

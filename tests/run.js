@@ -3832,6 +3832,12 @@ const T0 = Date.now();
       eq('رقم سيرفر والسحب من الشيت: بيقرا كله ويلاقيها، فمفيش حاجة مستنية ومبيبعتش تاني', await M.evaluate(o => [Object.keys(S.vf.q).length, S.ops[o].sy === S.ops[o].upd, pending().length, mvBusy()], o3), [0, true, 0, 0]);
       await M.evaluate(o => { S.vf.q[o] = [S.ops[o].upd, 'op', Date.now()]; }, o3); await age(M, 'S.vf'); await bg(M, 'sync()'); await M.settle(150);
       eq('والمراجعة اللي بعدها البداية بقت رقم شيت ومفيش حاجة مستنية', await M.evaluate(() => [S.vf.b < 1e12, mvBusy()]), [true, 0]);
+      /* حركة موجودة في الشيت من بدري واتقال عليها ضاعت غلط مرة: بتتبعت تاني والشيت مبيكتبهاش برقم جديد، فالقراية من vf.b مكانتش بتلاقيها أبداً */
+      for (let k = 0; k < 2; k++) {
+        await M.evaluate(o => { S.vf.b = S.cursor; S.vf.ck = [[Date.now(), S.cursor]]; S.vf.q[o] = [S.ops[o].upd, 'op', Date.now()]; S.vf.at = 0; }, o3);
+        await age(M, 'S.vf'); await bg(M, 'sync()'); await M.settle(150); await bg(M, 'sync()'); await M.settle(150);
+      }
+      eq('حركة موجودة واتقال عليها ضاعت غلط: قراية كاملة بتلاقيها، فمفيش حاجة مستنية على طول', await M.evaluate(o => [Object.keys(S.vf.q).length, S.ops[o].sy === S.ops[o].upd, mvBusy()], o3), [0, true, 0]);
 
       /* نرجّع زي ما كنا: أحمد بيمسح التلاتة (المنقول بيتشال من الحسابات لوحده) */
       await M.evaluate(ids => { ids.forEach(id => { S.ops[id].del = true; bump(S.ops[id]); }); save(); }, [o1, o2, o3]);

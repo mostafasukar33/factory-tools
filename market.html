@@ -796,8 +796,13 @@ async function sync() {
     const due = R - (vf.at || 0) >= VF_LAG && (S.cursor > vf.b || Object.values(vf.q).some(q => q[2] <= R - VF_LAG));
     const mix = due && big(vf.b) !== big(S.cursor), full = mix || R - (vf.full || 0) > VF_FULL;
     if (full || due) {
-      const seen = await pullFrom(full ? 0 : vf.b, nx => { if (nx > S.cursor) S.cursor = nx; });
+      const pg = nx => { if (nx > S.cursor) S.cursor = nx; };
+      let seen = await pullFrom(full ? 0 : vf.b, pg);
       const gone = [], has = (id, u) => (seen.get(id) || 0) >= u;
+      /* قبل ما نقول «ضاع»: قراية كاملة تتأكد (3/12/2026، أحمد متصل و«لسه فيه حركات بتتبعت» على طول).
+         السطر اللي اتقال عليه ضاع غلط مرة كان بيتبعت تاني، والشيت والسيرفر عندهم نفس الوقت فمبيكتبوهوش تاني برقم جديد،
+         فالقراية من vf.b مبتجيبوش، فيبان ضايع تاني ويتبعت كل دقيقتين للأبد. القراية الكاملة بتحصل بس لو فيه حاجة باينة ضايعة */
+      if (!full && Object.keys(vf.q).some(id => vf.q[id][2] <= R - VF_LAG && !has(id, vf.q[id][0]))) seen = await pullFrom(0, pg);
       Object.keys(vf.q).forEach(id => { const q = vf.q[id]; if (q[2] > R - VF_LAG) return; if (!has(id, q[0])) gone.push([id, q[1]]); delete vf.q[id]; });
       if (full) { [['op', S.ops], ['ord', S.ord], ['prc', S.prc]].forEach(([k, box]) => Object.values(box).forEach(o => { if (o.upd && o.sy === o.upd && !vf.q[o.id] && !has(o.id, o.upd)) gone.push([o.id, k]); })); vf.full = R; }
       gone.forEach(([id, k]) => { const o = (k === 'op' ? S.ops : S[k])[id]; if (o) delete o.sy; });
@@ -1096,7 +1101,12 @@ const mvJoin = () => { const p = {u: S.u, k: S.k, mv: 1}; if (Array.isArray(S.wa
 const mvIntent = () => `intent://${location.host}${location.pathname}#${mvJoin()}#Intent;scheme=https;package=com.android.chrome;end`;
 let mvAt = 0, mvPrompt = null;
 function mvGo() {
-  if (mvBusy()) { sync(); return toast('لسه فيه حركات بتتبعت. استنى دقيقتين وجرّب تاني (لازم يبقى مكتوب فوق «متصل»).', 7000); }
+  if (mvBusy()) {
+    if (S.vf) S.vf.at = 0;   // المراجعة تحصل في السحب ده على طول (اللي عدّى عليه دقيقتين)
+    sync();
+    const v = Object.keys((S.vf && S.vf.q) || {}).length, o = mvBusy() - v - pending().length;
+    return toast(`لسه فيه حركات بتتبعت. استنى دقيقتين وجرّب تاني (لازم يبقى مكتوب فوق «متصل»). [${pending().length}-${o}-${v}]`, 7000);
+  }
   const at = mvAt = Date.now(); mvOpen(mvIntent());
   setTimeout(() => { if ((!S.mvd || S.mvd < at) && !document.hidden) mvHelp(); }, 3000);
 }

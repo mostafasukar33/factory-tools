@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Higgsfield__meta_ads_tools",
+      "mcp__Higgsfield__meta_ads_read",
+      "mcp__Higgsfield__meta_ads_write",
+      "mcp__Higgsfield__meta_ads_connect"
+    ]
+  }
+}

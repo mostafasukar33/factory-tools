@@ -63,6 +63,7 @@
 | عهدة حسن / حسن في الخزنة / ربط المرتبات بالحسابات | `lib/hsn.js` (`hsPull`/`hsWin`/`hsReview`/`hsInbox`) + `accounts.html` (`payCreds`/`hsLoad`/`renderHsSettings`، الشيب `#kHs`، كارت الإعدادات `#sHsn`) |
 | سيرفر المصنع / المزامنة على كلاود فلير (والشيت نسخة كل ساعة) | `server/` (`factory-sync`، الكود `server/src/core.js`، اختباره `server/test/core.js`) + `accounts.html` (`srv*`، `sheetBk`، `sheetCore`/`sheetSync`) |
 | حركة السوق على السيرفر / الخط المفتوح (أحمد بيوصل في لحظتها) | `lib/mksrv.js` (`MkSrv`) + `market.html` (`mkCall`/`mkx`) + `accounts.html` (`mkxOf`/`mkxStop` جوه `mkSyncOnce`) + `server/src/index.js` (`/live`، `?s=mkt`) |
+| صفحة المصنع Flash On على فيسبوك وإعلاناتها (مفصولة نهائي عن «فلاش للحسابات» اللي في ريبو `hesabat-app`) | مهارة `.claude/skills/flashon-ads` (أرقام الصفحة والحساب الإعلاني وخطوة التحويل والرجوع) |
 | حزمة الأمان (الإنذار المبكر، تجربة الاسترجاع، النسخة السليمة) | `accounts.html` (`safeAlertHtml`/`bkWatch`/`bkVerify`/`ciCheck`) + `.github/workflows/tests.yml` |
 
 ---

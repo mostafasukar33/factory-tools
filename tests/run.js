@@ -3961,7 +3961,7 @@ const T0 = Date.now();
       await A.setViewportSize({width: 1280, height: 860}); await A.settle(400);
       eq('اللاب توب: القايمة الجانبية ظاهرة', await A.evaluate(() => getComputedStyle(document.querySelector('nav')).display !== 'none'), true);
       await A.setViewportSize({width: 400, height: 860});
-      for (const f of ['index.html', 'market.html', 'quote.html', 'delivery.html', 'cost.html', 'calculator/index.html', 'payroll.html']) { const X = await D1.page(f); await X.settle(800); await X.close(); }
+      for (const f of ['index.html', 'market.html', 'quote.html', 'prices.html', 'delivery.html', 'cost.html', 'calculator/index.html', 'payroll.html']) { const X = await D1.page(f); await X.settle(800); await X.close(); }
     }
     if (RUN.sw) sec('٢٣) sw.js: الحسابات والسوق بيفتحوا بسرعة والنت مقطوع أو بطيء، والنسخة الجديدة بتوصل لوحدها');
     if (RUN.sw) {

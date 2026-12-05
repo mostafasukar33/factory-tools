@@ -46,23 +46,24 @@ body{margin:0;font-family:'Cairo',system-ui,sans-serif;background:#2a2a2a;color:
 .pg .gl{height:6px;background:linear-gradient(90deg,#9C7420,#DAAE57,#F1D58E,#DAAE57,#9C7420);flex:none}
 .pg .bd{flex:1;padding:20px 34px 0}
 .pg .grid td{height:40px}
-.pg .grid .st{flex-wrap:wrap;row-gap:0}
-.pg .grid .st small{width:100%;padding-right:22px}
 .pg .cat{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .pg .cat b{font-size:26px;font-weight:800}
 .pg .cat:after{content:'';flex:1;height:3px;background:#DAAE57;border-radius:2px}
 .pg .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
 .pg .sec{margin-bottom:18px}
 .pg .grid .sec{margin-bottom:22px}
-.pg .st{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
-.pg .st:before{content:'';width:12px;height:12px;background:#DAAE57;border-radius:3px;flex:none;align-self:center}
-.pg .st b{font-size:19px;font-weight:800}
-.pg .st small{font-size:13px;font-weight:600;color:#7a6a45}
-.pg table{width:100%;border-collapse:separate;border-spacing:0;border:1.5px solid #111;border-radius:10px;overflow:hidden}
+.pg .st{position:relative;display:flex;align-items:center;gap:10px;height:70px;padding:0 16px;background:linear-gradient(270deg,#111 55%,#1f1f1f);border:1.5px solid #111;border-bottom:0;border-radius:12px 12px 0 0;overflow:hidden}
+.pg .st:before{content:'';width:12px;height:12px;background:#DAAE57;border-radius:3px;flex:none}
+.pg .st b{font-size:19px;font-weight:800;color:#fff}
+.pg .st small{font-size:13px;font-weight:700;color:#DAAE57}
+.pg .st img{position:absolute;left:0;top:0;height:100%;width:auto;display:block}
+.pg .st:after{content:"";position:absolute;left:0;top:0;width:150px;height:100%;background:linear-gradient(90deg,transparent 55%,#111)}
+.pg table{width:100%;border-collapse:separate;border-spacing:0;border:1.5px solid #111;border-top:0;border-radius:0 0 10px 10px;overflow:hidden}
+.pg th{border-top:1px solid #DAAE57}
 .pg th{background:#111;color:#DAAE57;font-size:15px;font-weight:800;height:36px;padding:0 10px;text-align:center}
 .pg th.fire{background:#A6241B;color:#fff}
 .pg td,.pg th{line-height:1.2}
-.pg td{height:32px;padding:0 10px;text-align:center;font-size:16px;font-weight:700;border-top:1px solid #E6DCC3}
+.pg td{height:29px;padding:0 10px;text-align:center;font-size:16px;font-weight:700;border-top:1px solid #E6DCC3}
 .pg tr:nth-child(even) td{background:#FBF6EA}
 .pg td.sz{font-weight:800}
 .pg td.p{font-size:18px;font-weight:800;direction:ltr}
@@ -95,16 +96,18 @@ const NAME = 'فلاش أون';
 
 const PAGES = [
   {title: 'الخراطيم', secs: [
-    {t: `خرطوم ${NAME} — قطر داخلي`, s: 'السعر للفة كاملة', cols: ['المقاس', 'الطول', 'خرطوم عادي', 'مقاوم للحريق'], fire: [3], rows: [
-      [13, 45, 646, null], [13, 40, 578, null], [13, 25, 365, null], [16, 45, 752, 1208], [16, 40, 677, null], [16, 25, 427, null], [19, 45, 1007, 1615], [23, 45, 1254, 2058], [23, 40, 1172, null], [23, 25, 739, null], [29, 45, 2039, 3164], [36, 22, 1340, 2090], [50, 22, 2005, 3067]]},
-    {t: `خرطوم ${NAME} — قطر خارجي`, s: 'السعر للفة كاملة', cols: ['المقاس', 'الطول', 'خرطوم عادي', 'مقاوم للحريق'], fire: [3], rows: [
-      [20, 50, 824, 1308], [25, 50, 1288, 2024], [32, 50, 1862, 2882], [40, 25, 1333, 2047], [50, 25, 1943, 3032]]}
+    {t: `خرطوم ${NAME} — قطر داخلي`, img: 'hose', s: 'السعر للفة كاملة', cols: ['المقاس', 'الطول', 'خرطوم عادي', 'مقاوم للحريق'], fire: [3], rows: [
+      [13, 45, 614, null], [13, 40, 549, null], [13, 25, 347, null], [16, 45, 714, 1148], [16, 40, 643, null], [16, 25, 406, null], [19, 45, 957, 1534], [23, 45, 1191, 1955], [23, 40, 1113, null], [23, 25, 702, null], [29, 45, 1937, 3006], [36, 22, 1273, 1986], [50, 22, 1905, 2914]]},
+    {t: `خرطوم ${NAME} — قطر خارجي`, img: 'firehose', s: 'السعر للفة كاملة', cols: ['المقاس', 'الطول', 'خرطوم عادي', 'مقاوم للحريق'], fire: [3], rows: [
+      [20, 50, 783, 1243], [25, 50, 1224, 1923], [32, 50, 1769, 2738], [40, 25, 1266, 1945], [50, 25, 1846, 2880]]}
   ]},
-  {title: 'الفليكسبل', secs: [
-    {t: `فليكسبل ${NAME}`, s: 'لفة 20 متر', cols: ['المقاس', 'السعر'], rows: [
-      [11, 78], [13, 101], [16, 121], [19, 154], [23, 194], [25, 229], [29, 309], [36, 388]]},
+  {title: 'الفليكسبل والعلبة الماجيك', secs: [
+    {t: `فليكسبل ${NAME}`, img: 'flex', s: 'لفة 20 متر', cols: ['المقاس', 'السعر'], rows: [
+      [11, 74], [13, 96], [16, 115], [19, 146], [23, 184], [25, 218], [29, 294], [36, 369]]},
     {t: `فليكسبل واير ${NAME}`, s: 'السعر حسب طول اللفة', cols: ['المقاس', 'لفة 40 متر', 'لفة 30 متر'], rows: [
-      [16, 299, 223], [23, 505, 380]]}
+      [16, 284, 212], [23, 480, 361]]},
+    {t: `علبة ماجيك ${NAME}`, img: 'magic', s: 'السعر للكرتونة', cols: ['الصنف', 'العدد في الكرتونة', 'سعر الكرتونة'], rows: [
+      ['مفرد', '225 علبة', 1000], ['مجوز أفقي', '60 علبة', 800], ['مجوز رأسي', '60 علبة', 800]]}
   ]}
 ];
 
@@ -117,12 +120,14 @@ function table(sec) {
   const hasLen = sec.cols[1] === 'الطول';
   const head = sec.cols.map((c, i) => `<th class="${(sec.fire || []).includes(i) ? 'fire' : ''}">${c}</th>`).join('');
   const body = sec.rows.map(r => '<tr>' + r.map((v, i) => {
+    if (typeof v === 'string') return `<td class="${i ? '' : 'sz'}">${v}</td>`;
     if (i === 0) return `<td class="sz">${v} مم</td>`;
     if (hasLen && i === 1) return `<td>${v} متر</td>`;
     const f = (sec.fire || []).includes(i) ? ' fire' : '';
     return v == null ? `<td class="p na">—</td>` : `<td class="p${f}">${money(v)}</td>`;
   }).join('') + '</tr>').join('');
-  return `<div class="sec"><div class="st"><b>${sec.t}</b><small>${sec.s}</small></div><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const img = sec.img ? `<img src="icons/prices/${sec.img}.jpg" alt="">` : '';
+  return `<div class="sec"><div class="st"><b>${sec.t}</b><small>${sec.s}</small>${img}</div><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function pageHtml(p, i, n) {

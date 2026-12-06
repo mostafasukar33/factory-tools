@@ -774,6 +774,46 @@ const T0 = Date.now();
     await A.evaluate(() => { window.__sh = null; }); await A.click('#smRc'); await A.waitForSelector('#pvShare', {timeout: 90000}); await A.click('#pvShare'); await A.waitForFunction(() => window.__sh, null, {timeout: 90000});
     eq('واتساب إذن الاستلام: اسمه "إذن استلام" + اسم الشخص', await A.evaluate(() => __sh.files[0].name), 'إذن استلام عميل تجربة واحد.pdf');
 
+    /* عرض السعر جوه حساب العميل (بطلبه 6/12/2026): بيتحفظ عند العميل ومبيلمسش الرصيد لحد ما يوافق ويتقلب فاتورة بدوسة */
+    await A.evaluate(() => { closeModal(); const id = mkEnsureParty('mkt', {newName: 'عميل عرض سعر تجربة'}); saveDB(); go('p/' + id); });
+    await A.waitForSelector('#ppQt', {state: 'attached'});
+    eq('عرض سعر: زرار في "كمان" للعميل بس، والعرض بيتحفظ ويفتح على طول ومبيلمسش الرصيد ولا الكشف', await A.evaluate(() => {
+      const p = liveParties().find(x => x.name === 'عميل عرض سعر تجربة'), b0 = balance(p.id), n0 = partyEntries(p.id, true).length, r = [];
+      $('#ppMore').click(); r.push(!!$('#modal .kmenu [data-b=ppQt]')); closeModal();
+      docModal(p, 'qt'); r.push($('#modal h3').textContent.includes('عرض سعر'));
+      const L = $('#dcLines .li'); L.querySelector('[data-f=name]').value = 'صنف عرض تجربة'; L.querySelector('[data-f=qty]').value = '10'; L.querySelector('[data-f=price]').value = '25';
+      $('#dcOk').click();
+      const q = qtOpen(p.id); r.push(q.length, q[0] && docTotal(q[0]), !!$('#qtInv'), balance(p.id) === b0, partyEntries(p.id, true).length === n0, !!$('#ppQts [data-q]'));
+      return r; }), [true, true, 1, 25000, true, true, true, true]);
+    eq('ورقة عرض السعر: نفس ورقة الفاتورة ومكتوب عليها "عرض سعر" و"إجمالي العرض" ومن غير رصيد', await A.evaluate(() => {
+      const p = liveParties().find(x => x.name === 'عميل عرض سعر تجربة'), q = qtOpen(p.id)[0];
+      const pg = buildStmtPages(p, Object.assign(invOnlyData(p, qtDoc(q)), {qt: true}))[0];
+      return [pg.querySelector('h3').textContent, pg.textContent.includes('تاريخ العرض'), pg.textContent.includes('إجمالي العرض'), pg.textContent.includes('صنف عرض تجربة'), !pg.textContent.includes('الرصيد'), pg.querySelectorAll('thead th').length]; }),
+      ['عرض سعر', true, true, true, true, 5]);
+    await A.evaluate(() => { window.__sh = null; navigator.canShare = () => true; navigator.share = d => { window.__sh = d; return Promise.resolve(); }; });
+    await A.click('#qtShare'); await A.waitForFunction(() => window.__sh, null, {timeout: 90000});
+    eq('واتساب عرض السعر: اسمه "عرض سعر" + اسم العميل', await A.evaluate(() => __sh.files[0].name), 'عرض سعر عميل عرض سعر تجربة.pdf');
+    eq('تعديل العرض (العميل فاصل): السعر بيتغير والقديم في السجل، وبيفضل مش في الحساب', await A.evaluate(() => {
+      const p = liveParties().find(x => x.name === 'عميل عرض سعر تجربة'), q = qtOpen(p.id)[0], b0 = balance(p.id);
+      closeModal(); docModal(p, 'qt', q); $('#dcLines .li [data-f=price]').value = '20'; $('#dcOk').click();
+      return [docTotal(q), q.hist.length, docTotal(q.hist[0]), balance(p.id) === b0, qtOpen(p.id).length]; }), [20000, 1, 25000, true, 1]);
+    eq('"وافق؟ نزّله فاتورة": الفاتورة بتتفتح مليانة، والحفظ بينزّلها في حسابه والعرض بيختفي من المستنية', await A.evaluate(() => {
+      const p = liveParties().find(x => x.name === 'عميل عرض سعر تجربة'), q = qtOpen(p.id)[0], b0 = balance(p.id), r = [];
+      $('#qtInv').click(); r.push(!!$('#dcFromQ'), $('#dcLines .li [data-f=name]').value, $('#dcLines .li [data-f=price]').value);
+      $('#dcOk').click(); if ($('#dcOk')) $('#dcOk').click();
+      const e = E.get(q.inv); r.push(!!e && e.kind, e && e.lines[0].name, balance(p.id) - b0, qtOpen(p.id).length, !$('#ppQts'));
+      e.del = true; r.push(qtOpen(p.id).length); e.del = false;   // الفاتورة لو اتلغت العرض بيرجع مستني
+      return r; }), [true, 'صنف عرض تجربة', '20', 'inv', 'صنف عرض تجربة', 20000, 0, true, 1]);
+    eq('إلغاء العرض: بيختفي ومبيلمسش الحساب، والمورد مالوش عرض سعر', await A.evaluate(async () => {
+      const p = liveParties().find(x => x.name === 'عميل عرض سعر تجربة'), r = [];
+      docModal(p, 'qt'); const L = $('#dcLines .li'); L.querySelector('[data-f=name]').value = 'صنف تاني'; L.querySelector('[data-f=qty]').value = '1'; L.querySelector('[data-f=price]').value = '5'; $('#dcOk').click();
+      const q = qtOpen(p.id)[0], b0 = balance(p.id); $('#qtDel').click(); await new Promise(res => setTimeout(res, 50));
+      [...$$('#modal button')].find(b => b.textContent.includes('إلغاء العرض')).click(); await new Promise(res => setTimeout(res, 50));
+      r.push(!!q.del, qtOpen(p.id).length, balance(p.id) === b0);
+      const s = liveParties().find(x => x.sec === 'sup'); renderParty(s.id); r.push(!$('#ppQt'));
+      E.get(db.qts.find(x => x.inv).inv).del = true; p.del = true; saveDB(); go('home');   // بيانات الاختبار متأثرش على اللي بعده
+      return r; }), [true, 0, true, true]);
+
     sec('٧ب) نقل فواتير الحساب الفرعي لحسابه الأساسي (زي الهاشمية قنا)');
     await A.evaluate(() => closeModal());
     const [fwM, fwS] = await A.evaluate(() => { const now = Date.now(), mk = (name, noTot) => { const p = {id: newId('p_'), sec: 'site', name, phone: '', note: '', noTot, at: now, upd: now, del: false}; db.parties.push(p); P.set(p.id, p); return p.id; };

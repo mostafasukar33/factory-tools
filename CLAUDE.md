@@ -43,6 +43,7 @@
 | اسأل Claude / الشات / ملف الحسابات لـ Claude | `lib/claude.js` (زرار الشات فوق `#bCl` وفي قايمة اللاب `#nCl`، `loadClaude` في `accounts.html`) |
 | تكلفة الأصناف / مكسب البضاعة (جوه الحسابات) | `accounts.html` (تبويب `gm` "المكسب" في التقارير، `costModal`، `costBook`/`docMargin`/`gmData`/`gmReport`، سطر `#dcGm` في فاتورة البيع، إعداد `set` اسمه `itemCost`) |
 | الخامات / طن البلاستيك / تصنيف الخامات (جوه الحسابات) | `accounts.html` (تبويب `mat` "الخامات" في التقارير، `matOf`/`matLines`/`matPricer`/`matData`/`matReport`، نافذة `matModal`، إعداد `set` اسمه `matMap`) |
+| عرض السعر للعميل جوه الحسابات (بيتقلب فاتورة بدوسة) | `accounts.html` (سجل `qt`، `qtModal`/`qtBox`/`qtSave`، `docModal(p, 'qt')`، والورقة `s.qt` في `buildStmtPages1`) |
 | الجرد / المساهمين (جوه الحسابات) | `accounts.html` (صفحة `#jrd`، والمساهمين `#jrd/iv`، دوال `jrd*` و`iv*`) |
 | وارد السوق (جوه الحسابات) | `accounts.html` (تاب `#mkt`، كود الشيت `marketScript`) |
 | الطلبيات / التسعير (عند مصطفى في الوارد وعند أحمد في الرئيسية) | `lib/orders.js` (`ordOpen`/`prcOpen`، والصفحتين فيهم `ORD_HOST` و`ordLoad` و`ordBadge`) |

@@ -1232,6 +1232,11 @@ html[data-theme=dark]{--sb-bg:#231e13;--sb-bg2:#1b170f;--sb-tx:#EDE4CC;--sb-mut:
 /* نقل فواتير الحساب الفرعي للأساسي (الهاشمية قنا) */
 .fwbar{border:1.5px solid var(--line);border-inline-start:5px solid var(--gold);background:var(--gold-l);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:700;font-size:var(--f2)}
 .fwbar.done{border-inline-start-color:var(--green)}
+.qtb{border:1.5px solid var(--line);border-inline-start:5px solid var(--gold);background:var(--card);border-radius:12px;padding:8px 12px;margin:10px 0}
+.qtb .qth{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:var(--f2);color:var(--gold-d);margin-bottom:4px}
+.qtb .qtr{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
+.qtb .qtr .d{font-size:var(--f1);color:var(--sub);white-space:nowrap}.qtb .qtr .l{flex:1;min-width:0;font-size:var(--f2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qtb .qtr .n{font-size:var(--f3);white-space:nowrap}
 .fwbar .fwt2{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;font-size:var(--f2)}
 .fwbar .fwt2 .ok{color:var(--green)}.fwbar .fwt2 .no{color:var(--gold-d)}.fwbar .fwt2 .chg{color:var(--red)}
 .fwbar .fwt3{margin-top:6px;font-size:var(--f1);color:var(--red)}.fwbar .fwt3 a{text-decoration:underline;cursor:pointer;margin-inline-start:6px}
@@ -2055,7 +2060,7 @@ function defaults() {
 }
 let db = null, cryptoKey = null, saltU8 = null;
 /* كل نوع سجل ومكانه في القاعدة. أي نوع جديد بيتضاف هنا بس، والمزامنة والنسخة الاحتياطية بيشتغلوا عليه لوحدهم */
-const STORE = {party: 'parties', entry: 'entries', vault: 'vaults', cat: 'cats', tx: 'txs', set: 'sets', ivp: 'ivps', ivr: 'ivrs', stk: 'stks'};
+const STORE = {party: 'parties', entry: 'entries', vault: 'vaults', cat: 'cats', tx: 'txs', set: 'sets', ivp: 'ivps', ivr: 'ivrs', stk: 'stks', qt: 'qts'};
 let IDX = {}, P = new Map(), E = new Map();          // فهارس سريعة بالـ id
 function reindex() { for (const k in STORE) IDX[k] = new Map((db[STORE[k]] = db[STORE[k]] || []).map(r => [r.id, r])); P = IDX.party; E = IDX.entry; }
 
@@ -2319,9 +2324,9 @@ function draftKeep() {
 function draftOffer(n = 0) {
   const d = db && db.cfg.draft; if (!d) return;
   if ($('#mask').classList.contains('on') || $('#lock').classList.contains('on')) { if (n < 30) setTimeout(() => draftOffer(n + 1), 1000); return; }
-  const p = P.get(d.pid), e = d.eid ? E.get(d.eid) : null;
-  if (!p || p.del || (d.eid && (!e || e.del)) || isLocked(d.date) || (e && isLocked(e.date))) { delete db.cfg.draft; flushSave(); return; }
-  const ttl = {inv: 'فاتورة بيع', pur: 'فاتورة شراء', rinv: 'مرتجع بيع', rpur: 'مرتجع شراء'}[d.kind] || 'فاتورة', k = (d.lines || []).filter(l => l.name).length;
+  const qt = d.kind === 'qt', p = P.get(d.pid), e = d.eid ? (qt ? IDX.qt.get(d.eid) : E.get(d.eid)) : null, q = d.qid ? IDX.qt.get(d.qid) : null;
+  if (!p || p.del || (d.eid && (!e || e.del)) || (!qt && (isLocked(d.date) || (e && isLocked(e.date))))) { delete db.cfg.draft; flushSave(); return; }
+  const ttl = {inv: 'فاتورة بيع', pur: 'فاتورة شراء', rinv: 'مرتجع بيع', rpur: 'مرتجع شراء', qt: 'عرض سعر'}[d.kind] || 'فاتورة', k = (d.lines || []).filter(l => l.name).length;
   draftAsk = true;
   modal(`<h3>📝 ${esc(ttl)} مكملتش</h3><p style="font-size:var(--f3)">كنت بتكتب ${e ? 'تعديل في ' : ''}${esc(ttl)} لـ <b>${esc(p.name)}</b>${k ? ` (${k === 1 ? 'صنف واحد' : k + ' أصناف'})` : ''}، والبرنامج اتقفل قبل ما تحفظ. تكمّلها؟</p>
     <div class="stack"><button class="btn gold" id="drGo" type="button">كمّلها</button><button class="btn line" id="drNo" type="button">لأ، امسحها</button></div>`);
@@ -2329,7 +2334,7 @@ function draftOffer(n = 0) {
   $('#drNo').onclick = done;
   $('#drGo').onclick = () => {
     done();
-    const open = () => { if (db) docModal(p, d.kind, e, {draft: d}); };
+    const open = () => { if (db) docModal(p, d.kind, e, Object.assign({draft: d}, q && !q.del && !qtDone(q) ? {q} : {})); };
     if (location.hash === '#p/' + p.id) open(); else { addEventListener('hashchange', () => setTimeout(open, 0), {once: true}); go('p/' + p.id); }
   };
 }
@@ -2781,11 +2786,12 @@ function renderParty(id) {
       <div class="rare">
         <button class="btn line" id="ppRet" type="button">↩ ${sup ? 'مرتجع شراء' : 'مرتجع بيع'}</button>
         <button class="btn line" id="ppAdj" type="button">✂ خصم / تسوية</button>
+        ${sup ? '' : '<button class="btn line" id="ppQt" type="button">📝 عرض سعر</button>'}
         ${p.sec === 'mkt' && mkCreds() && !mkWants()[id] ? '<button class="btn line" id="ppWant" type="button">📌 حصّل منه</button>' : ''}
       </div>
     </div>
     <div class="fab2"><button class="btn big" id="fbDoc" type="button">🧾 ${sup ? 'فاتورة شراء' : 'فاتورة بيع'}</button><button class="btn green big" id="fbPay" type="button">💵 ${sup ? 'دفعت له' : 'استلمت دفعة'}</button><button class="btn gold big" id="fbStmt" type="button">📄 كشف حساب</button></div>
-    ${ledgerTable(p)}
+    ${isWide() ? qtBox(p) : ''}${ledgerTable(p)}${isWide() ? '' : qtBox(p)}
     <div class="pstk" id="ppStk" aria-hidden="true"><button class="pbk" type="button" tabindex="-1">→</button><b>${esc(p.name)}</b><span>${balWord(b)}</span><b class="n ${b < 0 ? 'cr' : ''}">${fmtP(Math.abs(b))}</b></div>
     ${nX ? `<div class="sech" style="margin-top:6px"><span></span><a id="ppX">${showX ? 'إخفاء الملغي' : `إظهار الملغي (${nX})`}</a></div>` : ''}
     ${showX && nX ? `<div class="sech"><span>الحركات الملغية</span></div>${all.filter(e => e.del).reverse().map(e => entryCard(e, 0)).join('')}` : ''}`;
@@ -2796,10 +2802,12 @@ function renderParty(id) {
   $('#ppPay').onclick = $('#fbPay').onclick = () => payModal(p, sup ? 'ppay' : 'pay');
   $('#ppRet').onclick = () => docModal(p, sup ? 'rpur' : 'rinv');
   $('#ppAdj').onclick = () => adjModal(p);
+  if ($('#ppQt')) $('#ppQt').onclick = () => docModal(p, 'qt');
+  $$('#ppQts [data-q]').forEach(el => el.onclick = () => { const q = IDX.qt.get(el.dataset.q); if (q) qtModal(p, q); });
   if ($('#ppWant')) $('#ppWant').onclick = () => mkWantModal(p);
   /* الموبايل (بطلبه 30/10/2026): تعديل ومرتجع وخصم وحصّل منه ورا ⋯، وشريط رفيع بالاسم والرصيد لما تنزل في الكشف */
   $('#ppMore').onclick = () => {
-    modal(`<div class="kmenu">${[...(isWide() ? [['ppEdit2', '✎', 'تعديل البيانات']] : []), ['ppRet', '↩', sup ? 'مرتجع شراء' : 'مرتجع بيع'], ['ppAdj', '✂', 'خصم / تسوية'], ...($('#ppWant') ? [['ppWant', '📌', 'حصّل منه']] : [])]
+    modal(`<div class="kmenu">${[...(isWide() ? [['ppEdit2', '✎', 'تعديل البيانات']] : []), ['ppRet', '↩', sup ? 'مرتجع شراء' : 'مرتجع بيع'], ['ppAdj', '✂', 'خصم / تسوية'], ...($('#ppQt') ? [['ppQt', '📝', 'عرض سعر']] : []), ...($('#ppWant') ? [['ppWant', '📌', 'حصّل منه']] : [])]
       .map(([bid, ic, n]) => `<button class="btn line" type="button" data-b="${bid}">${ic} ${n}</button>`).join('')}<button class="btn line" type="button" id="kmX">رجوع</button></div>`);
     $$('#modal .kmenu [data-b]').forEach(x => x.onclick = () => { const t = $('#' + x.dataset.b); closeModal(); t.click(); });
     $('#kmX').onclick = closeModal;
@@ -2989,16 +2997,19 @@ function custItems(pid, kind) {
 /* ---------- فاتورة بيع / شراء ---------- */
 /* opts.mk = عملية فاتورة من شريك السوق: التاريخ بتاعها، والإجمالي لازم يطابق، والفاتورة بتتسجل بـ id ثابت وبتتعلّم اتنقلت */
 function docModal(p, kind, e, opts = {}) {
-  const isNew = !e, sale = kind === 'inv', ret = kind === 'rinv' || kind === 'rpur', base = kind === 'rinv' ? 'inv' : kind === 'rpur' ? 'pur' : kind;
-  const ttl = {inv: '🧾 فاتورة بيع', pur: '🧾 فاتورة شراء', rinv: '↩ مرتجع بيع', rpur: '↩ مرتجع شراء'}[kind];
-  if (e && isLocked(e.date)) return lockedView(p, e);
+  /* qt = عرض سعر (سجل qt لوحده، مش حركة: مبيلمسش الرصيد). opts.q = فاتورة جديدة بتتملى من عرض سعر اتوافق عليه */
+  const isNew = !e, sale = kind === 'inv', qt = kind === 'qt', ret = kind === 'rinv' || kind === 'rpur', base = kind === 'rinv' || qt ? 'inv' : kind === 'rpur' ? 'pur' : kind;
+  const ttl = {inv: '🧾 فاتورة بيع', pur: '🧾 فاتورة شراء', rinv: '↩ مرتجع بيع', rpur: '↩ مرتجع شراء', qt: '📝 عرض سعر'}[kind];
+  if (e && !qt && isLocked(e.date)) return lockedView(p, e);
+  const src = e || opts.q || null;
   /* nl = فاتورة من السوق اتنقلت بالإجمالي وبنودها لسه: بتفتح فاضية، والإجمالي لازم يطابق، وأول حفظ بيشيل التنبيه */
   const nl = !!(e && e.mkNL), mkT = opts.mk ? opts.mk.amt : nl ? docTotal(e) : null, fill = isNew || nl;
-  const lines = e && !nl ? e.lines.map(l => ({name: l.name, unit: l.unit, qty: fmtQ(l.qty), price: fmtP(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
+  const lines = src && !nl ? src.lines.map(l => ({name: l.name, unit: l.unit, qty: fmtQ(l.qty), price: fmtP(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
   const dr = opts.draft || null, init = e && !nl ? JSON.stringify([e.date, lines.map(l => ({name: String(l.name || '').trim().replace(/\s+/g, ' '), unit: l.unit, qty: l.qty, price: l.price})), e.disc ? fmtP(e.disc) : '', e.note || '']) : '';   // dr = فاتورة مكملتش قبل ما البرنامج يتقفل (draftOffer)
   let bk = null, ub = null; const book = {get: k => (bk = bk || itemBook()).get(k)}, mine = custItems(p.id, base), uBook = () => ub || (ub = unitBook(p.id, base));   // كل أصناف كل الفواتير بتتحسب بس لما تحتاجها (كانت بتهنّج فتح الفاتورة)
-  const lastDoc = fill ? db.entries.filter(x => x.party === p.id && x.kind === kind && !x.del && !x.mkNL && x.lines && x.lines.length).sort(entCmp).pop() : null;
-  modal(`<h3>${isNew ? ttl : nl ? '📝 اكتب بنود الفاتورة' : 'تعديل ' + esc(docTitle(e))}<small class="mnm">${esc(p.name)}</small></h3>
+  const lastDoc = fill && !opts.q ? db.entries.filter(x => x.party === p.id && x.kind === (qt ? 'inv' : kind) && !x.del && !x.mkNL && x.lines && x.lines.length).sort(entCmp).pop() : null;
+  modal(`<h3>${isNew ? ttl : nl ? '📝 اكتب بنود الفاتورة' : qt ? '📝 تعديل عرض السعر' : 'تعديل ' + esc(docTitle(e))}<small class="mnm">${esc(p.name)}</small></h3>
+    ${opts.q ? `<div class="sync" style="margin:0 0 10px;display:block" id="dcFromQ">📝 من عرض السعر بتاريخ ${dispDate(opts.q.date)}. راجع البنود والأسعار واحفظ، وهتنزل فاتورة في حسابه.</div>` : ''}
     ${mkT !== null ? `<div class="sync" style="margin:0 0 10px;display:block">📥 فاتورة من شريكك في السوق${nl ? ' (اتنقلت بالإجمالي)' : ''} — إجمالي: <b class="money">${fmtP(mkT)}</b><br><small>اكتب البنود (كمية وسعر) والإجمالي لازم يطابق ده.</small><div id="dcMk" style="margin-top:4px;font-weight:800"></div></div>` : ''}
     ${e && kind === 'inv' && isFwdSrc(p) ? `<div class="fwbox ${fwState(e)}"><span>${FW_TAG[fwState(e)]}${fwState(e) !== 'no' && fwdMain(p) ? ` <small>(في حساب ${esc(fwdMain(p).name)})</small>` : ''}</span>${fwState(e) !== 'ok' && fwdMain(p) ? `<button class="btn gold sm" id="fwOne" type="button">📤 ${fwState(e) === 'chg' ? 'انقل التعديل' : 'انقلها للحساب الأساسي'}</button>` : ''}${fwState(e) === 'no' ? '<button class="btn line sm" id="fwMk" type="button">✓ دي متنقلة بالفعل</button>' : ''}${e.fwMan && !fwCopyOf(e) ? '<button class="btn line sm" id="fwUn" type="button">↩ رجّعها متنقلتش</button>' : ''}</div>` : ''}
     ${e && e.fwFrom ? `<div class="fwbox from"><span>↩ الفاتورة دي منقولة من حساب ${esc((P.get((E.get(e.fwFrom) || {}).party) || {}).name || 'فرعي')}. التعديل يكون هناك وبعدين "انقل التعديل".</span></div>` : ''}
@@ -3006,16 +3017,16 @@ function docModal(p, kind, e, opts = {}) {
     <div class="lhd"><span>#</span><span>الصنف</span><span>الوحدة</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span><span></span></div>
     <div id="dcLines"></div>
     <div class="mtools">${lastDoc ? `<button class="btn line sm" id="dcLast" type="button">↻ زي آخر ${ret ? 'مرتجع' : 'فاتورة'} (${dispDate(lastDoc.date)})</button>` : ''}</div>
-    <details class="mmore" ${(e && (e.disc || e.note)) ? 'open' : ''}><summary>+ خصم أو ملاحظة</summary>
-      <div class="g2"><div class="fld"><label>خصم على الفاتورة</label><input class="inp num" id="dcDisc" placeholder="0" value="${e && e.disc ? fmtP(e.disc) : ''}"></div>
-        <div class="fld"><label>ملاحظة</label><input class="inp" id="dcNote" value="${esc(e ? e.note || '' : '')}"></div></div></details>
-    ${e ? histHtml(e) : ''}
+    <details class="mmore" ${(src && (src.disc || src.note)) ? 'open' : ''}><summary>+ خصم أو ملاحظة</summary>
+      <div class="g2"><div class="fld"><label>${qt ? 'خصم على العرض' : 'خصم على الفاتورة'}</label><input class="inp num" id="dcDisc" placeholder="0" value="${src && src.disc ? fmtP(src.disc) : ''}"></div>
+        <div class="fld"><label>ملاحظة</label><input class="inp" id="dcNote" value="${esc(src ? src.note || '' : '')}"></div></div></details>
+    ${e ? (qt ? qtHist(e) : histHtml(e)) : ''}
     <div id="dcWarn"></div>
     <div class="mfoot">
-      <div class="dtot"><span>${ret ? 'إجمالي المرتجع' : 'إجمالي الفاتورة'}<small id="dcDs"></small></span><b id="dcTot">0</b></div>
-      ${kind === 'inv' ? '<div class="dgm" id="dcGm"></div>' : ''}
-      ${!isNew ? `<div class="msec">${kind === 'inv' ? '<button class="btn line sm" id="dcDlv" type="button">🚚 إذن تسليم</button>' : ''}<button class="btn red sm" id="dcDel" type="button">${ret ? 'إلغاء المرتجع' : 'إلغاء الفاتورة'}</button></div>` : ''}
-      <div class="mrow"><button class="btn gold" id="dcOk" type="button">${isNew ? 'حفظ الفاتورة' : nl ? 'حفظ البنود' : 'حفظ التعديل'}</button><button class="btn line" id="dcX" type="button">رجوع</button></div></div>`, true);
+      <div class="dtot"><span>${ret ? 'إجمالي المرتجع' : qt ? 'إجمالي العرض' : 'إجمالي الفاتورة'}<small id="dcDs"></small></span><b id="dcTot">0</b></div>
+      ${kind === 'inv' || qt ? '<div class="dgm" id="dcGm"></div>' : ''}
+      ${!isNew && !qt ? `<div class="msec">${kind === 'inv' ? '<button class="btn line sm" id="dcDlv" type="button">🚚 إذن تسليم</button>' : ''}<button class="btn red sm" id="dcDel" type="button">${ret ? 'إلغاء المرتجع' : 'إلغاء الفاتورة'}</button></div>` : ''}
+      <div class="mrow"><button class="btn gold" id="dcOk" type="button">${isNew ? (qt ? 'حفظ العرض' : 'حفظ الفاتورة') : nl ? 'حفظ البنود' : 'حفظ التعديل'}</button><button class="btn line" id="dcX" type="button">رجوع</button></div></div>`, true);
   if ($('#fwMk')) $('#fwMk').onclick = () => { e.fwMan = true; touch(e); saveDB(); closeModal(); route(); toast('✔ اتعلّمت إنها متنقلة (من غير ما تتنقل تاني)'); };
   if ($('#fwUn')) $('#fwUn').onclick = () => { delete e.fwMan; touch(e); saveDB(); closeModal(); route(); toast('رجعت "متنقلتش"'); };
   if ($('#fwOne')) $('#fwOne').onclick = () => { if (fwMove(p, e)) { saveDB(); closeModal(); route(); toast(`✔ اتنقلت لحساب ${fwdMain(p).name}`); } };
@@ -3031,7 +3042,7 @@ function docModal(p, kind, e, opts = {}) {
     $('#dcDs').textContent = ds ? 'بعد خصم ' + fmtP(ds) : '';
     $('#dcTot').textContent = fmtP(t) + ' ' + CUR; $('#dcTot').style.color = t < 0 ? 'var(--red)' : '';
     if ($('#dcGm')) {   // مكسبك في الفاتورة دي (ليك انت بس، مش في ورقة الفاتورة): البنود اللي ليها تكلفة
-      const g = docMargin({kind, date: $('#dcDate').value || todayISO(), disc: ds, lines: readLines().map(l => ({name: l.name, unit: l.unit, qty: num(l.qty), price: toP(l.price)}))}, gmCb || (gmCb = costBook()));
+      const g = docMargin({kind: qt ? 'inv' : kind, date: $('#dcDate').value || todayISO(), disc: ds, lines: readLines().map(l => ({name: l.name, unit: l.unit, qty: num(l.qty), price: toP(l.price)}))}, gmCb || (gmCb = costBook()));
       $('#dcGm').innerHTML = g.cov ? `💰 مكسبك فيها تقريباً <b class="${g.m < 0 ? 'neg' : ''}">${fmtP(g.m)}</b> (${gmPct(g.m, g.cov)}%)${g.miss.length ? ` <small>· ${g.miss.length === 1 ? 'صنف' : g.miss.length + ' أصناف'} من غير تكلفة</small>` : ''}` : '';
     }
     if (mkT !== null) $('#dcMk').innerHTML = t === mkT ? '<span style="color:var(--green)">✓ مطابق لإجمالي شريكك</span>' : `<span style="color:var(--red)">الفرق عن إجمالي شريكك: ${fmtP(t - mkT)}</span>`;
@@ -3130,7 +3141,7 @@ function docModal(p, kind, e, opts = {}) {
     const ls = readLines().filter(l => l.name || String(l.qty).trim() || String(l.price).trim()), disc = $('#dcDisc').value.trim(), note = $('#dcNote').value.trim(), date = $('#dcDate').value;
     if (!ls.length && !disc && !note) return null;
     if (init && JSON.stringify([date, ls, disc, note]) === init) return null;
-    return {pid: p.id, kind, eid: e ? e.id : '', date, lines: ls, disc, note, at: nowS()};
+    return {pid: p.id, kind, eid: e ? e.id : '', qid: opts.q ? opts.q.id : '', date, lines: ls, disc, note, at: nowS()};
   };
   $('#dcX').onclick = closeModal;
   if ($('#dcLast')) $('#dcLast').onclick = () => { draw(lastDoc.lines.map(l => ({name: l.name, unit: l.unit, qty: fmtQ(l.qty), price: fmtP(l.price)}))); toast('اتنسخت أصناف آخر ' + (ret ? 'مرتجع' : 'فاتورة') + '. راجع الكميات والأسعار.', 3000); };
@@ -3154,7 +3165,7 @@ function docModal(p, kind, e, opts = {}) {
     const disc = toP($('#dcDisc').value), no = e ? e.no || '' : '', note = $('#dcNote').value.trim();
     const doc = {kind, date, no, lines: ls, disc, note};
     if (docTotal(doc) <= 0) return toast('الخصم أكبر من الإجمالي');
-    if (isLocked(date)) return lockToast();
+    if (!qt && isLocked(date)) return lockToast();
     /* تنبيهات قبل الحفظ: نفس الفاتورة اتسجلت قبل كده، أو العميل هيعدّي حد الرصيد */
     if (fill && !warned) {
       const w = [];
@@ -3163,16 +3174,18 @@ function docModal(p, kind, e, opts = {}) {
       if (mkT !== null && docTotal(doc) !== mkT) w.push(`إجمالي البنود (${fmtP(docTotal(doc))}) مش مساوي لإجمالي شريكك (${fmtP(mkT)}). متأكد؟`);
       if (isNew && kind === 'inv') { const nb = balance(p.id) + docTotal(doc), lim = limitsOf(p); if (nb >= lim.r) w.push(`رصيد العميل هيبقى ${fmtP(nb)}، وده فوق الحد الأحمر (${fmtP(lim.r)}).`); }
       /* صفر زيادة أو ناقص في السعر (بطلبه 1/11/2026): سعر الصنف 5 أضعاف آخر سعر اتباع بيه للحساب ده أو أقل من خُمسه، بنفس الوحدة. تنبيه بس */
-      if (kind === 'inv') { const seen = new Set(); ls.forEach(l => { const k = norm(l.name); if (seen.has(k)) return; seen.add(k); const x = lastPrice(p.id, 'inv', l.name);
+      if (kind === 'inv' || qt) { const seen = new Set(); ls.forEach(l => { const k = norm(l.name); if (seen.has(k)) return; seen.add(k); const x = lastPrice(p.id, 'inv', l.name);
         if (x && x.price > 0 && x.unit === l.unit && (l.price >= x.price * 5 || l.price * 5 <= x.price)) w.push(`سعر "${l.name}" (${fmtP(l.price)}) بعيد أوي عن آخر سعر بعته بيه للحساب ده (${fmtP(x.price)}). اتأكد إن مفيش صفر زيادة أو ناقص.`); }); }
       if (w.length) { warned = true; $('#dcWarn').innerHTML = `<div class="sync warn">${w.map(esc).join('<br>')}</div>`; $('#dcOk').textContent = 'متأكد، احفظ برضه'; return; }
     }
+    if (qt) return qtSave(p, e, {date, lines: ls, disc, note});
     doc.desc = docDesc(doc);
     if (isNew) {
       const ne = addEntry(Object.assign({party: p.id}, opts.mk ? {id: 'e_mk_' + opts.mk.id} : {}, doc)); applyAmounts(ne);
+      if (opts.q && !opts.q.del) { opts.q.inv = ne.id; opts.q.invAt = nowS(); touch(opts.q); }   // العرض اتقلب فاتورة: بيختفي من "عروض مستنية"
       if (opts.mk) mkSetSt(opts.mk.id, {done: true, dv: opts.mk.upd, back: '', bv: 0, pid: p.id});
       /* خانة "دفع دلوقتي" اتشالت من الفاتورة بطلبه 15/10/2026: الفاتورة للبنود بس، والدفعة من زرارها */
-      toast(ret ? 'اتسجل المرتجع ✔' : 'اتسجلت الفاتورة ✔');
+      toast(ret ? 'اتسجل المرتجع ✔' : opts.q ? 'نزلت فاتورة في حسابه ✔' : 'اتسجلت الفاتورة ✔');
     } else {
       const same = JSON.stringify([e.date, e.no, e.lines, e.disc || 0, e.note || '']) === JSON.stringify([date, no, ls, disc, note]);
       if (same) return closeModal();
@@ -3184,7 +3197,7 @@ function docModal(p, kind, e, opts = {}) {
     saveDB(); closeModal(); route();
     if (opts.mk) { renderMkHome(); mkSync(); }
   };
-  if (!isNew) $('#dcDel').onclick = () => cancelEntry(e);
+  if (!isNew && !qt) $('#dcDel').onclick = () => cancelEntry(e);
 }
 
 /* ---------- دفعة استلمتها / دفعتها ---------- */
@@ -3510,6 +3523,60 @@ function invOnlyModal(p, e, back, li) {
   $('#ivShare').onclick = () => exportStmt(p, s, 'share');
   $('#ivPdf').onclick = () => exportStmt(p, s, 'preview');
 }
+/* ---------- عرض السعر جوه حساب العميل (بطلبه 6/12/2026) ----------
+   سجل qt لوحده (مش حركة): مبيلمسش الرصيد ولا الكشف ولا الأرباح. بيفضل "مستني" لحد ما يتلغي (del) أو يتقلب فاتورة (inv = id الفاتورة).
+   لو الفاتورة اللي نزلت منه اتلغت، العرض بيرجع مستني. الورقة = نفس ورقة الفاتورة مكتوب عليها "عرض سعر" (s.qt) */
+const qtDone = q => !!q.inv && !(E.get(q.inv) && E.get(q.inv).del);
+const qtOpen = pid => (db.qts || []).filter(q => q.party === pid && !q.del && !qtDone(q)).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.at || 0) - (b.at || 0));
+const qtDoc = q => ({kind: 'inv', id: q.id, date: q.date, lines: q.lines || [], disc: q.disc || 0, note: q.note || ''});
+const qtSum = q => (q.lines || []).slice(0, 2).map(l => l.name).join('، ') + ((q.lines || []).length > 2 ? ` و${q.lines.length - 2} كمان` : '');
+function qtHist(q) {
+  if (!q.hist || !q.hist.length) return '';
+  return `<details style="margin:6px 0 10px"><summary style="font-weight:800;color:var(--gold-d);cursor:pointer">سجل التعديلات (${q.hist.length})</summary>
+    ${q.hist.slice().reverse().map(h => `<div class="hist">قبل تعديل ${dispDate(isoOf(h.t))} ${dispTime(h.t)}: كان إجماليه <b>${fmtP(docTotal(h))}</b> بتاريخ ${dispDate(h.date)} — ${esc(qtSum(h))}</div>`).join('')}
+    <div class="hist">اتعمل أول مرة: ${dispDate(isoOf(q.at))} ${dispTime(q.at)}</div></details>`;
+}
+function qtSave(p, q, d) {
+  if (q) {
+    if (JSON.stringify([q.date, q.lines, q.disc || 0, q.note || '']) === JSON.stringify([d.date, d.lines, d.disc, d.note])) { delete db.cfg.draft; return closeModal(); }
+    (q.hist = q.hist || []).push({t: nowS(), date: q.date, lines: JSON.parse(JSON.stringify(q.lines || [])), disc: q.disc || 0, note: q.note || ''});
+    Object.assign(q, d); touch(q); toast('اتعدّل العرض ✔ (والقديم محفوظ)');
+  } else {
+    const now = nowS(); q = Object.assign({id: newId('q_'), party: p.id, at: now, upd: now, del: false, hist: []}, d);
+    db.qts.push(q); IDX.qt.set(q.id, q); toast('اتحفظ عرض السعر ✔');
+  }
+  delete db.cfg.draft;
+  saveDB(); closeModal(); route();
+  qtModal(p, q);   // على طول: ابعته واتساب أو PDF
+}
+/* العروض المستنية في صفحة العميل (العملا بس) */
+function qtBox(p) {
+  if (p.sec === 'sup') return '';
+  const L = qtOpen(p.id); if (!L.length) return '';
+  return `<div class="qtb" id="ppQts"><div class="qth"><span>📝 عروض أسعار مستنية موافقته</span><b>${L.length}</b></div>
+    ${L.map(q => `<button class="qtr" type="button" data-q="${esc(q.id)}"><span class="d">${dispDate(q.date)}</span><span class="l">${esc(qtSum(q))}</span><b class="n">${fmtP(docTotal(q))}</b></button>`).join('')}</div>`;
+}
+function qtModal(p, q) {
+  const tot = docTotal(q);
+  modal(`<h3>📝 عرض سعر ${dispDate(q.date)}<small class="mnm">${esc(p.name)}</small></h3>
+    <div class="stm"><div><span>تاريخ العرض</span><b style="direction:rtl">${dispDate(q.date)}</b></div><div><span>عدد البنود</span><b>${(q.lines || []).length}</b></div>
+      <div class="k"><span>إجمالي العرض</span><b>${fmtP(tot)}</b></div></div>
+    <p class="hint" style="margin:0 0 10px">العرض مش داخل في حسابه لحد ما يوافق وتنزّله فاتورة.</p>
+    <div class="mfoot"><div class="mrow3"><button class="btn green" id="qtShare" type="button">📲 واتساب</button>
+      <button class="btn gold" id="qtPdf" type="button">📄 معاينة PDF</button><button class="btn line" id="qtBack" type="button">إغلاق</button></div>
+      <button class="btn green" id="qtInv" type="button" style="margin-top:8px;width:100%">✅ وافق؟ نزّله فاتورة في حسابه</button>
+      <div class="mrow" style="margin-top:8px"><button class="btn line" id="qtEdit" type="button">✎ عدّل العرض</button><button class="btn line" id="qtDel" type="button" style="color:var(--red)">إلغاء العرض</button></div></div>`, true);
+  const s = () => Object.assign(invOnlyData(p, qtDoc(q)), {qt: true});
+  $('#qtBack').onclick = closeModal;
+  $('#qtShare').onclick = () => exportStmt(p, s(), 'share');
+  $('#qtPdf').onclick = () => exportStmt(p, s(), 'preview');
+  $('#qtEdit').onclick = () => docModal(p, 'qt', q);
+  $('#qtInv').onclick = () => docModal(p, 'inv', null, {q});
+  $('#qtDel').onclick = async () => {
+    if (!(await confirmBox(`تلغي عرض السعر ده (${fmtP(tot)})؟ مش هيأثر على حسابه.`, 'إلغاء العرض', true))) return;
+    q.del = true; q.delAt = nowS(); touch(q); saveDB(); closeModal(); route(); toast('اتلغى العرض');
+  };
+}
 /* المبلغ بالحروف (تفقيط) تحت إجمالي الكشف والفاتورة: "فقط ... جنيهاً لا غير" */
 const AR1 = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
 const AR10 = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
@@ -3585,16 +3652,16 @@ function buildStmtPages1(p, s) {
   /* بيانات الشركة (من الإعدادات): لو فيه حاجة منها بتتكتب كلها في سطر تحت الرأس، والتليفون معاها */
   const info = [['العنوان', c.coAddr], ['سجل تجاري', c.coCr], ['بطاقة ضريبية', c.coTax]].filter(x => x[1]);
   if (info.length && phone) info.push(['تليفون', phone]);
-  const gen = `صدر${s.invOnly ? 'ت هذه الفاتورة' : ' هذا الكشف'} إلكترونياً من نظام فلاش أون بتاريخ ${dispDate(isoOf(issued))} الساعة ${dispTime(issued)}`;
+  const gen = `صدر${s.qt ? ' هذا العرض' : s.invOnly ? 'ت هذه الفاتورة' : ' هذا الكشف'} إلكترونياً من نظام فلاش أون بتاريخ ${dispDate(isoOf(issued))} الساعة ${dispTime(issued)}`;
   const shell = first => {
     const pg = document.createElement('div'); pg.className = 'pg';
     pg.innerHTML = `<div class="strip"></div><div class="in">` + (first
       ? `<div class="hd"><img src="icons/logo-pdf.jpg" alt=""><div class="co"><b>فلاش <i class="al">أ</i>ون</b><span>لصناعة الخراطيم والكابلات الكهربائية</span>${web ? `<i class="web" data-url="${esc(webUrl(web))}">🌐 ${esc(web)}</i>` : ''}${phone && !info.length ? `<em>${esc(phone)}</em>` : ''}</div>
-         <div class="ti"><h3>${s.invOnly ? (p.sec === 'sup' ? 'فاتورة مشتريات' : 'فاتورة') : 'كشف حساب'}</h3><div>تاريخ الإصدار: <span>${dispDate(isoOf(issued))}</span></div><div>${s.invOnly ? 'تاريخ الفاتورة' : 'الفترة'}: <span>${esc(per)}</span></div></div></div>
+         <div class="ti"><h3>${s.qt ? 'عرض سعر' : s.invOnly ? (p.sec === 'sup' ? 'فاتورة مشتريات' : 'فاتورة') : 'كشف حساب'}</h3><div>تاريخ الإصدار: <span>${dispDate(isoOf(issued))}</span></div><div>${s.qt ? 'تاريخ العرض' : s.invOnly ? 'تاريخ الفاتورة' : 'الفترة'}: <span>${esc(per)}</span></div></div></div>
          ${info.length ? `<div class="coi">${info.map(([k, v]) => `<span>${k}: <b${k === 'العنوان' ? '' : ' class="ltr"'}>${esc(v)}</b></span>`).join('')}</div>` : ''}
          <div class="cust"><span>السادة / <b>${esc(p.name)}</b></span>${p.sec === 'sup' ? `<i>${SEC1[p.sec]}</i>` : ''}</div>
          ${p.sec === 'sup' && !s.invOnly ? `<div class="sbox"><div><span>إجمالي المشتريات من أول التعامل</span><b>${fmtP(aT.tg)}</b></div><div><span>إجمالي المدفوعات من أول التعامل</span><b>${fmtP(aT.tp)}</b></div><div class="k"><span>الرصيد</span><b>${fmtP(aT.close * aT.sg)}</b></div></div>` : ''}`
-      : `<div class="mini"><b>فلاش أون</b><span>${s.invOnly ? 'فاتورة' : 'كشف حساب'} — ${esc(p.name)} — ${esc(per)}</span></div>`) +
+      : `<div class="mini"><b>فلاش أون</b><span>${s.qt ? 'عرض سعر' : s.invOnly ? 'فاتورة' : 'كشف حساب'} — ${esc(p.name)} — ${esc(per)}</span></div>`) +
       `</div><div class="gen">${gen}</div><div class="ft"><span>عالم متكامل من احتياجاتك الكهربائية</span>${web ? `<span class="web" data-url="${esc(webUrl(web))}">${esc(web)}</span>` : ''}<span class="pn"></span></div>`;
     box.appendChild(pg);
     return {pg, inn: pg.querySelector('.in')};
@@ -3643,18 +3710,18 @@ function buildStmtPages1(p, s) {
   }
   if (!s.rows.length) put('', `<td colspan="7">لا توجد حركات خلال هذه الفترة</td>`);
   const v = s.close * s.sg;
-  const lbl = s.invOnly ? 'إجمالي الفاتورة' : !v ? 'الرصيد' : (v > 0) !== (p.sec === 'sup') ? 'الرصيد المستحق عليكم' : 'الرصيد المستحق لكم';
+  const lbl = s.qt ? 'إجمالي العرض' : s.invOnly ? 'إجمالي الفاتورة' : !v ? 'الرصيد' : (v > 0) !== (p.sec === 'sup') ? 'الرصيد المستحق عليكم' : 'الرصيد المستحق لكم';
   const tot = document.createElement('div'); tot.className = 'tot';
   tot.innerHTML = `<div class="wd"><span>المبلغ بالحروف</span><b>${moneyWords(v)}</b></div><div class="sum"><div class="f"><span>${lbl}</span><b>${fmtP(s.invOnly ? v : Math.abs(v))} <small style="font-size:15px;color:#DAAE57">${CUR}</small></b></div></div>`;
   const note = document.createElement('div'); note.className = 'note';
-  note.textContent = s.invOnly ? 'نشكركم على ثقتكم في فلاش أون. لأي استفسار بخصوص هذه الفاتورة يرجى التواصل معنا.' : 'يرجى مراجعة هذا الكشف وإخطارنا بأي ملاحظات خلال سبعة أيام من تاريخ إصداره، وإلا اعتُبر الرصيد الوارد به صحيحاً ومعتمداً.';
+  note.textContent = s.qt ? 'نشكركم على ثقتكم في فلاش أون. لأي استفسار بخصوص هذا العرض يرجى التواصل معنا.' : s.invOnly ? 'نشكركم على ثقتكم في فلاش أون. لأي استفسار بخصوص هذه الفاتورة يرجى التواصل معنا.' : 'يرجى مراجعة هذا الكشف وإخطارنا بأي ملاحظات خلال سبعة أيام من تاريخ إصداره، وإلا اعتُبر الرصيد الوارد به صحيحاً ومعتمداً.';
   [tot].concat(s.invOnly ? [note] : []).forEach(el => {   // جملة "يرجى مراجعة الكشف" اتشالت بطلب صاحب المشروع (الفاتورة لسه فيها جملة الشكر)
     pg.inn.appendChild(el); if (over(pg.inn, el, el === note ? 0 : 16)) { el.remove(); pg = shell(false); pg.inn.appendChild(el); } });   // الجملة الصغيرة اللي تحت مبتفتحش صفحة لوحدها لو فاضل مكان ليها
   const pages = [...box.children];
   pages.forEach((x, i) => x.querySelector('.pn').textContent = `صفحة ${i + 1} من ${pages.length}`);
   return pages;
 }
-async function makeStmtPdf(p, s) { return s.invOnly ? pagesToPdf(() => buildStmtPages(p, s), `فاتورة - ${p.name}`, `فاتورة ${p.name}`) : pagesToPdf(() => buildStmtPages(p, s), `كشف حساب - ${p.name}`, p.name); }   // الملف باسم الشخص بس
+async function makeStmtPdf(p, s) { return s.qt ? pagesToPdf(() => buildStmtPages(p, s), `عرض سعر - ${p.name}`, `عرض سعر ${p.name}`) : s.invOnly ? pagesToPdf(() => buildStmtPages(p, s), `فاتورة - ${p.name}`, `فاتورة ${p.name}`) : pagesToPdf(() => buildStmtPages(p, s), `كشف حساب - ${p.name}`, p.name); }   // الملف باسم الشخص بس
 async function shareFile(res, title) {
   const file = new File([res.blob], res.name, {type: 'application/pdf'});
   const data = {files: [file]};   // الملف بس: من غير رسالة مكتوبة قبله
@@ -3676,12 +3743,12 @@ async function shareFile(res, title) {
   }
 }
 async function exportStmt(p, s, how) {
-  modal(`<p style="text-align:center">جاري تجهيز ${s.invOnly ? 'الفاتورة' : 'كشف الحساب'}…</p>`);
+  modal(`<p style="text-align:center">جاري تجهيز ${s.qt ? 'عرض السعر' : s.invOnly ? 'الفاتورة' : 'كشف الحساب'}…</p>`);
   let res;
   try { res = await makeStmtPdf(p, s); }
   catch (e) { closeModal(); console.error(e); toast('حصلت مشكلة في تجهيز الـ PDF، جرّب تاني.'); return; }
   closeModal();
-  const title = `${s.invOnly ? 'فاتورة' : 'كشف حساب'} ${p.name}`;
+  const title = `${s.qt ? 'عرض سعر' : s.invOnly ? 'فاتورة' : 'كشف حساب'} ${p.name}`;
   if (how === 'share') return shareFile(res, title);
   modal(`<div class="pvz">${res.imgs.map(u => `<img src="${u}" alt="">`).join('')}</div>${res.pages > res.imgs.length ? `<p class="hint">(المعاينة بتعرض أول ${res.imgs.length} صفحات من ${res.pages})</p>` : ''}
     <div class="stack"><button class="btn green" id="pvShare">ابعت واتساب</button><button class="btn gold" id="pvDl">تنزيل PDF</button><button class="btn line" id="pvX">إغلاق</button></div>`, true);

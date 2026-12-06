@@ -163,6 +163,7 @@ const MATSHOT = `if (!E.get('e_matshot0')) { const sp = liveParties().filter(p =
     .forEach(([si, n, ls], i) => { const e = {id: 'e_matshot' + i, party: sp[si % sp.length].id, kind: 'pur', date: d(n), lines: ls.map(([name, unit, qty, price]) => ({name, unit, qty, price})), disc: 0, at: Date.now(), upd: Date.now(), del: false, hist: []}; e.cr = docTotal(e); e.dr = 0; db.entries.push(e); E.set(e.id, e); });
   [[0, 10, 9000000], [1, 2, 4500000]].forEach(([si, n, amt], i) => { const e = {id: 'e_matpay' + i, party: sp[si % sp.length].id, kind: 'ppay', date: d(n), amt, dr: amt, cr: 0, at: Date.now(), upd: Date.now(), del: false, hist: []}; db.entries.push(e); E.set(e.id, e); });
   reindex(); saveDB(); }`;
+const QTSHOT = `if (!IDX.qt.get('q_shot')) { const q = {id: 'q_shot', party: ${party}.id, date: todayISO(), lines: [{name: 'خرطوم 16 مم تجربة', unit: 'لفة', qty: 20, price: 45000}, {name: 'خرطوم 25 مم تجربة', unit: 'لفة', qty: 10, price: 72000}], disc: 20000, note: '', at: Date.now(), upd: Date.now(), del: false, hist: []}; db.qts.push(q); IDX.qt.set(q.id, q); }`;
 const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-list-' + sfx, go: accEval("tab = 'mkt'; go('home'); renderHome()"), full: true},
   {name: 'acc-site-' + sfx, go: accEval("tab = 'site'; go('home'); renderHome()")},
@@ -324,6 +325,10 @@ const SCREENS = [
   {name: 'pdf-rc', app: 'acc', vp: LAP, el: '#render .pg', go: accEval(`go('p/' + ${party}.id); buildRcPages(${party}, partyEntries(${party}.id).filter(e => e.kind === 'inv').pop()); Object.assign($('#render').style, {left: '0', zIndex: 9999})`)},
   {name: 'pdf-ldg', app: 'acc', vp: LAP, el: '#render .pg', go: accEval(`cashView = 'date'; cashMode = 'range'; cashFrom = addDays(todayISO(), -20); cashTo = todayISO(); cashOpenV = false; go('cash'); renderCash(); buildReportPages(ldgReport(ldgItems(cashRange()[0], cashRange()[1]), cashRange()[0], cashRange()[1])); Object.assign($('#render').style, {left: '0', zIndex: 9999})`)},
   {name: 'pdf-rep', app: 'acc', vp: LAP, el: '#render .pg', go: accEval(`go('rep'); buildReportPages(buildReport()); Object.assign($('#render').style, {left: '0', zIndex: 9999})`)},
+  /* عرض السعر (آخر القايمة علشان العرض التجريبي ميظهرش في الشاشات اللي قبله) */
+  {name: 'acc-qt-party-m', app: 'acc', vp: MOB, go: accEval(`${QTSHOT}; tab = 'mkt'; go('p/' + ${party}.id)`), full: true},
+  {name: 'acc-qt-m', app: 'acc', vp: MOB, go: accEval(`${QTSHOT}; qtModal(${party}, IDX.qt.get('q_shot'))`)},
+  {name: 'pdf-qt', app: 'acc', vp: LAP, el: '#render .pg', go: accEval(`${QTSHOT}; go('p/' + ${party}.id); buildStmtPages(${party}, Object.assign(invOnlyData(${party}, qtDoc(IDX.qt.get('q_shot'))), {qt: true})); Object.assign($('#render').style, {left: '0', zIndex: 9999})`)},
 ];
 
 const fixTime = t => { const D = Date, off = t - D.now(); class FD extends D { constructor(...a) { super(...(a.length ? a : [D.now() + off])); } static now() { return D.now() + off; } } window.Date = FD; };

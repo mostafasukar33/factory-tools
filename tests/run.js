@@ -878,6 +878,53 @@ const T0 = Date.now();
       const sb = k => $(`#pmSec button[data-v="${k}"]`).click();
       sb('sup'); r.push(on()); sb('mkt'); r.push(on()); $('#pmDir button[data-v="cr"]').click(); sb('sup'); sb('site'); r.push(on()); closeModal(); return r; }), ['cr', 'dr', 'cr']);
 
+    {   // تقرير المورد (بطلبه 13/12/2026): الأرقام بالقرش = الكشف، الأسعار والمقارنة والفواتير المفتوحة (الأقدم الأول)، والورقة من غير المقارنة، ومبيغيّرش أي حاجة
+      const R = await A.evaluate(() => {
+        const keep = JSON.stringify(db), at = nowS();
+        const np = (id, name) => { const p = {id, sec: 'sup', name, phone: '', note: '', noTot: false, at, upd: at, del: false}; db.parties.push(p); P.set(id, p); };
+        np('p_sr1', 'مورد تقرير تجربة'); np('p_sr2', 'مورد تقرير تاني');
+        const en = (id, party, kind, date, o) => { const e = Object.assign({id, party, kind, date, desc: kind, disc: 0, at, upd: at, del: false, hist: []}, o); applyAmounts(e); db.entries.push(e); };
+        db.entries.push({id: 'e_sr0', party: 'p_sr1', kind: 'open', date: '2001-01-01', cr: 100000, dr: 0, desc: 'رصيد أول المدة', at, upd: at, del: false, hist: []});
+        en('e_sr1', 'p_sr1', 'pur', '2001-02-01', {lines: [{name: 'سابك تقرير 7771', unit: 'طن', qty: 2, price: 6000000}, {name: 'كرتونة تقرير المورد', unit: 'كرتونة', qty: 10, price: 5000}], disc: 1000});
+        en('e_sr2', 'p_sr1', 'ppay', '2001-02-15', {amt: 5000000});
+        en('e_sr3', 'p_sr1', 'pur', '2001-03-01', {lines: [{name: 'خامه 7771', unit: 'كيلو', qty: 1000, price: 6300}]});
+        en('e_sr4', 'p_sr1', 'rpur', '2001-03-05', {lines: [{name: 'كرتونة تقرير المورد', unit: 'كرتونة', qty: 2, price: 5000}]});
+        en('e_sr5', 'p_sr1', 'ppay', '2001-03-10', {amt: 4000000});
+        en('e_sr6', 'p_sr1', 'adj', '2001-03-12', {amt: 20000, dir: 'dn'});
+        en('e_sr7', 'p_sr2', 'pur', '2001-02-20', {lines: [{name: 'طن سابك 7771', unit: 'كيلو', qty: 500, price: 5900}, {name: 'كرتونة تقرير المورد', unit: 'كرتونة', qty: 5, price: 4500}]});
+        reindex();
+        const before = JSON.stringify(db), D = supRep('p_sr1', '', ''), M = supRep('p_sr1', '2001-03-01', '2001-03-31');
+        const it = k => D.items.find(o => o.name.includes(k)) || {}, cm = k => D.cmp.find(c => c.o.name.includes(k)) || {};
+        const PR = JSON.stringify(supRepR(P.get('p_sr1'), D));
+        const out = {
+          sum: [D.open, D.pur, D.ret, D.pay, D.adj, D.close], close: [D.close, -balance('p_sr1'), -stmtData('p_sr1', '', '').close],
+          per: [M.open, M.pur, M.pay, M.close, -stmtData('p_sr1', '2001-03-01', '2001-03-31').close],
+          mat: [it('7771').q, it('7771').avg, it('7771').lo, it('7771').hi, it('7771').last && it('7771').last.pr, it('7771').chg, supQty(it('7771'))],
+          box: [it('كرتونة').q, it('كرتونة').avg, it('كرتونة').v, D.items.reduce((a, o) => a + o.v, 0) === D.pur - D.ret, D.items.length],
+          cmp: [cm('7771').best, cm('7771').bestN, cm('7771').diff, cm('كرتونة').best, cm('كرتونة').diff],
+          opens: D.opens.map(x => [x.e.id, x.rem]), credit: D.credit, avgDays: D.avgDays, months: D.months.map(x => [x.m, x.g, x.p]), pays: D.pays.map(x => x.a),
+          pdf: [PR.includes('مورد تقرير تاني'), PR.includes('كل شهر'), PR.includes('الدفعات (2)'), PR.includes('الفواتير اللي لسه مدفوعتش')], same: JSON.stringify(db) === before};
+        window.__srKeep = keep;
+        return out;
+      });
+      eq('تقرير المورد: أول + جبت − رجّعت − دفعت ± خصم = آخر (بالقرش)', R.sum, [100000, 18349000, 10000, 9000000, -20000, 9419000]);
+      eq('تقرير المورد: الرصيد = رصيد الحساب = الكشف', R.close, [9419000, 9419000, 9419000]);
+      eq('تقرير المورد لفترة: أول الفترة من الرصيد اللي قبلها وآخرها = الكشف', R.per, [7149000, 6300000, 4000000, 9419000, 9419000]);
+      eq('تقرير المورد: الخامة بأسامي مختلفة سطر واحد بالكيلو (أقل وأعلى وآخر سعر وغلي كام)', R.mat, [3000, 6100, 6000, 6300, 6300, 5, '3 طن']);
+      eq('تقرير المورد: الصنف العادي بوحدته والمرتجع بيتخصم، ومجموع الأصناف = المشتريات − المرتجع', R.box, [8, 5000, 39996, true, 2]);
+      eq('تقرير المورد: سعره جنب أرخص مورد تاني في نفس الصنف', R.cmp, [5900, 'مورد تقرير تاني', 3.4, 4500, 11.1]);
+      eq('تقرير المورد: الفواتير المفتوحة (الأقدم بيتسدد الأول) ومجموعها = الرصيد', [R.opens, R.credit], [[['e_sr1', 3119000], ['e_sr3', 6300000]], 0]);
+      eq('تقرير المورد: بتدفعله بعد كام يوم من الفاتورة في المتوسط، وكل شهر، والدفعات الأحدث الأول', [R.avgDays, R.months, R.pays], [24, [['2001-02', 12049000, 5000000], ['2001-03', 6290000, 4000000]], [4000000, 5000000]]);
+      eq('تقرير المورد: الورقة اللي بتتبعتله من غير المقارنة و"كل شهر"', R.pdf, [false, false, true, true]);
+      eq('تقرير المورد: مغيّرش أي حركة', R.same, true);
+      await A.evaluate(() => { closeModal(); go('p/p_sr1'); }); await A.settle(300);
+      await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srOut .srIt');
+      eq('تقرير المورد: الزرار في صفحة المورد بيفتح الشاشة بأقسامها', await A.evaluate(() => [...$$('#srOut .sech span')].map(s => s.textContent.replace(/\s*\(\d+\)$/, ''))),
+        ['الأصناف اللي جبتها منه', 'سعره جنب الموردين التانيين', 'كل شهر', 'الدفعات', 'الفواتير اللي لسه مدفوعتش']);
+      for (const [nm, root, sel] of [['الأصناف', '.srIt', 'td.b'], ['المقارنة', '.srCm', 'td:nth-child(2)'], ['كل شهر', '.srMo', 'td:nth-child(2)'], ['الدفعات', '.srPy', 'td.b'], ['الفواتير المفتوحة', '.srOp', 'td.b']]) await colOk('الحسابات — تقرير المورد (' + nm + ')', A, '#srOut ' + root, sel);
+      eq('تقرير المورد: الفترة بتتغير (الشهر ده مفيهوش حاجة للمورد ده)', await A.evaluate(() => { $('#srMode [data-m=m]').click(); return [!$('#srOut .srIt'), /مفيش فواتير شراء/.test($('#srOut').textContent)]; }), [true, true]);
+      await A.evaluate(() => { closeModal(); db = JSON.parse(window.__srKeep); delete window.__srKeep; reindex(); flushSave(); go('home'); }); await A.settle(300);
+    }
     sec('٩) قفل الفترة');
     await A.evaluate(() => go('set')); await A.evaluate(() => setOpenAll()); await A.fill('#sLockD', today); await A.click('#sLockGo'); await A.click('#cOk'); await A.settle(200);
     await openParty(A, 'عميل تجربة واحد'); await A.click('#fbPay'); await A.fill('#pyAmt', '1'); await A.click('#pyOk'); await A.settle(150);

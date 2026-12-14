@@ -17,7 +17,7 @@ const fs=require('node:fs'), path=require('node:path');
   await p.goto('https://fixture.invalid/accounts.html');
   const pin=String(100000+Math.floor(Math.random()*900000));
   await p.fill('#suP',pin);await p.fill('#suP2',pin);await p.click('#suGo');
-  await p.waitForSelector('#fxBody .fxStock');
+  await p.waitForSelector('#fxBody:not(.fxOld) .fxStock');
   await p.evaluate(()=>{
     ensureVaults();
     const now=todayISO();
@@ -38,7 +38,7 @@ const fs=require('node:fs'), path=require('node:path');
     reindex();Overview.draw();
   });
   const snap=async n=>{if(process.argv[2])await p.screenshot({path:path.join(process.argv[2],n+'.png'),animations:'disabled'})};
-  await p.waitForSelector('#fxBody .fxStock');
+  await p.waitForSelector('#fxBody:not(.fxOld) .fxStock');
   await p.evaluate(()=>document.fonts.ready);
   assert.equal(await p.locator('nav #fxHome').count(),1);
   assert((await p.innerText('#fxBody')).includes('465'));
@@ -47,7 +47,7 @@ const fs=require('node:fs'), path=require('node:path');
   const before=await state();
   for(const width of [320,375,390,430,1440]){
     await p.setViewportSize({width,height:844});
-    await p.waitForSelector('#fxBody .fxStock');
+    await p.waitForSelector('#fxBody:not(.fxOld) .fxStock');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(width<1000)assert.equal(await p.locator('nav :is(a,button):visible').count(),6);
     if(width<1000)assert(await p.evaluate(()=>{

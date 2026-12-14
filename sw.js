@@ -7,7 +7,7 @@
 // باقي الأدوات زي الأول: الشبكة أولاً، والمحفوظ لما مفيش نت بس.
 // كل ملفات الحسابات والسوق بتتخزن من أول فتحة (SHELL).
 const CACHE = 'flashon-tools-v3';   // نفس الاسم القديم علشان النسخ المحفوظة من الأدوات التانية متتمسحش
-const FONTS = [400, 600, 700, 800].flatMap(w => ['arabic', 'latin'].map(l => `fonts/cairo-${l}-${w}-normal.woff2`));
+const FONTS = [400, 600, 700, 800, 900].flatMap(w => ['arabic', 'latin'].map(l => `fonts/cairo-${l}-${w}-normal.woff2`));
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'accounts.html', 'accounts.webmanifest', 'market.html', 'market.webmanifest',
   'lib/factory.js', 'lib/overview.js', 'lib/overview.css', 'lib/ui.css', 'lib/datepick.js', 'lib/swup.js', 'lib/icons.js', 'lib/claude.js', 'lib/doctor.js', 'lib/orders.js', 'lib/hsn.js', 'lib/mksrv.js', 'lib/mkstmt.js', 'fonts/fonts.css', ...FONTS,
   'icons/logo.jpg', 'icons/logo-pdf.jpg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];

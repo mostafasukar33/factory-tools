@@ -3914,6 +3914,8 @@ const T0 = Date.now();
     if (await A.$('#mask.on')) await A.evaluate(() => closeModal());
     await A.evaluate(() => go('home')); await A.settle(300);
     eq('الحسابات (الرئيسية): الخط بالخمس أحجام بس', await fs5(A), [true, []]);
+    await A.evaluate(() => go('overview')); await A.waitForSelector('#fxBody:not(.fxOld) .fxStock'); await A.settle(200);
+    eq('ملخص المصنع (شكل الصورة): الخط بالخمس أحجام بس، والأرقام الكبيرة بكايرو أتقل وزن', [await fs5(A), await A.evaluate(() => getComputedStyle($('.fxHero strong')).fontWeight)], [[true, []], '900']);
     await A.evaluate(n => go('p/' + liveParties().find(x => x.name === n).id), 'عميل تجربة واحد'); await A.settle(300);
     eq('الحسابات (صفحة الحساب): الخط بالخمس أحجام بس', await fs5(A), [true, []]);
     for (const f of ['market.html']) { const X = await D1.page(f); await X.settle(800); eq(`${f}: الخط بالخمس أحجام بس`, await fs5(X), [true, []]); await X.close(); }

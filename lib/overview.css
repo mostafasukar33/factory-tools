@@ -1,36 +1,70 @@
+/* ملخص المصنع: شكل الصورة اللي اختارها (14/12/2026): كريمي، كارت السيولة أسود ودهبي، كروت بيضا، أيقونات، وكايرو أتقل وزن للأرقام.
+   الألوان متغيرات lib/ui.css بس، والخط --f1..--f5 بس */
 #p-overview,.fxDetail,.fxLinks{font-weight:600;font-variant-numeric:tabular-nums lining-nums}
 #p-overview{max-width:900px;margin:auto;padding-bottom:16px}
 #p-overview button,.fxDetail button,.fxLinks button{font:inherit;border:0;color:inherit;background:none;cursor:pointer;min-width:0;padding:0}
-.fxBar,.fxRow,#p-overview .fxStock{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fxI{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal}
+.fxI svg{width:1.25em;height:1.25em}
+.fxBar,.fxRow,.fxHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .fxBar{margin:0 0 10px}
-.fxBar h2,.fxPanel h3{font-weight:800;margin:0}
-.fxBar h2{font-size:var(--f4)}
-#p-overview .fxStatus,.fxDetail .fxBar button{font-size:var(--f1);color:var(--gold-d);min-height:42px}
-.fxPanel,.fxTop,.fxDetail details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:12px;box-shadow:var(--shadow)}
-.fxHero{border-radius:20px;background:linear-gradient(125deg,#302f2a,#121210);color:#fff;padding:14px;box-shadow:var(--shadow2);text-align:center}
+.fxBar h2,.fxPanel h3,.fxHead h2,.fxSec h3{font-weight:800;margin:0}
+.fxBar h2,.fxHead h2{font-size:var(--f4);font-weight:900;line-height:1.3}
+.fxHead{margin:2px 2px 12px}
+.fxHead small{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}
+#p-overview .fxStatus,.fxDetail .fxBar button{font-size:var(--f1);color:var(--gold-d);min-height:28px}
+.fxDetail .fxBar button{min-height:42px}
+#p-overview .fxBell{position:relative;width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);font-size:var(--f4);color:var(--ink)}
+#p-overview .fxBell.has{color:var(--gold-d)}
+.fxBell b{position:absolute;top:-4px;inset-inline-end:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:var(--card);font-size:var(--f1);font-weight:800;line-height:22px;padding:0 5px}
+.fxPanel,#p-overview .fxTop .fxCard,.fxDetail details{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;padding:14px;box-shadow:var(--shadow2)}
+.fxHero{border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--bar) 82%,var(--gold)),var(--bar) 62%);color:var(--on-bar);padding:16px;box-shadow:var(--shadow2);text-align:center;border:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}
 .fxHero>button,.fxPanel>button{width:100%}
-.fxHero strong{display:block;font-weight:800;font-size:var(--f5);line-height:1.4;margin:2px 0 12px}
-.fxHero small,.fxHero .fxPair span{font-size:var(--f2);color:#eed192}
-.fxHero .fxPair{border-top:1px solid #d9ae5780;padding-top:9px}
-.fxPair,.fxThree,.fxFilters,.fxLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center}
+.fxHt{display:flex;align-items:center;justify-content:center;gap:8px;font-size:var(--f3);font-weight:800}
+.fxHt .fxI{width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold);font-size:var(--f3)}
+.fxHero strong{display:block;font-weight:900;font-size:var(--f5);line-height:1.35;margin:6px 0 12px;letter-spacing:.5px}
+.fxHero strong small{font-size:var(--f2);color:var(--gold);font-weight:800}
+.fxHero .fxPair span{font-size:var(--f2);color:var(--gold);font-weight:800}
+.fxHero .fxPair{border-top:1px solid color-mix(in srgb,var(--gold) 45%,transparent);padding-top:10px}
+.fxHero .fxTile b{font-weight:900}
+.fxPair,.fxThree,.fxFilters,.fxLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+.fxTop{gap:10px}
+#p-overview .fxTop .fxCard{margin:12px 0 4px;display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:12px}
+.fxCard .fxI{width:36px;height:36px;border-radius:12px;font-size:var(--f3);margin-bottom:4px}
+.fxCard span{font-size:var(--f2);font-weight:800;color:var(--sub)}
+.fxCard b{font-size:var(--f4);font-weight:900;line-height:1.4}
+.fxCard small{font-size:var(--f1);color:var(--sub);font-weight:700}
+.fxGreen .fxI{background:var(--green-l);color:var(--green)}.fxGreen b{color:var(--green)}
+.fxRed .fxI{background:var(--red-l);color:var(--red)}.fxRed b{color:var(--red)}
 .fxTile b,.fxTile span{display:block;overflow-wrap:anywhere}
-.fxTile b,.fxStock b{font-size:var(--f4);font-weight:800;line-height:1.55}
+.fxTile b{font-size:var(--f4);font-weight:900;line-height:1.5}
 .fxTile span{font-size:var(--f2)}
-.fxTop button+button,.fxHero button+button{border-inline-start:1px solid #ac905355!important}
-.fxGreen b{color:var(--green)}
-.fxRed b{color:var(--red)}
-.fxSplit b,.fxThree b{font-size:var(--f3)}
-.fxSplit span,.fxNote,.fxRow small,.fxStock small{display:block;font-size:var(--f1);color:var(--sub)}
-.fxFilters{grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;background:var(--row);border-radius:12px;margin-top:14px}
-#p-overview .fxFilters button{min-height:42px;font-size:var(--f2);font-weight:700}
+.fxHero button+button{border-inline-start:1px solid color-mix(in srgb,var(--gold) 35%,transparent)!important}
+.fxSec{margin:18px 2px 8px}
+.fxSec h3{font-size:var(--f3);font-weight:900;border-inline-start:4px solid var(--gold);padding-inline-start:8px;line-height:1.3;margin-bottom:8px}
+.fxNote,.fxRow small,.fxStock small{display:block;font-size:var(--f1);color:var(--sub)}
+.fxFilters{grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;background:var(--row);border-radius:12px}
+#p-overview .fxFilters button{min-height:40px;font-size:var(--f2);font-weight:800}
 #p-overview button.fxOn{background:var(--card);border-radius:9px;box-shadow:var(--shadow);color:var(--gold-d)}
 .fxThree{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:13px}
 .fxThree span{font-size:var(--f1)}
-.fxPanel h3{font-size:var(--f3);margin:0 0 10px}
-.fxPanel .fxThree{margin-bottom:10px}
-#p-overview button.fxStock,#p-overview button.fxWarn{width:100%;background:var(--gold-l);border:1px solid var(--field);border-radius:15px;padding:12px;text-align:start;color:var(--ink);font-weight:800}
-.fxStock b{white-space:nowrap}
-#p-overview button.fxWarn{margin-bottom:8px;color:var(--gold-d)}
+#p-overview .fxBox{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;box-shadow:var(--shadow)}
+.fxBox .fxI{width:40px;height:40px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-size:var(--f3)}
+.fxBox span{font-size:var(--f1);color:var(--sub);font-weight:800}
+.fxBox b{font-size:var(--f3);font-weight:900;overflow-wrap:anywhere}
+#p-overview .fxMore{width:100%;line-height:1.5;padding:4px!important;margin:8px 0 0;font-size:var(--f1);color:var(--sub);font-weight:700;text-align:start;min-height:36px;padding:0 4px}
+.fxPanel h3{font-size:var(--f3);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.fxPanel h3 small{font-size:var(--f1);color:var(--sub);font-weight:700}
+.fxPanel .fxThree{margin-bottom:6px}
+.fxCost .fxThree b{font-size:var(--f3)}
+#p-overview button.fxStock{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;background:var(--gold-l);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:18px;padding:14px;text-align:start;color:var(--ink);font-weight:800;box-shadow:var(--shadow)}
+.fxStock .fxI{width:46px;height:46px;border-radius:14px;background:var(--gold);color:var(--bar);font-size:var(--f4)}
+.fxStock span{flex:1;font-size:var(--f2);color:var(--sub)}
+#p-overview .fxStock b{display:block;white-space:nowrap;color:var(--gold-d);font-size:var(--f4);font-weight:900;line-height:1.4}
+.fxStock .fxGo{font-style:normal;font-size:var(--f4);color:var(--gold-d)}
+#p-overview button.fxLine{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border-top:1px solid var(--line);font-size:var(--f2);text-align:start}
+.fxLine .fxI{width:32px;height:32px;border-radius:10px;background:var(--row);color:var(--gold-d);font-size:var(--f2)}
+.fxLine span{flex:1}.fxLine b{font-weight:800}
+#p-overview button.fxWarn{width:100%;background:var(--gold-l);border:1px solid var(--field);border-radius:14px;padding:10px 12px;text-align:start;color:var(--gold-d);font-weight:800;margin-bottom:8px;font-size:var(--f2)}
 .fxNote{margin:6px 0;line-height:1.6}
 .fxRow{min-height:44px;border-top:1px solid var(--line);padding:6px 0;font-size:var(--f2);text-align:start;overflow-wrap:anywhere}
 .fxRow b{font-weight:800;flex:none;max-width:53%;text-align:end}
@@ -38,7 +72,8 @@
 .fxDetail summary{cursor:pointer;color:var(--gold-d);font-weight:700;padding:6px}
 .fxDetail label{display:block;margin:8px 0}
 .fxDetail .fxBar{position:sticky;top:0;z-index:2;background:var(--card)}
-.fxLinks button,#p-overview .fxLinks button,.fxDetail button,#p-overview button.btn{min-height:48px;border-radius:12px;font-size:var(--f2);font-weight:700;background:var(--gold-l);color:var(--gold-d);padding:6px}
+.fxLinks button,#p-overview .fxLinks button,.fxDetail button,#p-overview button.btn{min-height:48px;border-radius:12px;font-size:var(--f2);font-weight:800;background:var(--gold-l);color:var(--gold-d);padding:6px}
+#p-overview button.fxAll{width:100%;margin-top:8px;min-height:48px;border-radius:12px;border:1.5px solid var(--gold);color:var(--gold-d);font-size:var(--f2);font-weight:800}
 @media(max-width:999.98px){
  nav button[data-go]{font-size:min(var(--f1),3.32vw);font-weight:800}
  #dcLines{border:0;background:none}
@@ -46,7 +81,7 @@
  #dcLines .li,#dcLines .li:first-child,#dcLines .li:last-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:6px;border:1px solid var(--field);border-radius:14px;margin:9px 0;padding:8px;align-items:end}
  #dcLines .li:focus-within{border-color:var(--gold-d)}
  #dcLines .lnm{grid-row:1;grid-column:1/-1}
- #dcLines .inp{font-weight:700;font-size:max(18px,var(--f3));height:50px;padding:1px 5px;border:1.5px solid var(--field);border-radius:10px;background:var(--card);scroll-margin-block:56px 160px}
+ #dcLines .inp{font-weight:700;font-size:var(--f3);height:50px;padding:1px 5px;border:1.5px solid var(--field);border-radius:10px;background:var(--card);scroll-margin-block:56px 160px}
  #dcLines .inp:focus{border-color:var(--gold-d);box-shadow:0 0 0 2px var(--gold)}
  #dcLines .badge{grid-row:3;align-self:center;justify-self:start}
  #dcLines .lt2{grid-row:3;grid-column:1/3;padding-inline-start:26px;font-size:var(--f3);min-height:44px;font-weight:800;overflow:visible;white-space:normal;overflow-wrap:anywhere}
@@ -60,8 +95,9 @@
 }
 @media(min-width:1000px){#dcLines .fxField{display:contents}#dcLines .fxField span{display:none}.fxLinks{grid-template-columns:repeat(3,1fr)}}
 @media(max-height:520px){#modal:has(#dcLines) .mfoot{position:static}}
-#fxHome{order:-1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#bbb;font-size:min(var(--f1),3.32vw);font-weight:800;text-decoration:none;gap:2px;min-height:64px}
+#fxHome{order:-1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:color-mix(in srgb,var(--on-bar) 75%,transparent);font-size:min(var(--f1),3.32vw);font-weight:800;text-decoration:none;gap:2px;min-height:64px}
 #fxHome[aria-current=page]{color:var(--gold)}
+@media(max-width:999.98px){#fxHome[aria-current=page] svg{background:var(--gold);color:var(--bar);border-radius:12px;padding:3px 10px;box-sizing:content-box}}
 @media(min-width:1000px){
  #fxHome{flex-direction:row;justify-content:flex-start;padding:4px 12px;gap:10px;color:var(--sb-tx);font-size:var(--f3);min-height:42px;border-radius:9px}
  #fxHome[aria-current=page]{background:var(--gold);color:var(--bar)}
@@ -70,5 +106,5 @@
    The five existing task tabs keep their own grid and order. */
 @media(max-width:999.98px){
  nav{padding-inline-start:calc(100% / 6)}
- #fxHome{position:absolute;inset-inline-start:0;top:0;bottom:env(safe-area-inset-bottom);width:calc(100% / 6);background:linear-gradient(180deg,#d9ae571d,transparent);border-inline-end:1px solid #d9ae5730}
+ #fxHome{position:absolute;inset-inline-start:0;top:0;bottom:env(safe-area-inset-bottom);width:calc(100% / 6);border-inline-end:1px solid color-mix(in srgb,var(--gold) 20%,transparent)}
 }

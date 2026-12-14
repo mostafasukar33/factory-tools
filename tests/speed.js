@@ -85,7 +85,7 @@ const srv = http.createServer((q, r) => {
   await measure('ملخص المصنع شامل التحليل', `async () => {
     history.replaceState(null, '', '#overview'); route();
     await new Promise(done=>requestAnimationFrame(done));
-    if (!document.querySelector('#fxBody .fxStock')) throw Error('الملخص ناقص');
+    if (!document.querySelector('#fxBody:not(.fxOld) .fxStock')) throw Error('الملخص ناقص');
   }`);
   await measure('قايمة العملا', pg('home'));
   await measure('كشف حساب عميل كبير', pg('p/' + big));

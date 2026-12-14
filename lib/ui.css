@@ -16,6 +16,7 @@
   --gold-l:#FAF3E1;--green-l:#E7F4EB;--red-l:#FCEBE9;--tr-l:#E8EFF8;--ah-l:#E6F3F2;--hs-l:#FBEEE3;
   --bg:#F4F3EF;--card:#FFFFFF;--line:#E5E1D6;--row:#F2EFE7;--field:#D6CFBD;
   --bar:#15130F;      /* الشريط الغامق فوق وتحت */
+  --on-bar:#EDE6D3;   /* الكلام على الشريط الغامق وكارت السيولة (نفسه في الليلي) */
   --shadow:0 1px 2px #1b150a0d;
   --shadow2:0 1px 2px #1b150a0a,0 6px 18px #1b150a0f;   /* الكروت الكبيرة */
   --f1:13px;--f2:15px;--f3:17px;--f4:22px;--f5:32px;

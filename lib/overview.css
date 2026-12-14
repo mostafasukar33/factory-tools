@@ -1,0 +1,68 @@
+#p-overview,.fxDetail,.fxLinks{font-weight:600;font-variant-numeric:tabular-nums lining-nums}
+#p-overview{max-width:900px;margin:auto;padding-bottom:16px}
+#p-overview button,.fxDetail button,.fxLinks button{font:inherit;border:0;color:inherit;background:none;cursor:pointer;min-width:0;padding:0}
+.fxBar,.fxRow,#p-overview .fxStock{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fxBar{margin:0 0 10px}
+.fxBar h2,.fxPanel h3{font-weight:800;margin:0}
+.fxBar h2{font-size:var(--f4)}
+#p-overview .fxStatus,.fxDetail .fxBar button{font-size:var(--f1);color:var(--gold-d);min-height:42px}
+.fxPanel,.fxTop,.fxDetail details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 0;padding:12px;box-shadow:var(--shadow)}
+.fxHero{border-radius:20px;background:linear-gradient(125deg,#302f2a,#121210);color:#fff;padding:14px;box-shadow:var(--shadow2);text-align:center}
+.fxHero>button,.fxPanel>button{width:100%}
+.fxHero strong{display:block;font-weight:800;font-size:var(--f5);line-height:1.4;margin:2px 0 12px}
+.fxHero small,.fxHero .fxPair span{font-size:var(--f2);color:#eed192}
+.fxHero .fxPair{border-top:1px solid #d9ae5780;padding-top:9px}
+.fxPair,.fxThree,.fxFilters,.fxLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center}
+.fxTile b,.fxTile span{display:block;overflow-wrap:anywhere}
+.fxTile b,.fxStock b{font-size:var(--f4);font-weight:800;line-height:1.55}
+.fxTile span{font-size:var(--f2)}
+.fxTop button+button,.fxHero button+button{border-inline-start:1px solid #ac905355!important}
+.fxGreen b{color:var(--green)}
+.fxRed b{color:var(--red)}
+.fxSplit b,.fxThree b{font-size:var(--f3)}
+.fxSplit span,.fxNote,.fxRow small,.fxStock small{display:block;font-size:var(--f1);color:var(--sub)}
+.fxFilters{grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;background:var(--row);border-radius:12px;margin-top:14px}
+#p-overview .fxFilters button{min-height:42px;font-size:var(--f2);font-weight:700}
+#p-overview button.fxOn{background:var(--card);border-radius:9px;box-shadow:var(--shadow);color:var(--gold-d)}
+.fxThree{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:13px}
+.fxThree span{font-size:var(--f1)}
+.fxPanel h3{font-size:var(--f3);margin:0 0 10px}
+.fxPanel .fxThree{margin-bottom:10px}
+#p-overview button.fxStock,#p-overview button.fxWarn{width:100%;background:var(--gold-l);border:1px solid var(--field);border-radius:15px;padding:12px;text-align:start;color:var(--ink);font-weight:800}
+.fxStock b{white-space:nowrap}
+#p-overview button.fxWarn{margin-bottom:8px;color:var(--gold-d)}
+.fxNote{margin:6px 0;line-height:1.6}
+.fxRow{min-height:44px;border-top:1px solid var(--line);padding:6px 0;font-size:var(--f2);text-align:start;overflow-wrap:anywhere}
+.fxRow b{font-weight:800;flex:none;max-width:53%;text-align:end}
+.fxRow small{font-weight:600}
+.fxDetail summary{cursor:pointer;color:var(--gold-d);font-weight:700;padding:6px}
+.fxDetail label{display:block;margin:8px 0}
+.fxDetail .fxBar{position:sticky;top:0;z-index:2;background:var(--card)}
+.fxLinks button,#p-overview .fxLinks button,.fxDetail button,#p-overview button.btn{min-height:48px;border-radius:12px;font-size:var(--f2);font-weight:700;background:var(--gold-l);color:var(--gold-d);padding:6px}
+@media(max-width:999.98px){
+ nav button[data-go]{font-size:min(var(--f1),3.32vw);font-weight:800}
+ #dcLines{border:0;background:none}
+ #modal .lhd{display:none}
+ #dcLines .li,#dcLines .li:first-child,#dcLines .li:last-child{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:6px;border:1px solid var(--field);border-radius:14px;margin:9px 0;padding:8px;align-items:end}
+ #dcLines .li:focus-within{border-color:var(--gold-d)}
+ #dcLines .lnm{grid-row:1;grid-column:1/-1}
+ #dcLines .inp{font-weight:700;font-size:max(18px,var(--f3));height:50px;padding:1px 5px;border:1.5px solid var(--field);border-radius:10px;background:var(--card);scroll-margin-block:56px 160px}
+ #dcLines .inp:focus{border-color:var(--gold-d);box-shadow:0 0 0 2px var(--gold)}
+ #dcLines .badge{grid-row:3;align-self:center;justify-self:start}
+ #dcLines .lt2{grid-row:3;grid-column:1/3;padding-inline-start:26px;font-size:var(--f3);min-height:44px;font-weight:800;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+ #dcLines .badge{grid-column:1}
+ #dcLines .ibtn.d{grid-column:3;grid-row:3;width:44px;height:44px;justify-self:end;font-size:var(--f3)}
+ #dcLines .sg{width:100%;max-height:32dvh;overflow:auto;z-index:10}
+ #dcLines .sg .sr{min-height:44px;font-size:var(--f3)}
+ #dcLines .fxField{min-width:0;display:block;font-size:var(--f1);font-weight:700;color:var(--sub)}
+ #dcLines .fxField span{display:block;padding-bottom:3px}
+ #modal:has(#dcLines){scroll-padding-bottom:148px}
+}
+@media(min-width:1000px){#dcLines .fxField{display:contents}#dcLines .fxField span{display:none}.fxLinks{grid-template-columns:repeat(3,1fr)}}
+@media(max-height:520px){#modal:has(#dcLines) .mfoot{position:static}}
+#fxHome{order:-1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#bbb;font-size:min(var(--f1),3.32vw);font-weight:800;text-decoration:none;gap:2px;min-height:64px}
+#fxHome[aria-current=page]{color:var(--gold)}
+@media(min-width:1000px){
+ #fxHome{flex-direction:row;justify-content:flex-start;padding:4px 12px;gap:10px;color:var(--sb-tx);font-size:var(--f3);min-height:42px;border-radius:9px}
+ #fxHome[aria-current=page]{background:var(--gold);color:var(--bar)}
+}

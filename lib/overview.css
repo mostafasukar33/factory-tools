@@ -66,3 +66,9 @@
  #fxHome{flex-direction:row;justify-content:flex-start;padding:4px 12px;gap:10px;color:var(--sb-tx);font-size:var(--f3);min-height:42px;border-radius:9px}
  #fxHome[aria-current=page]{background:var(--gold);color:var(--bar)}
 }
+/* Reserve one sixth of the bottom bar for the permanent home link.
+   The five existing task tabs keep their own grid and order. */
+@media(max-width:999.98px){
+ nav{padding-inline-start:calc(100% / 6)}
+ #fxHome{position:absolute;inset-inline-start:0;top:0;bottom:env(safe-area-inset-bottom);width:calc(100% / 6);background:linear-gradient(180deg,#d9ae571d,transparent);border-inline-end:1px solid #d9ae5730}
+}

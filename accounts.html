@@ -8322,7 +8322,7 @@ function setOpenAll() { $('#p-set').classList.add('advon'); $$('#p-set > .card')
 initSetCards();
 let lastHash = '', wasWide = isWide();
 addEventListener('resize', () => { if (isWide() !== wasWide) { wasWide = isWide(); route(); } });
-if (!CHECKS_ON) { $('#sChkDays').closest('.card').style.display = 'none'; $('nav button[data-go="chk"]').remove(); $('nav').style.gridTemplateColumns = 'repeat(6,minmax(0,1fr))'; }
+if (!CHECKS_ON) { $('#sChkDays').closest('.card').style.display = 'none'; $('nav button[data-go="chk"]').remove(); $('nav').style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))'; }
 /* دوسة تانية على تبويب انت فيه = يطلعك أول الصفحة (بطلبه 21/10/2026) */
 $$('nav button[data-go]').forEach(b => b.onclick = () => {
   if (b.classList.contains('on') && (location.hash.slice(1) || 'home') === b.dataset.go && !$('#p-party.on') && !$('#mask.on')) return window.scrollTo({top: 0, behavior: 'smooth'});

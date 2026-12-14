@@ -28,6 +28,11 @@ jobs:
       - name: المرتبات
         if: always()
         run: node tests/payroll.js
+      - name: ملخص المصنع (الحسبة والشاشة)
+        if: always()
+        run: |
+          node tests/factory.js
+          node tests/overview.js
       - name: سيرفر المصنع (server/)
         if: always()
         run: node --no-warnings server/test/core.js

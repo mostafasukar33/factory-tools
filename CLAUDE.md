@@ -41,8 +41,7 @@
 | حركة السوق / تطبيق الشريك | `market.html` (+ `market.webmanifest`) |
 | دفتر الخزنة بالتاريخ (جوه الخزنة) | `accounts.html` (`cashView`، دوال `ldg*`) |
 | اسأل Claude / الشات / ملف الحسابات لـ Claude | `lib/claude.js` (زرار الشات فوق `#bCl` وفي قايمة اللاب `#nCl`، `loadClaude` في `accounts.html`) |
-| تكلفة الأصناف / مكسب البضاعة (جوه الحسابات) | `accounts.html` (تبويب `gm` "المكسب" في التقارير، `costModal`، `costBook`/`docMargin`/`gmData`/`gmReport`، سطر `#dcGm` في فاتورة البيع، إعداد `set` اسمه `itemCost`) |
-| الخامات / طن البلاستيك / تصنيف الخامات (جوه الحسابات) | `accounts.html` (تبويب `mat` "الخامات" في التقارير، `matOf`/`matLines`/`matPricer`/`matData`/`matReport`، نافذة `matModal`، إعداد `set` اسمه `matMap`) |
+| ملخص المصنع / الرئيسية الجديدة / تكلفة الكيلو / المخزون التقديري / إعدادات المصنع (جوه الحسابات، مكان تكلفة الأصناف والخامات اللي اتشالوا) | `lib/factory.js` (الحسبة) + `lib/overview.js` (الشاشة، `Overview.draw`/`show`/`margin`/`estimate`) + `lib/overview.css`؛ اختباراتهم `tests/factory.js` و`tests/overview.js`، والخطة `plans/factory-summary.md` |
 | عرض السعر للعميل جوه الحسابات (بيتقلب فاتورة بدوسة) | `accounts.html` (سجل `qt`، `qtModal`/`qtBox`/`qtSave`، `docModal(p, 'qt')`، والورقة `s.qt` في `buildStmtPages1`) |
 | تقرير المورد / تفاصيل المورد (جوه الحسابات، زرار في صفحة المورد) | `accounts.html` (`supRep`/`supItems`/`supRepHtml`/`supRepModal`، الورقة `supRepR`، الزراير `#ppSr`/`#ppSr2`) |
 | الجرد / المساهمين (جوه الحسابات) | `accounts.html` (صفحة `#jrd`، والمساهمين `#jrd/iv`، دوال `jrd*` و`iv*`) |
@@ -52,7 +51,7 @@
 | المرتبات / قبض العمال / تطبيق المرتبات | `payroll.html` (+ `payroll.webmanifest`؛ الأرشيف بالشهر باليوم `weekSplit`/`archiveMonths`) |
 | النحاس / تكلفة لفة السلك (جوه تطبيق حسن) | `payroll.html` (تبويب `#c`، `drawCu`، والحسبة `cuCalc` في `engine`) |
 | الاختبارات | `tests/run.js` (الحسابات/التسليم/السوق)، `tests/payroll.js` (المرتبات) |
-| الخطط | `plans/market-app.md`، `plans/payroll-app.md`، `plans/cash-ledger.md` (دفتر الخزنة بالتاريخ) |
+| الخطط | `plans/factory-summary.md` (ملخص المصنع)، `plans/market-app.md`، `plans/payroll-app.md`، `plans/cash-ledger.md` (دفتر الخزنة بالتاريخ) |
 | الشكل / الألوان والخطوط (الحسابات والسوق) | `lib/ui.css` |
 | الفتح السريع والتحديث لوحده (الحسابات والسوق) | `sw.js` + `lib/swup.js` |
 | الأيقونات المرسومة بدل الإيموجي (الحسابات والسوق) | `lib/icons.js` |
@@ -60,7 +59,6 @@
 | التفاصيل وتاريخ كل ميزة | `docs/history.md` |
 | الأفكار المؤجلة (متتعملش غير بطلبه) | `docs/ideas.md` |
 | قارئ النسخ (بيفتح ملف النسخة من على فلاشة) | `reader.html` (مالوش زرار في الرئيسية بطلبه، بيتنزل من إعدادات الحسابات على اللاب `#bReader`) |
-| المصنع والتجارة (اتشال زرارها بطلبه، مستنية) | `lib/fac.js` (صفحة `#fac` من غير زرار، `loadFac` في `accounts.html`) |
 | إشعارات الموبايل ورقم الوارد على الأيقونة | `functions/push.js` (الوسيط على كلاود فلير) + `sw.js` (`push`) + `accounts.html` (`push*`، `renderPushBox`) + كود شيت السوق (`pSub_`/`pSend_`/`pushOps_`) |
 | فحص البيانات / دكتور البيانات | `lib/doctor.js` (`docRun`/`docText`) + `accounts.html` (`docSoon`/`docNow`/`docOpen`/`docKeep`، كارت الإعدادات `#sDoc`، سطر الرئيسية `#hDoc`، الأسبوعي في `tgAfterSync`) |
 | عهدة حسن / حسن في الخزنة / ربط المرتبات بالحسابات | `lib/hsn.js` (`hsPull`/`hsWin`/`hsReview`/`hsInbox`) + `accounts.html` (`payCreds`/`hsLoad`/`renderHsSettings`، الشيب `#kHs`، كارت الإعدادات `#sHsn`) |

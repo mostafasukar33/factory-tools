@@ -147,13 +147,6 @@ const IVSHOT = `if (!IDX.ivp.get('ip_shot')) { const t = todayISO(), u = Date.no
   add('draw', {id: 'ir_shot4', amt: 1000000, date: addDays(t, -10)});
   add('prof', {id: 'ir_shot5', amt: 125000, date: addDays(t, -5), note: 'مكافأة تجربة'}); }
 `;
-/* المصنع والتجارة: مصاريف بكلام حر زي الحقيقة (القاموس بيفهمها لوحده)، وفاتورة فيها تجارة */
-const FACSHOT = `if (!IDX.tx.get('t_fac0')) { const v = defVault(), d = n => addDays(todayISO(), -n);
-  [[2500000, 1, 'كهربا المصنع'], [380000, 2, 'كساره'], [150000, 2, 'جاز العربيه'], [1200000, 3, 'حسن عيسي'], [500000, 4, 'جمعيه'], [90000, 4, 'سباكه الحمام'], [450000, 5, 'كسر ابيض']]
-    .forEach(([amt, n, note], i) => { const r = {id: 't_fac' + i, at: Date.now(), upd: Date.now(), del: false, hist: [], type: 'exp', amt, date: d(n), note, vault: v, to: '', cat: ''}; db.txs.push(r); IDX.tx.set(r.id, r); });
-  const c = liveParties().find(p => p.name === 'عميل تجربة اتنين'); const e = {id: 'e_fac1', party: c.id, kind: 'inv', date: d(3), lines: [{name: 'مواسير تجربة 4 بوصة', unit: 'ماسورة', qty: 20, price: 30000}, {name: 'خرطوم تجربة 16 مم', unit: 'لفة', qty: 10, price: 45000}], at: Date.now(), upd: Date.now(), del: false, hist: []};
-  e.dr = docTotal(e); e.cr = 0; db.entries.push(e); E.set(e.id, e); saveDB(); }`;
-const facGo = rev => async A => { await accEval(FACSHOT + "go('fac')")(A); await A.waitForSelector('#p-fac .fc'); if (rev) { await A.click('#fcRev'); await A.waitForSelector('#modal .ldr, #modal .fcs'); } if (rev === 'pick') { await A.click('#modal .csr .ldr'); await A.waitForSelector('#modal .fch'); } };
 /* تكلفة تجريبية لتلات أصناف (والباقي من غير تكلفة علشان يبان "مالوش تكلفة") */
 const GMSHOT = `if (!getSet('itemCost', null)) putSet('itemCost', {k: Object.fromEntries([['خرطوم تجربة 16 مم', 42000], ['خرطوم تجربة 20 مم', 58000], ['خرطوم تجربة 25 مم', 78000]]
   .map(([n, c]) => [icKey(n, 'لفة'), {n, u: 'لفة', h: [[addDays(todayISO(), -400), c]]}]))});`;
@@ -194,25 +187,12 @@ const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-jrd-old-' + sfx, go: accEval(JRDSHOT + "jrDate = ''; jrStock = null; go('jrd'); jrdOldModal()")},
   {name: 'acc-jrd-list-' + sfx, go: accEval(JRDSHOT + "jrDate = ''; jrStock = null; go('jrd')"), full: true},
   {name: 'acc-rep-stk-' + sfx, go: accEval(JRDSHOT + "go('rep'); repKind = 'profit'; repMode = 'range'; repFrom = addDays(todayISO(), -59); repTo = todayISO(); renderReports()"), full: true},
-  {name: 'acc-fac-' + sfx, go: facGo(false), full: true},
-  {name: 'acc-fac-rev-' + sfx, go: facGo(true)},
-  {name: 'acc-fac-pick-' + sfx, go: facGo('pick')},
   {name: 'acc-iv-' + sfx, go: accEval(IVSHOT + "go('jrd/iv/ip_shot')"), full: true},
-  {name: 'acc-gm-' + sfx, go: accEval(GMSHOT + "go('rep'); repKind = 'gm'; repGmKind = 'item'; repMode = 'year'; renderReports()"), full: true},
-  {name: 'acc-gm-type-' + sfx, go: accEval(MATSHOT + GMSHOT + "go('rep'); repKind = 'gm'; repGmKind = 'type'; repMode = 'month'; renderReports()"), full: true},
-  {name: 'acc-gmcls-' + sfx, go: accEval(MATSHOT + GMSHOT + 'gmTypeModal()')},
-  {name: 'acc-gm-doc-' + sfx, go: accEval(MATSHOT + GMSHOT + "go('rep'); repKind = 'gm'; repGmKind = 'doc'; repMode = 'year'; renderReports()"), full: true},
-  {name: 'acc-cost-' + sfx, go: accEval(GMSHOT + 'costModal()')},
-  {name: 'acc-mat-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'name'; repMode = 'year'; renderReports()"), full: true},
-  {name: 'acc-mat-sup-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; renderReports()"), full: true},
-  {name: 'acc-matcls-' + sfx, go: accEval(MATSHOT + 'matModal()')},
   /* تقرير المورد (بطلبه 13/12/2026): زراره في صفحة المورد، والشاشة من فوق ومن تحت */
   {name: 'acc-party-sup-' + sfx, go: accEval(MATSHOT + "go('p/' + liveParties().filter(p => p.sec === 'sup')[0].id)")},
   {name: 'acc-suprep-' + sfx, go: accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")},
   {name: 'acc-suprep-cmp-' + sfx, go: async A => { await accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")(A); await A.evaluate(() => { const t = $('#modal .srCm'); if (t) $('#modal').scrollTop = t.closest('.ldgw').offsetTop - 160; }); }},
   {name: 'acc-suprep-end-' + sfx, go: async A => { await accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")(A); await A.evaluate(() => { const m = $('#modal'); m.scrollTop = m.scrollHeight; }); }},
-  {name: 'acc-cost-mat-' + sfx, go: accEval(MATSHOT + GMSHOT + "costModal(); const el = $$('#icL .icr')[1]; el.querySelector('.icb').click(); el.querySelector('.ick').value = '2.5'; el.querySelector('.icw').value = '40'; el.querySelector('.ick').dispatchEvent(new Event('input'))")},
-  {name: 'acc-cost-pack-' + sfx, go: accEval(GMSHOT + "costModal(); const el = $$('#icL .icr').find(x => x.querySelector('.icn b').textContent === 'وصلة تجربة'); el.querySelector('.icb2').click(); el.querySelector('.ipk').value = '225'; el.querySelector('.icm').value = '0.70'; el.querySelector('.ipk').dispatchEvent(new Event('input')); el.scrollIntoView()")},
   {name: 'acc-inv-gm-' + sfx, go: accEval(GMSHOT + `docModal(${party}, 'inv', [...E.values()].filter(e => e.party === ${party}.id && e.kind === 'inv' && !e.del && (e.lines || []).length > 1).pop())`)},
 ].map(x => Object.assign({app: 'acc', vp}, x, extra, vp.width > 999 ? {full: false} : {}));
 /* بيانات عهدة حسن التجريبية: أسامي عمال تجريبية، والعهدة والمرتبات والسلف والمصاريف حوالين النهارده (مرة واحدة بس في كل صفحة) */

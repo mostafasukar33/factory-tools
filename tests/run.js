@@ -610,41 +610,6 @@ const T0 = Date.now();
     await A.evaluate(() => { $('#cPer').classList.add('pk'); }); await A.settle(150); await segOk(A, 'الحسابات — الخزنة بالتاريخ (خانة التاريخ مفتوحة)');
     /* تنضيف بيانات الدفتر والرجوع لـ "بالنوع" */
     await A.evaluate(() => { const g = window.__ldg; [...g.E, ...g.mk].forEach(x => { x.del = true; touch(x); }); g.ids.forEach(i => { P.get(i).del = true; touch(P.get(i)); }); g.v2.del = true; touch(g.v2); cashView = 'type'; cashMode = 'day'; cashDay = ''; cashVault = ''; saveDB(); go('mkt'); });
-    {   // المصنع والتجارة (lib/fac.js): القاموس بيفهم الكلام الحر، والمجموع = تقرير الأرباح + برّه الحسبة، والاختيار بيتحفظ
-      await A.evaluate(() => { const now = nowS(), v = vaultsL()[0].id, d = '2001-05-10', ids = [];
-        [['كهربا المصنع', 100000], ['كساره', 20000], ['جاز العربيه', 5000], ['حسن عيسي', 300000], ['حسن ابو شوشه', 7000], ['جمعيه', 50000], ['كسر ابيض', 40000], ['حاجه غريبه خالص', 3000]]
-          .forEach(([note, amt], i) => { const t = {id: 't_fac' + i, type: 'exp', vault: v, amt, cat: '', date: d, note, at: now, upd: now, del: false, hist: []}; db.txs.push(t); IDX.tx.set(t.id, t); ids.push(t.id); });
-        const np = (sec, name) => { const p = {id: 'p_fac' + sec, sec, name, phone: '', note: '', noTot: false, at: now, upd: now, del: false}; db.parties.push(p); P.set(p.id, p); return p; };
-        const c = np('mkt', 'عميل تجربة المصنع'), s = np('sup', 'مورد تجربة المصنع');
-        const doc = (id, p, kind, lines) => { const e = {id, party: p.id, kind, date: d, lines, at: now, upd: now, del: false, hist: []}; const tt = docTotal(e); e.dr = kind === 'inv' ? tt : 0; e.cr = kind === 'inv' ? 0 : tt; db.entries.push(e); E.set(e.id, e); };
-        doc('e_fac1', c, 'inv', [{name: 'خرطوم تجربة 16 مم', unit: 'لفة', qty: 10, price: 40000}, {name: 'مواسير تجربة 3 بوصة', unit: 'ماسورة', qty: 5, price: 20000}, {name: 'صنف تجربة مجهول', unit: 'قطعة', qty: 1, price: 9000}]);
-        doc('e_fac2', s, 'pur', [{name: 'لينير تجربة', unit: 'كيلو', qty: 100, price: 3000}]);
-        doc('e_fac3', s, 'pur', [{name: 'مواسير تجربة 3 بوصة', unit: 'ماسورة', qty: 5, price: 15000}]);
-        saveDB(); go('fac'); });
-      await A.waitForFunction(() => window.facCalc && $('#p-fac .fc'));
-      eq('المصنع والتجارة: القاموس بيفهم المصاريف (حسن عيسى عهدة، أبو شوشه لأ) والأصناف (العميل إنتاج إلا المواسير تجارة)', await A.evaluate(() => {
-        const C = facCalc('2001-05-01', '2001-05-31'), g = k => (C.R[k] || {amt: 0}).amt;
-        return [g('e:power'), g('e:run'), g('e:gen'), g('e:hassan'), g('e:raw'), g('e:out'), g('e:unk'), g('s:prod'), g('s:trade'), g('s:unk'), g('p:prod'), g('p:trade')]; }),
-        [100000, 20000, 5000, 300000, 40000, 0, 10000, 409000, 100000, 0, 300000, 75000]);   // الجمعية مبقتش مصروف في الأرباح نفسها (isJm، بطلبه 30/10/2026) فمبتوصلش لـ "برّه الحسبة"
-      eq('المصنع والتجارة: الصافي = تقرير الأرباح "قبل الشركاء" + برّه الحسبة (بالقرش)، وعرض بس', await A.evaluate(() => {
-        const C = facCalc('2001-05-01', '2001-05-31'), n0 = db.txs.length + db.entries.length;
-        return [C.total === profitOf('2001-05-01', '2001-05-31').before + C.out, C.out, db.txs.length + db.entries.length === n0]; }), [true, 0, true]);
-      eq('المصنع والتجارة: الاختيار من "مش فاهم دول" بيتحفظ على الكلمة ويتطبق على أي حركة بنفس الملاحظة', await A.evaluate(() => {
-        const L = () => facCalc('2001-05-01', '2001-05-31');
-        const m = getSet('facMap', null) || {}; putSet('facMap', Object.assign({w: {}, d: {}, s: {}, j: []}, m, {w: Object.assign({}, m.w, {['x:' + norm('حاجه غريبه خالص')]: 'run', ['i:' + norm('صنف تجربة مجهول')]: 'trade'})}));
-        const C = L(), g = k => (C.R[k] || {amt: 0}).amt; return [g('e:unk'), g('e:run'), g('s:trade'), g('s:prod')]; }), [7000, 23000, 109000, 400000]);
-      eq('المصنع والتجارة: فاتورة عميل من غير بنود (السوق "البنود لسه") = إنتاج، ومبتتسألش', await A.evaluate(() => {
-        const now = nowS(), e = {id: 'e_fac4', party: 'p_facmkt', kind: 'inv', date: '2001-05-11', mkNL: true, lines: [], dr: 25000, cr: 0, at: now, upd: now, del: false, hist: []}; db.entries.push(e); E.set(e.id, e);
-        const C = facCalc('2001-05-01', '2001-05-31'), g = k => (C.R[k] || {amt: 0}).amt;
-        return [g('s:prod'), g('s:nl'), (C.R['s:prod'].it.find(x => x.id === 'e_fac4') || {}).what]; }), [425000, 0, 'البنود لسه']);
-      eq('المصنع والتجارة: زرارها اتشال من التقارير (بطلبه)', await A.evaluate(() => { go('rep'); renderReports(); return !$('#rpFac'); }), true);
-      eq('المصنع والتجارة: الشغلانات اتشالت، واللي اتحط في شغلانة اسمها "نثريات" أو "تجارة" بيرجع للبند ده لوحده', await A.evaluate(() => {
-        putSet('facMap', {w: {}, d: {t_fac2: 'j:j1', e_fac3: 'j:j2'}, s: {}, j: [{id: 'j1', name: 'نثريات'}, {id: 'j2', name: 'تجارة'}]}); facOpen();
-        const m = getSet('facMap', null); return [m.j.length, m.d.t_fac2, m.d.e_fac3, !!$('#fcNJ'), $$('#p-fac .fc').length]; }), [0, 'gen', 'trade', false, 3]);
-      await A.evaluate(() => { go('fac'); facOpen(); }); await A.settle(150); await colOk('الحسابات — المصنع والتجارة', A, '#p-fac', '.fr .n');
-      /* تنضيف */
-      await A.evaluate(() => { db.txs.filter(x => x.id.startsWith('t_fac')).forEach(x => { x.del = true; touch(x); }); db.entries.filter(x => x.id.startsWith('e_fac')).forEach(x => { x.del = true; touch(x); }); ['p_facmkt', 'p_facsup'].forEach(i => { P.get(i).del = true; touch(P.get(i)); }); putSet('facMap', null); saveDB(); go('mkt'); });
-    }
     {   // اقفل الخزنة: بس لما رصيدها صفر، وتختفي من الاختيارات وحركاتها القديمة زي ما هي
       const r0 = await A.evaluate(() => { const now = nowS(), v = {id: 'v_tshut', name: 'خزنة تجربة للقفل', open: 0, ord: 9, at: now, upd: now, del: false}; db.vaults.push(v); IDX.vault.set(v.id, v);
         const t = {id: 't_tshut1', type: 'inc', vault: v.id, amt: 70000, cat: catsL('inc')[0].id, date: todayISO(), note: '', at: now, upd: now, del: false, hist: []}; db.txs.push(t); IDX.tx.set(t.id, t); saveDB();
@@ -1629,178 +1594,8 @@ const T0 = Date.now();
       db.txs.push(mk('t_tinc3', 'c_inc2', 1000)); const R2 = profitReport(y, t), col2 = R2.rows.reduce((s, x) => s + toP(x.cells[1]), 0);
       r.push(R2.cols[1].h, fmtP(col2) === (R2.sum.find(x => x[0] === 'إجمالي الداخل') || [])[1], fmtP(R2.rows.reduce((s, x) => s + toP(x.cells[3]), 0)) === (R2.sum.find(x => x[0] === 'المصروفات') || [])[1]);
       db.txs.splice(n); return r; }), [45600, 0, 45600, 45600, 'المبيعات', true, true, true, true, true, 'الداخل', true, true]);
-    eq('تكلفة الأصناف: المكسب بالتكلفة اللي كانت وقتها، وآخر سعر شراء للتجارة، والخصم، والتقرير راكب على المبيعات، والربح متغيرش', await A.evaluate(() => {
-      const t = todayISO(), d = n => addDays(t, -n), n0 = db.entries.length, y = d(60), c = liveParties().find(p => p.sec !== 'sup' && !p.noTot), sp = liveParties().find(p => p.sec === 'sup');
-      const add = (id, party, kind, date, lines, disc) => { const e = {id, party, kind, date, lines, disc: disc || 0, at: 1, upd: 1, del: false, hist: []}, v = docTotal(e); e.dr = kind === 'inv' ? v : 0; e.cr = kind === 'inv' ? 0 : v; db.entries.push(e); E.set(id, e); return e; };
-      const CI = 'صنف تكلفة تجربة', TR = 'صنف تجارة تجربة', NO = 'صنف من غير تكلفة تجربة', L = (name, unit, qty, price) => ({name, unit, qty, price});
-      const p0 = profitOf(y, t).before, gf = GM_FROM; GM_FROM = '';
-      putSet('itemCost', {k: {[icKey(CI, 'كيلو')]: {n: CI, u: 'كيلو', h: [[d(20), 5000], [d(5), 6000]]}}});
-      const r = [profitOf(y, t).before === p0], G0 = gmData(y, t);
-      const i1 = add('e_gm1', c.id, 'inv', d(10), [L(CI, 'كيلو', 10, 8000)]);
-      add('e_gm2p', sp.id, 'pur', d(3), [L(TR, 'لفة', 5, 10000)]);
-      const i2 = add('e_gm2', c.id, 'inv', d(2), [L(CI, 'كيلو', 10, 8000), L(TR, 'لفة', 2, 15000), L(NO, 'لفة', 1, 5000)]);
-      const i3 = add('e_gm3', c.id, 'inv', d(30), [L(CI, 'كيلو', 1, 8000)]);
-      const i4 = add('e_gm4', c.id, 'inv', d(1), [L(CI, 'كيلو', 10, 8000), L(NO, 'لفة', 4, 5000)], 10000);
-      const m2 = docMargin(i2), G1 = gmData(y, t);
-      r.push(docMargin(i1).m, [m2.cov, m2.cost, m2.m, m2.miss.length], docMargin(i3).m, docMargin(i4).m, G1.A - G0.A, G1.B - G0.B, G1.S === profitOf(y, t).sales, G1.gm === G1.S - profitOf(y, t).purch + (stockDiff(y, t) || {d: 0}).d);
-      repGmKind = 'item'; const R = gmReport(y, t), row = R.rows.find(x => x.cells[0] === CI), nrow = R.rows.find(x => x.cells[0].startsWith(NO + ' —'));
-      repGmKind = 'cust'; const RC = gmReport(y, t);
-      r.push(row && row.cells[4], nrow && nrow.cells[3], RC.rows.some(x => x.id === c.id), R.fin[1] === fmtP(profitOf(y, t).before + (stockDiff(y, t) || {d: 0}).d));
-      docModal(c, 'inv', i2); r.push(($('#dcGm') || {}).textContent.includes('مكسبك فيها تقريباً ' + fmtP(30000)) && $('#dcGm').textContent.includes('من غير تكلفة')); closeModal();
-      docModal(sp, 'pur'); r.push(!$('#dcGm')); closeModal();
-      costModal(); const el = $$('#icL .icr').find(x => x.querySelector('.icn b').textContent === TR), inp = el && el.querySelector('input');
-      r.push(!!inp && inp.placeholder === fmtP(10000) && !inp.value); inp.value = '120'; $('#icOk').click();
-      r.push(JSON.stringify(icAll()[icKey(TR, 'لفة')].h) === JSON.stringify([[t, 12000]]), docMargin(i2).m);
-      db.entries.splice(n0); ['e_gm1', 'e_gm2p', 'e_gm2', 'e_gm3', 'e_gm4'].forEach(id => E.delete(id));
-      const sr = IDX.set.get('itemCost'); db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete('itemCost'); repGmKind = 'type'; GM_FROM = gf; saveDB();
-      return r; }), [true, 30000, [110000, 80000, 30000, 1], 3000, 12000, 75000, 270000, true, true, '650', '—', true, true, true, true, true, true, 26000]);
-    eq('الخامات: بيفهم البلاستيك من اسمه، والطن والمرتجع، وبالمورد ومتوسط الكيلو، والتصنيف بالإيد، وتكلفة الصنف = خامة × آخر سعر شراء لحد يومها (من غير المرتجع) + مصنعية', await A.evaluate(() => {
-      const n0 = db.entries.length, sp = liveParties().filter(p => p.sec === 'sup'), s1 = sp[0], s2 = sp[1] || sp[0], c = liveParties().find(p => p.sec === 'mkt' && !p.noTot);
-      const add = (id, party, kind, date, lines) => { const e = {id, party, kind, date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}, v = docTotal(e); e.dr = kind === 'inv' ? v : 0; e.cr = kind === 'inv' ? 0 : v; db.entries.push(e); E.set(id, e); return e; };
-      const L = (name, unit, qty, price) => ({name, unit, qty, price}), HO = 'خرطوم تجربة خامة';
-      add('e_mt1', s1.id, 'pur', '1999-01-05', [L('سابك تجربة', 'طن', 1, 6000000)]);
-      add('e_mt2', s2.id, 'pur', '1999-03-01', [L('لينير تجربة', 'كيلو', 500, 5000), L('مبلور تجربة', 'كيلو', 500, 3000), L('كرتون تجربة', 'قطعة', 10, 1000)]);
-      add('e_mt3', s2.id, 'rpur', '1999-03-10', [L('لينير تجربة', 'كيلو', 100, 5000)]);
-      add('e_mt4', s1.id, 'pur', '1999-03-12', [L('حاجة تجربة غريبة', 'كيلو', 50, 2000)]);
-      const i1 = add('e_mt5', c.id, 'inv', '1999-03-15', [L(HO, 'كيلو', 10, 7000)]);
-      const D = matData('1999-01-01', '1999-12-31'), G = D.G.plastic, mp = matPricer();
-      const r = [matOf('سابك تجربة'), matOf('مسح أبيض'), matOf('خامة لينير'), matOf('نحاس احمر'), matOf('كرتون تجربة'), G.kg, G.v, G.nm.size, G.sp.get(s2.id).kg === (s1.id === s2.id ? 1900 : 900), D.unk.includes('حاجة تجربة غريبة'),
-        Math.round(mp('plastic', '1999-03-15')), mp('plastic', '1999-02-20'), mp('plastic', '1998-12-01')];
-      repMatKind = 'sup'; const R = matReport('1999-01-01', '1999-12-31'); r.push(R.fin[1], R.rows.some(x => x.id === s2.id) && R.title.includes('بالمورد'), R.sum.find(x => x[0] === 'متوسط الكيلو')[1]); repMatKind = 'name';
-      putSet('itemCost', {k: {[icKey(HO, 'كيلو')]: {n: HO, u: 'كيلو', g: 'plastic', r: [['1999-01-01', 1000, 1500]]}}});
-      const cb = costBook(); r.push(cb(HO, 'كيلو', '1999-03-15').c, cb(HO, 'كيلو', '1999-02-20').c, docMargin(i1).m);
-      matModal(); const sl = $$('#mtL select').find(x => x.closest('.mtr').querySelector('b').textContent === 'حاجة تجربة غريبة'); sl.value = 'plastic'; $('#mtOk').click();
-      r.push(matOf('حاجة تجربة غريبة'), matData('1999-01-01', '1999-12-31').G.plastic.kg);
-      costModal(); const el = $$('#icL .icr').find(x => x.querySelector('.icn b').textContent === HO); r.push(!!el && el.querySelector('.icm').disabled && el.querySelector('.icq').textContent.includes('مصنعية 15')); closeModal();
-      db.entries.splice(n0); ['e_mt1', 'e_mt2', 'e_mt3', 'e_mt4', 'e_mt5'].forEach(id => E.delete(id));
-      ['itemCost', 'matMap'].forEach(k => { const sr = IDX.set.get(k); if (sr) { db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete(k); } }); saveDB();
-      return r; }), ['plastic', 'plastic', 'plastic', 'copper', null, 1900, 9500000, 3, true, true, 4000, 6000, 6000, '1.9 طن', true, '50', 5500, 7500, 15000, 'plastic', 1950, true]);
-    eq('مصنعية الكيلو: لوحدها = مصاريف الخزنة ÷ الكيلوهات اللي اتباعت (من غير التجارة والشركاء والعهدة)، ورقم ثابت، ومن غير، والمصنعية الفاضية = كيلو الخامة × مصنعية الكيلو، ومكسب كل فاتورة في التقرير', await A.evaluate(() => {
-      const n0 = db.entries.length, nt = db.txs.length, sp = liveParties().find(p => p.sec === 'sup'), c = liveParties().find(p => p.sec === 'mkt' && !p.noTot), v = vaultsL()[0].id, gf = GM_FROM; GM_FROM = '';
-      const add = (id, party, kind, date, lines) => { const e = {id, party, kind, date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}, s = docTotal(e); e.dr = kind === 'inv' ? s : 0; e.cr = kind === 'inv' ? 0 : s; db.entries.push(e); E.set(id, e); return e; };
-      const tx = (id, cat, amt, date, o) => { const x = Object.assign({id, type: 'exp', vault: v, amt, cat, date, note: '', at: 1, upd: 1, del: false, hist: []}, o); db.txs.push(x); IDX.tx.set(id, x); };
-      const L = (name, unit, qty, price) => ({name, unit, qty, price}), KH = 'خرطوم كيلو تجربة', RH = 'خرطوم لفة تجربة', TK = 'صنف تجارة كيلو تجربة';
-      add('e_kw1', sp.id, 'pur', '1996-03-01', [L('سابك تجربة', 'كيلو', 1000, 6000)]);
-      add('e_kw2', sp.id, 'pur', '1996-03-20', [L('سابك تجربة', 'كيلو', 1000, 7000)]);
-      add('e_kw3', sp.id, 'pur', '1996-03-02', [L(TK, 'كيلو', 100, 5000)]);
-      const i1 = add('e_kw4', c.id, 'inv', '1996-03-25', [L(KH, 'كيلو', 500, 9000)]), i2 = add('e_kw5', c.id, 'inv', '1996-03-25', [L(RH, 'لفة', 10, 30000)]), i3 = add('e_kw6', c.id, 'inv', '1996-03-24', [L(TK, 'كيلو', 100, 6000)]);
-      const ex = db.cats.find(x => !x.del && x.type === 'exp' && !NOT_PL.has(x.id) && !ADJ_CATS.has(x.id)).id;
-      tx('t_kw1', ex, 100000, '1996-03-10'); tx('t_kw2', 'c_psal', 50000, '1996-03-11', {pt: 'x'}); tx('t_kw3', 'c_hsn', 30000, '1996-03-12'); tx('t_kw4', ex, 999999, '1995-12-01');
-      const IC = k => putSet('itemCost', Object.assign({k: {[icKey(RH, 'لفة')]: {n: RH, u: 'لفة', g: 'plastic', r: [['1996-01-01', 2500, 0]]}}}, k));
-      IC({}); let cb = costBook(); const I = cb.kwInfo('1996-03-25'), a = cb(KH, 'كيلو', '1996-03-25');
-      const r = [I && I.exp, I && I.kg, I && Math.round(I.sh * 1000), a && a.src, a && a.c, cb(TK, 'كيلو', '1996-03-24').src, docMargin(i1).m, docMargin(i2).m, docMargin(i3).m];
-      repGmKind = 'doc'; const R = gmReport('1996-01-01', '1996-12-31'); r.push(R.rows.map(x => x.e).join(), R.rows[0].cells[0].includes(c.name) && R.title.endsWith('بالفاتورة'));
-      IC({kw: [['1996-01-01', 1000]]}); r.push(docMargin(i1).m, docMargin(i2).m);
-      IC({kw: [['1996-01-01', 1000], ['1996-03-25', 'x']]}); r.push(docMargin(i1).cov, docMargin(i2).m, docMargin({kind: 'inv', date: '1996-03-24', lines: [L(KH, 'كيلو', 1, 9000)]}).m);
-      repKind = 'gm'; repMode = 'range'; repFrom = '1996-01-01'; repTo = '1996-12-31'; go('rep'); route(); renderReports();
-      const tr = $$('#p-rep tr[data-e]'); r.push(tr.length, $$('#rpGK button').length); tr[0].click(); r.push(!!$('#dcGm')); closeModal();
-      IC({}); costModal(); r.push($('#icKm').value, $('#icKn').hidden); $('#icKm').value = 'n'; $('#icKv').value = '12.5'; $('#icOk').click();
-      const kw = (getSet('itemCost', null) || {}).kw; r.push(JSON.stringify(kw) === JSON.stringify([[todayISO(), 1250]]));
-      costModal(); r.push($('#icKm').value, $('#icKv').value); $('#icOk').click(); r.push(JSON.stringify((getSet('itemCost', null) || {}).kw) === JSON.stringify(kw));
-      db.entries.splice(n0); ['e_kw1', 'e_kw2', 'e_kw3', 'e_kw4', 'e_kw5', 'e_kw6'].forEach(id => E.delete(id)); db.txs.splice(nt); ['t_kw1', 't_kw2', 't_kw3', 't_kw4'].forEach(id => IDX.tx.delete(id));
-      const sr = IDX.set.get('itemCost'); if (sr) { db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete('itemCost'); } repGmKind = 'type'; repKind = 'home'; repMode = 'year'; GM_FROM = gf; saveDB();
-      return r; }), [100000, 525, 889, 'k', 7169, 'p', 915500, 120770, 100000, 'e_kw6,e_kw4,e_kw5', true, 500000, 100000, 0, 125000, 1000, 2, 5, true, 'a', true, true, 'n', '12.50', true]);
-    eq('الخامات: الكيلو اللي سعره سعر طن بيتحسب بالطن، والشكارة المكتوبة كيلو "سعرها غريب" ومش داخلة، والحساب الفرعي مبيتعدّش، و"مش خامة" للاسم الغريب بيتحفظ فيختفي', await A.evaluate(() => {
-      const n0 = db.entries.length, np = db.parties.length, s1 = liveParties().find(p => p.sec === 'sup');
-      const sub = {id: 'p_mtsub', sec: 'sup', name: 'مورد فرعي تجربة', noTot: true, upd: 1, del: false, hist: []}; db.parties.push(sub); P.set(sub.id, sub);
-      const add = (id, party, date, lines) => { const e = {id, party, kind: 'pur', date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}; e.cr = docTotal(e); e.dr = 0; db.entries.push(e); E.set(id, e); return e; };
-      const L = (name, unit, qty, price) => ({name, unit, qty, price});
-      add('e_mo1', s1.id, '1998-06-01', [L('سابك تجربة', 'كيلو', 1000, 6000), L('لينير تجربة', 'كيلو', 1000, 5000), L('مسح تجربة', 'كيلو', 1000, 5500)]);
-      add('e_mo2', s1.id, '1998-06-05', [L('سابك تجربة', 'كيلو', 2, 5800000), L('مبلور تجربة', 'كيلو', 40, 125000), L('ماستر تجربة', 'كيلو', 25, 15000), L('نقل تجربة', 'كيلو', 1, 50000)]);
-      add('e_mo3', sub.id, '1998-06-06', [L('سابك تجربة', 'كيلو', 500, 6000)]);
-      const D = matData('1998-01-01', '1998-12-31'), G = D.G.plastic;
-      const r = [G.kg, G.v, G.tonN, G.odd.length, G.oddV, G.sp.has(sub.id), (D.G.color || {}).kg, D.unk.includes('نقل تجربة')];
-      matModal(); const sl = $$('#mtL select').find(x => x.closest('.mtr').querySelector('b').textContent === 'نقل تجربة'); r.push(sl.value); $('#mtOk').click();
-      r.push((getSet('matMap', null) || {})[norm('نقل تجربة')], matData('1998-01-01', '1998-12-31').unk.includes('نقل تجربة'));
-      repKind = 'mat'; repMode = 'range'; repFrom = '1998-01-01'; repTo = '1998-12-31'; go('rep'); route(); renderReports(); r.push(!!$('#rpXO')); $('#rpXO').click(); r.push($$('#modal .cm[data-i]').length); closeModal();
-      db.entries.splice(n0); db.parties.splice(np); ['e_mo1', 'e_mo2', 'e_mo3'].forEach(id => E.delete(id)); P.delete(sub.id);
-      const sr = IDX.set.get('matMap'); if (sr) { db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete('matMap'); } repKind = 'home'; repMode = 'year'; saveDB();
-      return r; }), [5000, 28100000, 1, 1, 5000000, false, 25, true, 'no', 'no', false, true, 1]);
-    eq('الخامات: الخامة بأكتر من اسم سطر واحد (سابك 222 = طن سابك 222 = خامه 222)، و"بالمورد" فيه دخل بكام وخد دفعات كام (والشيك المرتجع بيتخصم) وإجمالي الدفعات، واللي اتدفعله من غير شراء في الفترة', await A.evaluate(() => {
-      const n0 = db.entries.length, np = db.parties.length, S = [1, 2, 3, 4].map(i => { const p = {id: 'p_mpy' + i, sec: 'sup', name: 'مورد دفعات تجربة ' + i, upd: 1, del: false, hist: []}; db.parties.push(p); P.set(p.id, p); return p; });
-      const add = (id, party, kind, date, o) => { const e = Object.assign({id, party, kind, date, disc: 0, at: 1, upd: 1, del: false, hist: []}, o); if (e.lines) { e.cr = docTotal(e); e.dr = 0; } else { e.dr = kind === 'ppay' ? e.amt : 0; e.cr = kind === 'ppay' ? 0 : e.amt; } db.entries.push(e); E.set(id, e); return e; };
-      const L = (name, qty, price) => ({name, unit: 'كيلو', qty, price});
-      add('e_mpy1', S[0].id, 'pur', '1995-04-01', {lines: [L('خامه سابك 222', 1000, 9000), L('مسح 488', 500, 9500)]});
-      add('e_mpy2', S[0].id, 'pur', '1995-04-03', {lines: [L('طن سابك 222', 1000, 9200), L('خامه 488 مسح', 500, 9700)]});
-      add('e_mpy3', S[1].id, 'pur', '1995-04-05', {lines: [L('سابك٢٢٢', 500, 9100), L('خامه 222', 200, 9000), L('سابك 218', 300, 9800)]});
-      add('e_mpy4', S[2].id, 'pur', '1995-01-01', {lines: [L('مبلور تجربة دفعات', 100, 5000)]});   // اشترى قبل الفترة واتدفعله فيها
-      add('e_mpy5', S[0].id, 'ppay', '1995-04-10', {amt: 10000000}); add('e_mpy6', S[1].id, 'ppay', '1995-04-11', {amt: 3000000}); add('e_mpy7', S[1].id, 'bnc', '1995-04-12', {amt: 1000000});
-      add('e_mpy8', S[2].id, 'ppay', '1995-04-12', {amt: 500000}); add('e_mpy9', S[3].id, 'ppay', '1995-04-13', {amt: 2000000}); add('e_mpy10', S[0].id, 'ppay', '1995-05-02', {amt: 7700000});
-      const k = matKey, r = [k('خامه سابك 222') === k('طن سابك 222') && k('خامه 222') === k('سابك 222') && k('سابك٢٢٢') === k('سابك 222'), k('مسح 488') === k('خامه 488 مسح'), k('سابك 218') !== k('سابك 222'),
-        k('خامه لوبان و مسح') === k('مسح لوبان'), k('مقاس 0.72 نحاس') !== k('مقاس 0.82 نحاس')];
-      const f = '1995-04-01', t = '1995-04-30', D = matData(f, t);
-      r.push([...D.G.plastic.nm.values()].map(x => x.name + ' ' + x.kg).join('|'), D.G.plastic.pay, D.payAll);
-      repMatKind = 'sup'; const R = matReport(f, t), row = id => (R.rows.find(x => x.id === id) || {}).cells;
-      r.push(row(S[0].id)[3], row(S[0].id)[4], row(S[1].id)[4], row(S[2].id).slice(1, 5).join(), !row(S[3].id), R.sum.find(x => x[0].startsWith('خد دفعات'))[1], R.sum.find(x => x[0].startsWith('دفعت لكل'))[1], R.cols.map(c => c.w).reduce((a, b) => a + b, 0));
-      repMatKind = 'name'; r.push(matReport(f, t).rows.map(x => x.cells[0]).join());
-      db.entries.splice(n0); db.parties.splice(np); for (let i = 1; i <= 10; i++) E.delete('e_mpy' + i); S.forEach(p => P.delete(p.id)); saveDB();
-      return r; }), [true, true, true, true, true, 'سابك 222 2700|مسح 488 1000|سابك 218 300', 12500000, 14500000,
-      '278,000', '100,000', '20,000', '—,,—,5,000', true, '125,000', '145,000', 100, 'سابك 222,مسح 488,سابك 218']);
-    eq('الخامات والمكسب بالنوع: البلاستيك فاضل ظاهر لما الفترة فيها نحاس بس (بطلبه 31/10/2026: "ساعات النحاس بس اللي يظهر")', await A.evaluate(() => {
-      const n0 = db.entries.length, np = db.parties.length, sp = {id: 'p_cuo', sec: 'sup', name: 'مورد نحاس تجربة', upd: 1, del: false, hist: []}, gf = GM_FROM; GM_FROM = ''; db.parties.push(sp); P.set(sp.id, sp);
-      const add = (id, date, lines) => { const e = {id, party: sp.id, kind: 'pur', date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}; e.cr = docTotal(e); e.dr = 0; db.entries.push(e); E.set(id, e); };
-      add('e_cu1', '1994-02-01', [{name: 'سابك تجربة قديم', unit: 'كيلو', qty: 100, price: 6000}]); add('e_cu2', '1994-02-10', [{name: 'نحاس تجربة', unit: 'كيلو', qty: 50, price: 70000}]);
-      repMatKind = 'name'; repMatG = 'copper'; const R = matReport('1994-02-10', '1994-02-10'); repMatG = 'plastic'; const R2 = matReport('1994-02-10', '1994-02-10');
-      repGmKind = 'type'; const G = gmReport('1994-02-10', '1994-02-10');
-      const r = [R.groups.join(), R.g, R.rows.length, R2.g, R2.rows.length, G.rows.map(x => x.cells[0]).join('|')];
-      db.entries.splice(n0); db.parties.splice(np); ['e_cu1', 'e_cu2'].forEach(id => E.delete(id)); P.delete(sp.id); GM_FROM = gf; saveDB(); return r; }),
-      ['plastic,copper', 'copper', 1, 'plastic', 0, 'البلاستيك (الخراطيم)|النحاس (السلك)']);
-    eq('التهنيجة: الشغل اللي في الخلفية بيستنى صباعك يسيب الشاشة والتمرير يقف، والفتح مبيشفّرش الحسابات تاني', await A.evaluate(async () => {
-      const r = []; let n = 0; touchN = 1; whenStill(() => n++); r.push(n); await new Promise(f => setTimeout(f, 600)); r.push(n); touchN = 0;
-      await new Promise(f => setTimeout(f, 400)); r.push(n); scrollAt = 0; whenStill(() => n++); r.push(n);
-      r.push(/route\(\); window\.scrollTo\(0, 0\)/.test(unlocked.toString()) && !/flushSave\(\)/.test(unlocked.toString()));
-      return r; }), [0, 0, 1, 2, true]);
-    eq('الكرتونة: الصنف اللي ليه عدد في الكرتونة بيفهم البند المكتوب قطعة بسعر كرتونة، والكرتونة بوحدتها، والشراء بالكرتونة بسعر القطعة، والكمية في التقرير بالقطعة', await A.evaluate(() => {
-      const n0 = db.entries.length, c = liveParties().find(p => p.sec === 'mkt' && !p.noTot), sp = liveParties().find(p => p.sec === 'sup'), MG = 'علبة تجربة ماجيك مفرد', gf = GM_FROM; GM_FROM = '';
-      const add = (id, party, kind, date, lines) => { const e = {id, party, kind, date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}, v = docTotal(e); e.dr = kind === 'inv' ? v : 0; e.cr = kind === 'inv' ? 0 : v; db.entries.push(e); E.set(id, e); return e; };
-      const L = (name, unit, qty, price) => ({name, unit, qty, price});
-      const iA = add('e_pk1', c.id, 'inv', '1997-05-01', [L(MG, 'قطعة', 100, 700)]);
-      const iB = add('e_pk2', c.id, 'inv', '1997-05-02', [L(MG, 'قطعة', 2, 150000)]);
-      const iC = add('e_pk3', c.id, 'inv', '1997-05-03', [L(MG, 'كرتونة', 1, 150000)]);
-      putSet('itemCost', {k: {[icKey(MG, 'قطعة')]: {n: MG, u: 'قطعة', h: [['1997-01-01', 500]]}}});
-      const r = [docMargin(iB).m];   // من غير عدد الكرتونة: الكرتونة بتتحسب بتكلفة القطعة
-      putSet('itemCost', {k: {[icKey(MG, 'قطعة')]: {n: MG, u: 'قطعة', h: [['1997-01-01', 500]]}}, p: {[norm(MG)]: 225}});
-      r.push(docMargin(iA).m, docMargin(iB).m, docMargin(iC).m);
-      repGmKind = 'item'; const R = gmReport('1997-01-01', '1997-12-31'), row = R.rows.find(x => x.cells[0] === MG); r.push(row && row.cells[1]);
-      add('e_pk4', sp.id, 'pur', '1997-04-01', [L(MG, 'قطعة', 3, 112500)]);
-      putSet('itemCost', {k: {}, p: {[norm(MG)]: 225}}); r.push(docMargin(iA).m, docMargin(iB).m);   // من غير تكلفة مكتوبة: من الشراء (كرتونة مكتوبة قطعة) بسعر القطعة
-      costModal(); const el = $$('#icL .icr').find(x => x.querySelector('.icn b').textContent === MG); r.push(!el.querySelector('.icpk').hidden, el.querySelector('.ipk').value);
-      el.querySelector('.ipk').value = '60'; $('#icOk').click(); r.push(icPack()[norm(MG)]);
-      db.entries.splice(n0); ['e_pk1', 'e_pk2', 'e_pk3', 'e_pk4'].forEach(id => E.delete(id));
-      const sr = IDX.set.get('itemCost'); if (sr) { db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete('itemCost'); } repGmKind = 'type'; GM_FROM = gf; saveDB();
-      return r; }), [299000, 20000, 75000, 37500, '775 قطعة', 20000, 75000, true, '225', 60]);
-    eq('المكسب الحقيقي: من أول يوم البرنامج بس، واتباع − دخل من الموردين − المصاريف = الأرباح بالقرش، وبالنوع (السلك نحاس، والكابل والمتشري بنفس الاسم تجارة، والفاتورة من غير بنود على نوع حسابها)، والنحاس برّه تكلفة الصنف', await A.evaluate(() => {
-      const n0 = db.entries.length, nt = db.txs.length, np = db.parties.length, gf = GM_FROM, v = vaultsL()[0].id; GM_FROM = '1995-03-01';
-      const pt = (id, sec, name) => { const x = {id, sec, name, upd: 1, at: 1, del: false, hist: []}; db.parties.push(x); P.set(id, x); return x; };
-      const s1 = pt('p_ty1', 'sup', 'مورد نحاس تجربة'), s2 = pt('p_ty2', 'sup', 'مورد خامات تجربة'), c = pt('p_ty3', 'mkt', 'عميل نوع تجربة');
-      const add = (id, party, kind, date, lines, tot) => { const e = {id, party, kind, date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}, s = tot || docTotal(e), out = kind === 'inv' || kind === 'rpur'; e.dr = out ? s : 0; e.cr = out ? 0 : s; db.entries.push(e); E.set(id, e); return e; };
-      const tx = (id, type, cat, amt, date) => { const x = {id, type, vault: v, amt, cat, date, note: '', at: 1, upd: 1, del: false, hist: []}; db.txs.push(x); IDX.tx.set(id, x); };
-      const L = (name, unit, qty, price) => ({name, unit, qty, price}), CU = 'سلك 2 مم تجربة', HO = 'خرطوم نوع تجربة', CB = 'كابل تجربة';
-      add('e_ty1', s1.id, 'pur', '1995-03-02', [L('نحاس تجربة', 'كيلو', 100, 40000)]);
-      add('e_ty2', s1.id, 'pur', '1995-03-05', [], 1000000);
-      add('e_ty3', s2.id, 'pur', '1995-03-03', [L('سابك تجربة', 'كيلو', 1000, 6000), L('كرتون تجربة', 'قطعة', 10, 1000)]);
-      add('e_ty4', s2.id, 'pur', '1995-03-04', [L(CB, 'متر', 100, 1000)]);
-      const i1 = add('e_ty5', c.id, 'inv', '1995-03-10', [L(CU, 'لفة', 10, 50000), L(HO, 'كيلو', 100, 9000), L(CB, 'متر', 50, 1500)]);
-      add('e_ty6', c.id, 'inv', '1995-03-12', [], 300000);
-      add('e_ty7', c.id, 'inv', '1995-02-20', [L(HO, 'كيلو', 10, 9000)]);
-      add('e_ty8', c.id, 'rinv', '1995-03-15', [L(HO, 'كيلو', 10, 9000)]);
-      const ex = db.cats.find(x => !x.del && x.type === 'exp' && !NOT_PL.has(x.id) && !ADJ_CATS.has(x.id)).id;
-      tx('t_ty1', 'inc', 'c_inc1', 20000, '1995-03-11'); tx('t_ty2', 'exp', ex, 50000, '1995-03-05');
-      const pj = profitOf('1995-03-01', '1995-12-31').exp; tx('t_ty3', 'exp', 'c_mkexp', 30000, '1995-03-06'); db.txs[db.txs.length - 1].note = 'جمعية يوم ١٠ تجربة';
-      putSet('itemCost', {k: {[icKey(CU, 'لفة')]: {n: CU, u: 'لفة', h: [['1995-01-01', 30000]]}, [icKey(HO + ' مسلح', 'كيلو')]: {n: HO + ' مسلح', u: 'كيلو', g: 'copper', r: [['1995-01-01', 1000, 0]]}}});
-      const D = gmData('1995-01-01', '1995-12-31'), PF = profitOf('1995-03-01', '1995-12-31'), T = gmTypes('1995-03-01', '1995-12-31'), cb = costBook(), m1 = docMargin(i1);
-      const r = [D.f, D.S === PF.sales, D.Pu === PF.purch, D.S, D.Pu, D.net === PF.before, PF.exp === pj, D.jm, ...GM_T.map(([k]) => [T[k].s, T[k].p].join('/')),
-        cb(CU, 'لفة', '1995-03-10'), (cb(HO + ' مسلح', 'كيلو', '1995-03-10') || {}).src, Math.round(cb.kwInfo('1995-03-10').sh * 1000), cb(HO, 'كيلو', '1995-03-10').c, [m1.cov, m1.cost, m1.miss.join()].join('/')];
-      repGmKind = 'type'; const R = gmReport('1995-01-01', '1995-12-31'); r.push(R.rows.length, R.rows[1].cells.join('|'), R.fin[1] === fmtP(PF.before), R.period.includes(dispDate('1995-03-01')));
-      costModal(); r.push($$('#icL .icn b').some(x => x.textContent === CU), $$('#icL .icg option[value=copper]').length, /نحاس/.test($('#modal').textContent)); closeModal();
-      gmTypeModal(); const gs = $$('#gtS .mtr').find(x => x.querySelector('b').textContent === s2.name).querySelector('select'), gi = $$('#gtI .mtr').find(x => x.querySelector('b').textContent === HO).querySelector('select');
-      r.push(gs.value, gi.value); gs.value = 'tr'; gi.value = 'tr'; $('#gtOk').click(); const T2 = gmTypes('1995-03-01', '1995-12-31');
-      r.push(JSON.stringify(getSet('gmMap', null)) === JSON.stringify({s: {p_ty2: 'tr'}, i: {[norm(HO)]: 'tr'}}), [T2.pl.s, T2.pl.p, T2.tr.s, T2.tr.p].join('/'));
-      db.entries.splice(n0); ['e_ty1', 'e_ty2', 'e_ty3', 'e_ty4', 'e_ty5', 'e_ty6', 'e_ty7', 'e_ty8'].forEach(id => E.delete(id)); db.txs.splice(nt); ['t_ty1', 't_ty2', 't_ty3'].forEach(id => IDX.tx.delete(id));
-      db.parties.splice(np); ['p_ty1', 'p_ty2', 'p_ty3'].forEach(id => P.delete(id));
-      ['itemCost', 'gmMap'].forEach(k => { const sr = IDX.set.get(k); if (sr) { db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete(k); } }); GM_FROM = gf; saveDB();
-      return r; }), ['1995-03-01', true, true, 1705000, 11110000, true, true, 30000, '1130000/6110000', '500000/5000000', '75000/0', '0/0',
-      null, 'k', 610, 6305, '975000/680500/' + 'سلك 2 مم تجربة', 3, 'النحاس (السلك)|5,000|50,000|-45,000|-900%', true, true, false, 0, false, 'pl', 'pl', true, '20000/0/1185000/6110000']);
+    eq('مكسب الفاتورة من ملخص المصنع: دالة واحدة ومفيش نظام التكلفة القديم', await A.evaluate(() => [typeof Overview.margin, typeof costBook, typeof docMargin, typeof matReport, typeof gmReport, typeof costModal]),
+      ['function', 'undefined', 'undefined', 'undefined', 'undefined', 'undefined']);
     eq('سطر الفاتورة بيتقرّب لأقرب قرش (1.5 × 3.33 = 5)', await A.evaluate(() => [lineTot({qty: 1.5, price: 333}), docTotal({lines: [{qty: 1.5, price: 333}, {qty: 0.333, price: 1000}], disc: 0})]), [500, 833]);
 
     eq('مفيش أرقام فواتير: لا خانة ولا عرض في الكشف ولا العنوان', await A.evaluate(() => { const p = liveParties().find(x => x.name === 'عميل تجربة واحد'); docModal(p, 'inv'); const f = !!$('#dcNo'); closeModal();
@@ -1882,8 +1677,8 @@ const T0 = Date.now();
       [c.coAddr, c.coCr, c.coTax] = old; $('#render').innerHTML = ''; return r; }), [true, true, true, true, true, true, true, true, true, true]);
     sec('١٣ب) الجرد والمساهمين');
     eq('الموبايل: الجرد مش تحت وزرار جوه التقارير، وزرار اختيار التقرير ظاهر في الملخص وبيفتح التقرير، والمزيد هو المتعلّم (التقارير جواه)', await A.evaluate(() => {
-      repKind = 'home'; go('rep'); renderReports(); const r = [getComputedStyle($('nav button[data-go=jrd]')).display, !!$('#rpJrd'), !!$('#rpPick') && $('#rpPick').offsetParent !== null, $('nav button.on').dataset.go];
-      $('#rpPick').click(); const b = $('#modal .rpkm [data-v=mat]'); r.push(!!b); b.click(); r.push(repKind, !!$('#rpXK')); repKind = 'home'; renderReports(); return r; }), ['none', true, true, 'more', true, 'mat', true]);
+      repKind = 'home'; go('rep'); route(); renderReports(); const r = [getComputedStyle($('nav button[data-go=jrd]')).display, !!$('#rpJrd'), !!$('#rpPick') && $('#rpPick').offsetParent !== null, $('nav button.on').dataset.go];
+      $('#rpPick').click(); const b = $('#modal .rpkm [data-v=item]'); r.push(!!b); b.click(); r.push(repKind); repKind = 'home'; renderReports(); return r; }), ['none', true, true, 'more', true, 'item']);
     await A.click('#rpJrd'); await A.waitForSelector('#jrS', {timeout: 3000});
     /* الأرقام اللي جاية لوحدها = نفس اللي بيتحسب من الحسابات والخزنة بطريقة تانية */
     eq('الجرد: العملا والموردين والخزن من الحسابات (من غير الحساب الفرعي)', await A.evaluate(() => {
@@ -2040,58 +1835,9 @@ const T0 = Date.now();
       const n = jrdCalc(todayISO()), s = jrdSaved()[0], iv = ivList().reduce((a, v) => a + ivSums(v.id).bal, 0);
       return [n.ivs.length, n.ivs.reduce((a, x) => a + x.amt, 0) === iv, s.n.ivs.length, jrdTot(n, 0).owe === n.sup + iv]; }), [3, true, 0, true]);
 
-    /* توقع الخامات في الجرد (بطلبه 1/11/2026): آخر عدّ + الموردين − البيع بوزن الصنف − الهالك، والعدّ بالإيد بيتحفظ مع الجرد */
-    eq('توقع الخامات: العدّ + الموردين − المباع بالوزن − هالك 3%، واللفة من غير وزن بتتقال، ووزنها من تكلفة الأصناف بيدخلها، وعدّين بيحسبوا الهالك الحقيقي', await A.evaluate(() => {
-      const t = todayISO(), D0 = addDays(t, -10), n0 = db.entries.length, sp = liveParties().find(p => p.sec === 'sup' && !p.noTot), c = liveParties().find(p => p.sec === 'mkt' && !p.noTot);
-      const add = (id, party, kind, date, lines) => { const e = {id, party, kind, date, lines, disc: 0, at: 1, upd: 1, del: false, hist: []}, v = docTotal(e); e.dr = kind === 'inv' ? v : 0; e.cr = kind === 'inv' ? 0 : v; db.entries.push(e); E.set(id, e); return e; };
-      const L = (name, unit, qty, price) => ({name, unit, qty, price}), HR = 'خرطوم تجربة توقع 16 مم';
-      putSet('matCnt', [[D0, 1000]]);
-      const F0 = matFlow(D0, t, costBook());
-      add('e_mg1', sp.id, 'pur', addDays(t, -5), [L('سابك تجربة توقع', 'كيلو', 500, 5000)]);
-      add('e_mg2', c.id, 'inv', addDays(t, -4), [L('خرطوم تجربة توقع بالكيلو', 'كيلو', 200, 7000), L(HR, 'لفة', 10, 40000)]);
-      const G1 = matGuess(t), di = G1.F.inn - F0.inn, dO = G1.F.out - F0.out, ok1 = G1.kg === Math.round(1000 + G1.F.inn - G1.F.out - Math.round(Math.max(0, G1.F.out) * 0.03));
-      const ms = G1.miss.find(m => m.name === HR);
-      putSet('itemCost', {k: {[icKey(HR, 'لفة')]: {n: HR, u: 'لفة', g: 'plastic', r: [[D0, 5000, 0]]}}});
-      const G2 = matGuess(t), dO2 = G2.F.out - F0.out, gone = !G2.miss.some(m => m.name === HR);
-      /* عدّ تاني بعد البيع: الهالك الحقيقي = (1000 + اللي دخل − العدّ − اللي خرج) ÷ اللي خرج */
-      const D1 = addDays(t, -2), F1 = matFlow(D0, D1, costBook()), cnt = Math.round(1000 + F1.inn - F1.out - F1.out * 0.05);
-      putSet('matCnt', [[D0, 1000], [D1, cnt]]); const G3 = matGuess(t), w3 = F1.out >= 500 ? G3.real && Math.abs(G3.w - 0.05) < 0.001 : !G3.real;
-      const pre = matGuess(addDays(D0, -1)), prOk = G1.pr === matStockPrice(t).pr;
-      db.entries.splice(n0); ['e_mg1', 'e_mg2'].forEach(id => E.delete(id));
-      const sr = IDX.set.get('itemCost'); db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete('itemCost'); saveDB();
-      return [di, dO, ok1, !!ms && ms.q, dO2, gone, G3.s[0] === D1, w3, prOk, pre]; }), [500, 200, true, 10, 250, true, true, true, true, null]);
-    eq('توقع الخامات في شاشة الجرد: قيمة المخزون بتتحط من التوقع لوحدها وبتتحرك مع العدّ، والرقم بالإيد بيكسب ولو اتمسح يرجع للتوقع، والحفظ بيخلي العدّ نقطة البداية', await A.evaluate(async () => {
-      const t = todayISO(), cur = jrdSaved().find(x => x.date === t), cs = cur && Object.assign({}, cur); if (cur) cur.del = true;
-      const pv = db.entries.length, sp = liveParties().find(p => p.sec === 'sup' && !p.noTot), e = {id: 'e_mg3', party: sp.id, kind: 'pur', date: addDays(t, -1), lines: [{name: 'سابك تجربة توقع', unit: 'كيلو', qty: 100, price: 5000}], disc: 0, at: 1, upd: 1, del: false, hist: []};
-      e.cr = docTotal(e); e.dr = 0; db.entries.push(e); E.set(e.id, e);
-      putSet('matCnt', [[addDays(t, -3), 2000]]); jrDate = ''; jrStock = null; jgKg = null; go('jrd'); renderJrd();
-      const G = matGuess(t), V = kg => Math.round(kg * G.pr), sv = () => $('#jrStockV').textContent, r = [!!$('#jgBox'), toP($('#jrS').value) === V(G.kg), sv() === fmtP(V(G.kg)), $('#jrStockV').previousElementSibling.textContent.includes('توقع البرنامج')];
-      const k = $('#jgK'); k.value = String(G.kg - 50); k.dispatchEvent(new Event('input'));
-      r.push($('#jgBox').textContent.includes('نقص عن المفروض'), toP($('#jrS').value) === V(G.kg - 50), sv() === fmtP(V(G.kg - 50)));
-      const s = $('#jrS'); s.value = '1234'; s.dispatchEvent(new Event('input')); k.value = String(G.kg - 60); k.dispatchEvent(new Event('input'));
-      r.push(sv() === fmtP(123400), $('#jrStockV').previousElementSibling.textContent.includes('بإيدك'));
-      s.value = ''; s.dispatchEvent(new Event('input')); r.push(sv() === fmtP(V(G.kg - 60)));
-      await $('#jrSave').onclick();
-      const C = getSet('matCnt', []), sd = jrdSaved().find(x => x.date === t); r.push(C.some(x => x[0] === t && x[1] === G.kg - 60), !!sd && sd.stock === V(G.kg - 60) && sd.sa === 1);
-      sd.del = true; if (cur) { Object.assign(cur, cs); cur.del = false; }
-      db.entries.splice(pv); E.delete('e_mg3');
-      const sr = IDX.set.get('matCnt'); db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete('matCnt'); jrStock = null; jgKg = null; saveDB();
-      return r; }), [true, true, true, true, true, true, true, true, true, true, true, true]);
-
-    eq('توقع الخامات: سعر الكيلو = متوسط خامات البلاستيك آخر أسبوع من الموردين المختارين، والسعر بالإيد بيكسب، و"عدّل" بيغيّر العدّ وتاريخه والموردين', await A.evaluate(() => {
-      const t = todayISO(), n0 = db.entries.length, sps = liveParties().filter(p => p.sec === 'sup' && !p.noTot), sp = sps[0];
-      const add = (id, date, qty, price, name = 'سابك تجربة سعر') => { const e = {id, party: sp.id, kind: 'pur', date, lines: [{name, unit: 'كيلو', qty, price}], disc: 0, at: 1, upd: 1, del: false, hist: []}; e.cr = docTotal(e); e.dr = 0; db.entries.push(e); E.set(id, e); };
-      putSet('matSupX', sps.slice(1).map(p => p.id)); const base = matLines('', t).filter(x => x.e.party === sp.id && x.e.date >= addDays(t, -6)).length;
-      add('e_mp1', addDays(t, -3), 1000, 4000); add('e_mp2', addDays(t, -1), 100, 6000); add('e_mp3', addDays(t, -20), 2000, 1000); add('e_mp4', addDays(t, -2), 10, 900000, 'نحاس تجربة سعر');
-      const a = matStockPrice(t);
-      putSet('matSupX', sps.map(p => p.id)); const x = matStockPrice(t);
-      putSet('matPr', 5500); const c = matStockPrice(t); putSet('matPr', null); putSet('matSupX', sps.slice(1).map(p => p.id));
-      putSet('matCnt', [[addDays(t, -5), 8000]]); jrDate = ''; jrStock = null; jgKg = null; go('jrd'); renderJrd();
-      $('#jgEd').click(); $('#meD').value = addDays(t, -4); $('#meK').value = '6500'; $('#meP').value = '60'; const cb = $$('#modal .meS').find(i => i.value === sp.id); const hasSp = !!cb && cb.checked; cb.checked = false; $('#meOk').click();
-      const C = getSet('matCnt', []), G = matGuess(t), r = [base ? 'data' : Math.round(a.pr), x.pr, c.pr, c.man, C.length, C[0][0] === addDays(t, -4) && C[0][1] === 6500, G.pr, G.prMan, $('#jgBox').textContent.includes('بالسعر اللي كتبته'), hasSp, matSupOff().has(sp.id)];
-      db.entries.splice(n0); ['e_mp1', 'e_mp2', 'e_mp3', 'e_mp4'].forEach(id => E.delete(id));
-      ['matCnt', 'matPr', 'matSupX'].forEach(k => { const sr = IDX.set.get(k); if (sr) { db.sets.splice(db.sets.indexOf(sr), 1); IDX.set.delete(k); } }); jrStock = null; jgKg = null; saveDB();
-      return r; }), [4182, null, 5500, true, 1, true, 6000, true, true, true, true]);
+    eq('الجرد: قيمة المخزون بالإيد بس، وتوقع ملخص المصنع ظاهر للمقارنة، والعدّ بالكيلو بيتحفظ', await A.evaluate(() => {
+      const t = todayISO(); jrDate = ''; jrStock = null; go('jrd'); renderJrd(); const box = $('#p-jrd').textContent;
+      return [typeof Overview.estimate, /ملخص المصنع/.test(box) || !Overview.estimate(t), typeof matCnts, matCnts()[0][1] > 0]; }), ['function', true, 'function', true]);
 
     /* الشكل: التبويبات والأرقام تحت بعض والخط */
     await A.evaluate(() => { jrDate = ''; go('jrd'); }); await A.settle(300);
@@ -2220,7 +1966,7 @@ const T0 = Date.now();
       const r = [!$('#rpK').offsetParent, !!$('#rpPick').offsetParent && $('#rpPick').textContent.includes('الأرباح'), $('#rpPer').textContent.includes('سنة ' + todayISO().slice(0, 4)), !$('#rpM').offsetParent];
       $('#rpPer').click(); r.push(!!$('#rpM').offsetParent); $('#rpPer').click(); r.push(!$('#rpM').offsetParent);
       const td = $('#p-rep table.ldg td'); r.push(!!td && !/\d{4}$/.test(td.textContent.trim()), buildReport().rows.some(x => /\d{4}$/.test(x.cells[0])));
-      $('#rpPick').click(); r.push($$('#modal .rpkm [data-v]').length === 11); $('#modal .rpkm [data-v=gm]').click(); r.push(repKind === 'gm' && !!$('#rpGK').offsetParent);
+      $('#rpPick').click(); r.push($$('#modal .rpkm [data-v]').length === 9); $('#modal .rpkm [data-v=item]').click(); r.push(repKind === 'item');
       repKind = 'home'; renderReports(); return r; }), [true, true, true, true, true, true, true, true, true, true]);
     eq('الموبايل: كل زراير صفحة العميل جوه الشاشة', await A.evaluate(() => [...$$('#p-party .acts .btn')].filter(b => b.offsetParent).every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), true);
     eq('رسالة التراجع: صغيرة فوق مكان الاسم، مش فوق أي زرار، وبتختفي في أقل من 5 ثواني', await A.evaluate(async () => {
@@ -4179,7 +3925,7 @@ const T0 = Date.now();
       go('mkt'); return r; }), [true, true, true, true, true, true]);
     sec('قاعدة التبويبات: سطر واحد ونفس الارتفاع ومفيش كلام مقطوع');
     /* أي مجموعة تبويبات (.seg) ظاهرة: كل زرار نفس الارتفاع، الكلام مش ملفوف على سطرين ولا متقطع */
-    for (const k of ['home', 'profit', 'sc', 'col', 'debt', 'tot', 'cash', 'item', 'gm', 'mat']) { await A.evaluate(k => { go('rep'); repKind = k; renderReports(); }, k); await A.settle(150); await segOk(A, 'الحسابات — التقارير (' + k + ')'); }
+    for (const k of ['home', 'profit', 'sc', 'col', 'debt', 'tot', 'cash', 'item']) { await A.evaluate(k => { go('rep'); repKind = k; renderReports(); }, k); await A.settle(150); await segOk(A, 'الحسابات — التقارير (' + k + ')'); }
     await A.evaluate(() => { cashView = 'type'; go('cash'); renderCash(); $('#cPer').classList.add('pk'); }); await A.settle(200); await segOk(A, 'الحسابات — الخزنة (النهارده/الأسبوع/الشهر/من لـ)');
     await A.evaluate(() => { mkView = 'arch'; mkAMode = 'day'; go('mkt'); renderMkt(); }); await A.settle(200); if (await A.$('#maMode')) await segOk(A, 'الحسابات — أرشيف الوارد'); await A.evaluate(() => { mkView = 'in'; });
         await A.evaluate(() => go('set')); await A.settle(200); await segOk(A, 'الحسابات — الإعدادات');

@@ -236,22 +236,11 @@ nav .nb{position:absolute;top:6px;inset-inline-start:calc(50% + 6px);background:
 .rch3{font-size:var(--f2);color:var(--sub);font-weight:800;margin:14px 4px 6px}
 .rcg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (max-width:999px){.rcg>.rcd.w{grid-column:1/-1}}
-/* تكلفة الأصناف ومكسب البضاعة */
+/* مكسب الفاتورة (من ملخص المصنع) */
 .dgm{font-size:var(--f2);color:var(--sub);font-weight:700;margin:6px 2px 0}.dgm:empty{display:none}.dgm b{color:var(--green);direction:ltr;unicode-bidi:isolate}.dgm b.neg{color:var(--red)}
-.icr{display:grid;grid-template-columns:minmax(0,1fr) 110px 54px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.icn b{display:block;font-size:var(--f3);overflow-wrap:anywhere}.icn small{color:var(--sub);font-size:var(--f1);font-weight:600}
-.icr .inp{min-height:44px;text-align:center}.icp{font-size:var(--f2);font-weight:800;color:var(--green);text-align:center;direction:ltr}.icp.neg{color:var(--red)}
 table.ldg.rp tr.mute td{color:var(--sub)}
-.srx .up{color:var(--red)}.srx .dn{color:var(--green)}.srx td.l small b{font-weight:800}.srx .ldg th{position:static}.srx .ldg td.l{width:40%}.srx .ldg :is(td.n,td.b){text-align:left}   /* قاعدة الأرقام: كل عمود بيبدأ من نفس الخط على الشمال */
 /* تقرير المورد: السعر غلي أحمر ورخص أخضر، والعناوين مبتلزقش جوه النافذة */
-.icl{grid-column:1/-1;display:flex;gap:16px}.icl .lnk{font-size:var(--f1);font-weight:700;color:var(--gold-d);background:none;border:0;padding:0;cursor:pointer}
-.icrr{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;padding:6px 8px;border-radius:10px;background:var(--row)}.icrr[hidden]{display:none}
-.icrr label{display:flex;flex-direction:column;gap:2px;font-size:var(--f1);font-weight:700;color:var(--sub)}.icrr .inp{min-height:40px}.icrr .icq{grid-column:1/-1;font-size:var(--f1);font-weight:700;color:var(--ink)}
-.icr .inp:disabled{background:var(--row);color:var(--ink);opacity:1}
-.icpk{grid-column:1/-1;display:grid;gap:4px;padding:6px 8px;border-radius:10px;background:var(--row)}.icpk[hidden]{display:none}
-.icpk label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--f1);font-weight:700;color:var(--sub)}.icpk .inp{max-width:110px;min-height:40px;text-align:center}.icpk small{font-size:var(--f1);color:var(--sub)}
-#icK .inp{max-width:150px}#icK [hidden]{display:none}#icK small b{color:var(--ink)}
-.mtr{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.mtr b{font-size:var(--f3);overflow-wrap:anywhere}.mtr .inp{min-height:42px}
+.srx .up{color:var(--red)}.srx .dn{color:var(--green)}.srx td.l small b{font-weight:800}.srx .ldg th{position:static}.srx .ldg td.l{width:40%}.srx .ldg :is(td.n,td.b){text-align:left}   /* قاعدة الأرقام: كل عمود بيبدأ من نفس الخط على الشمال */
 .rcd{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .rcd span{display:block;font-size:var(--f1);font-weight:800;color:var(--sub)}
 .rcd b{display:block;font-size:var(--f4);color:var(--ink);margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -264,10 +253,8 @@ table.ldg.rp tr.mute td{color:var(--sub)}
 .rcd small.up{color:var(--green)}.rcd small.dn{color:var(--red)}
 @media (min-width:1000px){.rcg{grid-template-columns:repeat(4,1fr)}}
 /* تقرير الخزنة على الموبايل (بطلبه 24/10/2026): التفاصيل تحت اسم الحركة بدل عمود لوحده، علشان داخل/خارج/الرصيد يبانوا من غير سحب */
-.rpsub{display:none}table.gmi td.l small.rpsub,table.mts td.l small.rpsub{display:none}
-table.ldg.rp.mtt th{white-space:normal;line-height:1.15}table.ldg.rp.mtt td:nth-child(3){text-align:center;color:var(--sub)}
-@media (max-width:640px){table.mtt{min-width:0!important;width:100%}table.mtt td.l{min-width:0}table.mts :is(th,td):is(:nth-child(6),:nth-child(7)){display:none}table.mts td.l small.rpsub{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}
-  table.gmi{min-width:0!important;width:100%}table.gmi :is(th,td):nth-child(2){display:none}table.gmi td.l small.rpsub{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}table.gmi td.l{min-width:0}
+.rpsub{display:none}
+@media (max-width:640px){
   table.rpc{min-width:0!important;width:100%}table.rpc :is(th,td):nth-child(3){display:none}table.rpc .rpsub{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}}.rph small{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}
 .ldg.rp tr[data-p],.ldg.rp tr[data-k],.ldg.rp tr[data-e]{cursor:pointer}
 table.ldg.rp.wide{min-width:520px}.ldg.rp td{white-space:nowrap}.ldg.rp td.l{white-space:normal;min-width:110px}
@@ -1804,8 +1791,6 @@ html[data-theme=dark] .k3 .nt{background:var(--gold-l);border-color:var(--gold-d
 <!-- ============== الجرد والمساهمين ============== -->
 <section class="page" id="p-jrd"></section>
 
-<!-- ============== المصنع والتجارة (lib/fac.js) ============== -->
-<section class="page" id="p-fac"></section>
 
 <!-- ============== الإعدادات ============== -->
 <section class="page" id="p-more"></section>
@@ -3039,7 +3024,6 @@ function docModal(p, kind, e, opts = {}) {
   if ($('#fwMk')) $('#fwMk').onclick = () => { e.fwMan = true; touch(e); saveDB(); closeModal(); route(); toast('✔ اتعلّمت إنها متنقلة (من غير ما تتنقل تاني)'); };
   if ($('#fwUn')) $('#fwUn').onclick = () => { delete e.fwMan; touch(e); saveDB(); closeModal(); route(); toast('رجعت "متنقلتش"'); };
   if ($('#fwOne')) $('#fwOne').onclick = () => { if (fwMove(p, e)) { saveDB(); closeModal(); route(); toast(`✔ اتنقلت لحساب ${fwdMain(p).name}`); } };
-  let gmCb = null;
   const readLines = () => $$('#dcLines .li').map(el => ({name: el.querySelector('[data-f=name]').value.trim().replace(/\s+/g, ' '), unit: el.querySelector('[data-f=unit]').value, qty: el.querySelector('[data-f=qty]').value, price: el.querySelector('[data-f=price]').value}));
   const calc = () => {
     let t = 0;
@@ -3050,9 +3034,9 @@ function docModal(p, kind, e, opts = {}) {
     const ds = toP($('#dcDisc').value); t -= ds;
     $('#dcDs').textContent = ds ? 'بعد خصم ' + fmtP(ds) : '';
     $('#dcTot').textContent = fmtP(t) + ' ' + CUR; $('#dcTot').style.color = t < 0 ? 'var(--red)' : '';
-    if ($('#dcGm')) {   // مكسبك في الفاتورة دي (ليك انت بس، مش في ورقة الفاتورة): البنود اللي ليها تكلفة
-      const g = docMargin({kind: qt ? 'inv' : kind, date: $('#dcDate').value || todayISO(), disc: ds, lines: readLines().map(l => ({name: l.name, unit: l.unit, qty: num(l.qty), price: toP(l.price)}))}, gmCb || (gmCb = costBook()));
-      $('#dcGm').innerHTML = g.cov ? `💰 مكسبك فيها تقريباً <b class="${g.m < 0 ? 'neg' : ''}">${fmtP(g.m)}</b> (${gmPct(g.m, g.cov)}%)${g.miss.length ? ` <small>· ${g.miss.length === 1 ? 'صنف' : g.miss.length + ' أصناف'} من غير تكلفة</small>` : ''}` : '';
+    if ($('#dcGm') && typeof Overview !== 'undefined') {   // مكسبك في الفاتورة دي (ليك انت بس، مش في ورقة الفاتورة): من تكلفة الكيلو بتاعة ملخص المصنع (14/12/2026)
+      const g = Overview.margin(p.sec, $('#dcDate').value || todayISO(), readLines().map(l => ({name: l.name, unit: l.unit, qty: num(l.qty), price: toP(l.price)})), ds);
+      $('#dcGm').innerHTML = g.cov ? `💰 مكسبك فيها تقريباً <b class="${g.m < 0 ? 'neg' : ''}">${fmtP(g.m)}</b> (${Math.round(g.m * 1000 / g.cov) / 10}%)${g.miss ? ` <small>· ${g.miss === 1 ? 'صنف' : g.miss + ' أصناف'} من غير تكلفة</small>` : ''}` : '';
     }
     if (mkT !== null) $('#dcMk').innerHTML = t === mkT ? '<span style="color:var(--green)">✓ مطابق لإجمالي شريكك</span>' : `<span style="color:var(--red)">الفرق عن إجمالي شريكك: ${fmtP(t - mkT)}</span>`;
   };
@@ -6301,7 +6285,7 @@ function cashSums(f, t) {
 }
 /* المبيعات = الفواتير بعد المرتجع + البيع الكاش (cs)، وinc = الإيرادات التانية بس (بطلبه 30/10/2026: كارت المبيعات كان من غير الكاش).
    before نفسه متغيرش. صافي الربح (22/11/2026، بطلبه): net = before − مرتبات الشركاء الأسبوعية (مصروف على المصنع)، والمسحوبات (draw) بعده،
-   وafter زي ما هو (= net − المسحوبات − المساهمين). before وafter متغيروش (المكسب الحقيقي gmSum والمساهمين ivProfit عليهم) */
+   وafter زي ما هو (= net − المسحوبات − المساهمين). before وafter متغيروش (المساهمين ivProfit عليهم) */
 function profitOf(f, t) {
   const a = tradeSums(f, t), c = cashSums(f, t), iv = ivProfit(f, t), before = a.sales - a.purch - c.exp + c.inc;
   return {sales: a.sales + c.cs, cs: c.cs, purch: a.purch, exp: c.exp, inc: c.inc - c.cs, part: c.part, sal: c.sal, draw: c.draw, net: before - c.sal, iv, before, after: before - c.part - iv, byCat: c.byCat};
@@ -6311,261 +6295,22 @@ function stockDiff(f, t) {
   const L = jrdSaved().filter(x => !x.n.noStock), b = L.find(x => x.date === t), a = L.find(x => x.date === addDays(f, -1)) || L.find(x => x.date === f);
   return a && b && a !== b ? {a, b, d: b.stock - a.stock} : null;
 }
-/* ====================== تكلفة الأصناف ومكسب البضاعة (بطلبه 30/10/2026) ======================
-   التكلفة إعداد set اسمه itemCost: {k: {"الاسم|الوحدة": {n, u, h: [[من يوم, قرش للوحدة], ...]}}}. الفواتير القديمة بتاخد التكلفة اللي كانت وقتها
-   (وأقدم تكلفة للي قبلها). الصنف اللي مالوش تكلفة مكتوبة وبيتشرى بنفس الاسم والوحدة بياخد آخر سعر شراء قبل يوم البيع (تجارة).
-   عرض بس: مبيغيّرش أي حركة ولا رصيد ولا الربح (profitOf)، ومش بيظهر في ورقة الفاتورة أو الكشف اللي بتروح للعميل */
+/* ====================== الحسبة القديمة للتكلفة والمكسب اتشالت بطلبه (14/12/2026) ======================
+   تكلفة الأصناف ومصنعية الكيلو وتقرير المكسب وتقرير الخامات وتوقع الجرد: «مش واقعية وبتلخبطني». مكانها ملخص المصنع (lib/factory.js + lib/overview.js،
+   plans/factory-summary.md). الإعدادات القديمة (itemCost/gmMap/matPr/matSupX) فاضلة متخزنة، وأوزان itemCost بيقراها الملخص بس. متضيفهاش تاني */
 const icKey = (name, unit) => norm(name) + '|' + (unit || '');
 const icAll = () => (getSet('itemCost', null) || {}).k || {};
-/* الكرتونة (بطلبه 30/10/2026: "علبة ماجيك مفرد" الكرتونة 225 قطعة و"مجوز" 60، وبعض العملا بيتكتبلهم بالكرتونة وبعضهم بالقطعة):
-   عدد القطع في الكرتونة لكل اسم في itemCost.p {الاسم: العدد}. البند يبقى كرتونة لو وحدته كرتونة، أو سعره فوق تكلفة القطعة × جذر العدد
-   (القطعة عمرها ما تتباع بالسعر ده، والكرتونة عمرها ما تتباع أقل منه)، وتكلفته = تكلفة القطعة × العدد */
-const PACK_U = /كرتون/;
-const icPack = () => (getSet('itemCost', null) || {}).p || {};
-/* مصنعية ومصاريف الكيلو (بطلبه 30/10/2026): الصنف اللي بيتباع بالكيلو (أو الطن) ومالوش تكلفة مكتوبة ومش بيتشرى بنفس الاسم = كيلو خامة بآخر سعر
-   + مصنعية الكيلو، و"خامة + مصنعية" اللي مصنعيته فاضية = كيلو الخامة فيه × مصنعية الكيلو. itemCost.kw = [[من يوم, 'a' لوحدها | قرش للكيلو | 'x' من غير]]
-   ومن غيره = لوحدها. "لوحدها" = مصاريف الخزنة (نفس مصاريف الأرباح) في آخر KW_DAYS يوم ÷ الكيلوهات اللي اتباعت فيهم (اللي بالكيلو + كيلو الخامة
-   المكتوب في الأصناف التانية، من غير التجارة والكرتونة)، ولو الكيلوهات أقل من KW_MIN مفيش رقم */
-const KW_DAYS = 60, KW_MIN = 100;
-/* المكسب (بطلبه 30/10/2026: "عاوز حسبة منطقية وكله يبتدي من أكتوبر"): الحسابات بدأت 1 أكتوبر 2026 وكل اللي دخل وخرج من يومها متسجل، فالمكسب
-   ومصنعية الكيلو بيبتدوا منه (الفواتير القديمة اللي اتنقلت من الإكسيل متتحسبش قصاد مشتريات مش متسجلة) */
-let GM_FROM = '2026-10-01';
-const gmFrom = f => GM_FROM && f < GM_FROM ? GM_FROM : f;
-/* نوع الصنف من اسمه (بطلبه): السلك (2 و3 و4 مم) نحاس وبرّه حسبة التكلفة بالصنف خالص، والكابلات تجارة، والباقي بلاستيك (الخراطيم) */
-const GM_CU = /سلك|نحاس|copper/, GM_CB = /كابل|كبل|كيبل|cable/;
 const kwExp = x => !x.del && x.type === 'exp' && !NOT_PL.has(x.cat) && !isJm(x) && !x.iv && x.cat !== 'c_ivdraw' && x.cat !== 'c_ivcap' && !x.pt && x.cat !== 'c_psal' && x.cat !== 'c_pdraw';   // زي cashSums
-function costBook(kwH = (getSet('itemCost', null) || {}).kw) {
-  const man = icAll(), pk = icPack(), pur = new Map(), mp = matPricer(), sst = new Map();
-  if (Object.keys(pk).length) for (const e of db.entries) {   // أقل وأعلى سعر بيع للوحدة (مش كرتونة) للأصناف اللي ليها عدد في الكرتونة
-    if (e.del || (e.kind !== 'inv' && e.kind !== 'rinv')) continue;
-    (e.lines || []).forEach(l => { const n = norm(l.name || ''), pr = +l.price || 0; if (!(pk[n] > 1) || pr <= 0 || PACK_U.test(l.unit || '')) return;
-      const x = sst.get(n) || {lo: pr, hi: pr}; x.lo = Math.min(x.lo, pr); x.hi = Math.max(x.hi, pr); sst.set(n, x); });
-  }
-  const saleT = n => { const x = sst.get(n); return x && x.hi / x.lo >= pk[n] / 4 ? Math.sqrt(x.lo * x.hi) : 0; };   // لو البيع فيه قطعة وكرتونة: الحد بينهم
-  for (const e of db.entries) {
-    if (e.del || e.kind !== 'pur' || e.mkNL) continue;
-    (e.lines || []).forEach(l => {
-      let pr = +l.price || 0; if (pr <= 0 || !l.name) return;
-      const n = norm(l.name); let k = icKey(l.name, l.unit);
-      if (pk[n] > 1) { const T = saleT(n); if (PACK_U.test(l.unit || '') || (T && pr >= T)) pr /= pk[n]; k = n + '|*'; }   // الشراء بسعر القطعة
-      if (!pur.has(k)) pur.set(k, []); pur.get(k).push([e.date, pr]);
-    });
-  }
-  pur.forEach(a => a.sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
-  const row = (a, d) => { let r = a[0]; for (const x of a) { if (x[0] <= d) r = x; else break; } return r; }, pick = (a, d) => row(a, d)[1];
-  /* الاسم والمفتاح والكيلو في الوحدة لكل (اسم، وحدة) مرة واحدة بس (norm تقيلة لما تتكرر على كل بند) */
-  const nk = new Map(), meta = (name, unit) => { const key = name + '\u0001' + (unit || ''); let x = nk.get(key);
-    if (!x) { const n = norm(name); x = {n, k: n + '|' + (unit || ''), u: matKg(unit), t: GM_CU.test(n) ? 'cu' : GM_CB.test(n) ? 'cb' : ''}; nk.set(key, x); } return x; };
-  /* كيلو الخامة في الوحدة اللي البرنامج عارفه (للمصنعية اللي بتتحسب لوحدها)، والبلاستيك بس (مش النحاس ولا الكابلات ولا التجارة) */
-  const kgU = (name, unit, d) => { if (!name) return 0; const x = meta(name, unit); if (x.t || pk[x.n] > 1) return 0;
-    const m = man[x.k]; if (m && m.r && m.r.length) return row(m.r, d)[1] / 1000;
-    return x.u && (m || !pur.has(x.k)) ? x.u : 0; };
-  let AU = null; const kwM = new Map();
-  const pre = mp0 => { const ks = [...mp0.keys()].sort(), s = []; let a = 0; ks.forEach(k => { a += mp0.get(k); s.push(a); }); return {ks, s}; };
-  const upTo = (X, d) => { let lo = 0, hi = X.ks.length; while (lo < hi) { const md = (lo + hi) >> 1; if (X.ks[md] <= d) lo = md + 1; else hi = md; } return lo ? X.s[lo - 1] : 0; };
-  const auto = () => { if (AU) return AU;
-    const kd = new Map(), xd = new Map(), sa = new Map(), sp = new Map(), cs = [], ad = (m, d, v) => m.set(d, (m.get(d) || 0) + v);
-    for (const e of db.entries) {
-      if (e.del || (e.kind !== 'inv' && e.kind !== 'rinv')) continue;
-      const p = P.get(e.party); if (!p || p.noTot || p.sec === 'sup') continue; const sg = e.kind === 'rinv' ? -1 : 1;
-      const ls = (e.lines || []).filter(l => l.name && lineTot(l)), rev = ls.reduce((a, l) => a + lineTot(l), 0);
-      ls.forEach(l => { const g = kgU(l.name, l.unit, e.date) * (+l.qty || 0); if (g) ad(kd, e.date, sg * g);
-        /* نصيب البلاستيك من البيع (المصاريف بتتوزع على البلاستيك بنسبة بيعه، مش كلها عليه): مش نحاس ولا كابل ولا بيتشرى بنفس الاسم */
-        const x = meta(l.name, l.unit), v = sg * (lineTot(l) - (rev && e.disc ? Math.round(e.disc * lineTot(l) / rev) : 0));
-        ad(sa, e.date, v); if (!x.t && !pur.has(x.k) && !(pk[x.n] > 1 && pur.has(x.n + '|*'))) ad(sp, e.date, v); });
-    }
-    for (const x of db.txs) if (kwExp(x)) { ad(xd, x.date, x.amt); cs.push(x); }
-    return AU = {k: pre(kd), x: pre(xd), sa: pre(sa), sp: pre(sp), cs};
-  };
-  /* مصنعية الكيلو "لوحدها" يوم d: {exp المصاريف، sh نصيب البلاستيك من البيع، kg، v قرش للكيلو، f أول يوم} أو null. مبتبتديش قبل GM_FROM */
-  const kwInfo = d => { if (kwM.has(d)) return kwM.get(d);
-    const A = auto(), f0 = addDays(d, -KW_DAYS), g0 = GM_FROM ? addDays(GM_FROM, -1) : '', f = f0 < g0 ? g0 : f0, w = X => upTo(X, d) - upTo(X, f);
-    const exp = w(A.x), kg = w(A.k), sa = w(A.sa), sh = sa > 0 ? Math.min(1, Math.max(0, w(A.sp) / sa)) : 1;
-    const r = f < d && kg >= KW_MIN ? {exp, kg, sh, v: Math.max(0, exp) * sh / kg, f: addDays(f, 1)} : null; kwM.set(d, r); return r; };
-  const kwAt = d => { const v = kwH && kwH.length ? row(kwH, d)[1] : 'a'; if (v === 'x') return null; if (v !== 'a') return +v || 0; const i = kwInfo(d); return i ? i.v : null; };
-  /* تكلفة مكتوبة لمفتاح: r = [[من يوم, جرام خامة في الوحدة, مصنعية بالقرش]] وg نوع الخامة (الكيلو × سعر الخامة يومها + المصنعية، والفاضية = مصنعية الكيلو)، أو h مكتوبة */
-  const one = (k, d) => { const m = man[k]; if (!m) return null;
-    if (m.r && m.r.length && m.g !== 'copper') { const [, gr, w] = row(m.r, d), pr = mp(m.g || 'plastic', d); if (pr !== null) return {c: Math.round(gr * pr / 1000) + (w || Math.round(gr * (kwAt(d) || 0) / 1000)), src: 'r', kp: pr}; }
-    return m.h && m.h.length ? {c: pick(m.h, d), src: 'm'} : null; };
-  /* تكلفة القطعة: لما الصنف ليه عدد في الكرتونة، أي تكلفة مكتوبة في أي سطر بتاعه = تكلفة القطعة (زي ما النافذة بتقول)، وإلا آخر شراء بسعر القطعة */
-  const piece = (n, d) => { let alt = null;
-    for (const k in man) { if (!k.startsWith(n + '|')) continue; const c = one(k, d); if (!c) continue; if (!PACK_U.test(k.slice(n.length + 1))) return c; alt = alt || c; }
-    if (alt) return alt; const a = pur.get(n + '|*'); return a ? {c: pick(a, d), src: 'p'} : null; };
-  /* (اسم، وحدة، يوم، سعر الوحدة) ← {c: قرش للوحدة، src: r خامة + مصنعية / m مكتوبة / p آخر شراء / k خامة + مصنعية الكيلو، N وctn للكرتونة} أو null */
-  const cb = (name, unit, d, price = 0) => {
-    const x = meta(name || '', unit), n = x.n, N = pk[n]; if (x.t === 'cu') return null;   // النحاس برّه حسبة التكلفة خالص (بطلبه)
-    if (N > 1) {
-      const cp = piece(n, d); if (!cp) return null;
-      const T = (cp.src === 'p' && saleT(n)) || cp.c * Math.sqrt(N), ctn = PACK_U.test(unit || '') || (price > 0 && price >= T);
-      return {c: Math.round(ctn ? cp.c * N : cp.c), src: cp.src, N, ctn};
-    }
-    const k = x.k, c = one(k, d); if (c) return c;
-    const a = pur.get(k); if (a) return {c: pick(a, d), src: 'p'};
-    const u = x.t ? 0 : x.u, kw = u ? kwAt(d) : null, pr = kw === null ? null : mp('plastic', d);
-    return pr === null ? null : {c: Math.round(u * (pr + kw)), src: 'k', kp: pr, kw};
-  };
-  cb.kgU = kgU; cb.meta = meta; cb.isPur = k => pur.has(k); cb.pk = pk;   // لتوقع الخامات في الجرد (matGuess)
-  cb.kwAt = kwAt; cb.kwInfo = kwInfo; cb.kwCats = (f, t) => { const m = new Map(); auto().cs.forEach(x => { if (x.date >= f && x.date <= t) m.set(x.cat, (m.get(x.cat) || 0) + x.amt); }); return [...m].sort((a, b) => b[1] - a[1]); };
-  return cb;
-}
-/* بنود فاتورة بيع (أو مرتجع بيع بالسالب) بعد نصيبها من الخصم، وتكلفة كل بند لو ليه */
-function docGmLines(e, cb) {
-  const sg = e.kind === 'rinv' ? -1 : 1, ls = (e.lines || []).filter(l => lineTot(l)), rev = ls.reduce((s, l) => s + lineTot(l), 0);
-  return ls.map(l => {
-    const v = lineTot(l), net = v - (rev && e.disc ? Math.round(e.disc * v / rev) : 0), c = l.name ? cb(l.name, l.unit, e.date, +l.price || 0) : null;
-    return {l, net: sg * net, cost: c ? sg * Math.round((+l.qty || 0) * c.c) : null, pk: c && c.N ? (c.ctn ? c.N : 1) : 0};   // pk = قطع في الوحدة (للكرتونة)
-  });
-}
-/* مكسب فاتورة: البنود اللي ليها تكلفة بس. cov = بيعها، m = مكسبها، miss = أسامي البنود اللي مالهاش تكلفة */
-function docMargin(e, cb = costBook()) {
-  const r = {cov: 0, cost: 0, m: 0, miss: []};
-  docGmLines(e, cb).forEach(x => { if (x.cost === null) r.miss.push(x.l.name || '؟'); else { r.cov += x.net; r.cost += x.cost; } });
-  r.m = r.cov - r.cost; return r;
-}
-const gmPct = (m, v) => v ? Math.round(m * 1000 / v) / 10 : 0;
-/* المكسب الحقيقي (بطلبه 30/10/2026: "كل حاجة دخلت المصنع من مورد وكل حاجة خرجت بيع لعميل"): كل اللي اتباع − كل اللي دخل من الموردين
-   (± فرق المخزون لو الفترة من جرد لجرد، زي الأرباح) − المصاريف = الربح قبل الشركاء بالظبط، من GM_FROM. مفيش تخمين */
-function gmSum(f, t) {
-  f = gmFrom(f); const A = profitOf(f, t), sd = f <= t ? stockDiff(f, t) : null, st = sd ? sd.d : 0;
-  let jm = 0; for (const x of db.txs) if (!x.del && x.type === 'exp' && x.date >= f && x.date <= t && isJm(x)) jm += x.amt;
-  return {f, S: A.sales, Pu: A.purch, sd, jm, gm: A.sales - A.purch + st, exp: A.exp, inc: A.inc, net: A.before + st};
-}
-/* المكسب بالنوع (بطلبه 30/10/2026، بعد مراجعة أكتوبر من ملفه): المشتريات بالمورد (كل مورد نوع واحد)، والبيع باسم الصنف. التخمين لوحده،
-   واللي اتغيّر في نافذة "تصنيف الأنواع" (gmTypeModal) بيتحفظ في إعداد set اسمه gmMap {s: {مورد: نوع}, i: {اسم: نوع}} وبيكسب.
-   البيع: كابل/المونيوم/دش/نت/تليفون/سماعه/مواسير/ماجيك/أصلي تجارة، والسلك نحاس، والنحاس من غير سلك (كابل) تجارة، والباقي بلاستيك.
-   المورد: نوع أكتر بنود اشتراها منه بالفلوس. الفاتورة من غير بنود والتسوية والفرق بين الإجمالي والبنود بتروح للنوع الأكتر للعميل،
-   والبيع الكاش من المصنع بلاستيك. المجموع = profitOf().sales و.purch بالقرش */
-const GM_T = [['pl', 'البلاستيك (الخراطيم)'], ['cu', 'النحاس (السلك)'], ['tr', 'التجارة (كابلات وغيرها)'], ['ot', 'تانية']];
-const GM_TR = /كابل|كبل|كيبل|cable|المونيوم|المونيم|دش|cat|(^|\s)نت(\s|$)|تليفون|سماع|مواسير|ماجيك|اصلي/, GM_PLS = /سوست|صابغ|صبغ|حبر|مذيب|شكار|كرتون|كيس|بكر/;
-const gmSaleGuess = n => GM_TR.test(n) ? 'tr' : /سلك/.test(n) ? 'cu' : /نحاس/.test(n) ? 'tr' : 'pl';
-const gmBuyGuess = (n, name, MM) => { if (GM_TR.test(n)) return 'tr'; const g = matOf(name, MM); if (g === 'copper') return 'cu'; if (/سلك/.test(n)) return 'tr';
-  return g || GM_PLS.test(n) ? 'pl' : /لفه|خرطوم|علبه/.test(n) ? 'tr' : 'pl'; };
-const gmMax = m => { let b = 'pl', bv = 0; for (const k in m) if (m[k] > bv) { b = k; bv = m[k]; } return b; };
-/* تخمين نوع كل مورد من بنود فواتيره كلها: Map id → نوع، وv = مشترياته */
-function gmSupGuess(MM = getSet('matMap', null) || {}) {
-  const sc = new Map(), nm = new Map(), v = new Map();
-  for (const e of db.entries) {
-    if (e.del || e.kind !== 'pur') continue; const p = P.get(e.party); if (!p || p.sec !== 'sup') continue;
-    const m = sc.get(e.party) || {}; sc.set(e.party, m); v.set(e.party, (v.get(e.party) || 0) + (e.cr || 0));
-    (e.lines || []).forEach(l => { if (!l.name || !lineTot(l)) return; let k = nm.get(l.name); if (!k) { k = gmBuyGuess(norm(l.name), l.name, MM); nm.set(l.name, k); } m[k] = (m[k] || 0) + lineTot(l); });
-  }
-  const g = new Map(); sc.forEach((m, id) => g.set(id, gmMax(m))); g.v = v; return g;
-}
-function gmTypes(f, t) {
-  const GM = getSet('gmMap', null) || {}, OS = GM.s || {}, OI = GM.i || {}, SG = gmSupGuess(), nm = new Map(), dom = new Map(), rest = new Map(), R = {};
-  GM_T.forEach(([k]) => R[k] = {s: 0, p: 0});
-  const it = name => { let x = nm.get(name); if (!x) { const n = norm(name); x = OI[n] || gmSaleGuess(n); nm.set(name, x); } return x; };
-  for (const e of db.entries) {
-    if (e.del) continue; const p = P.get(e.party); if (!p || p.noTot) continue;
-    const inP = e.date >= f && e.date <= t;
-    if (p.sec === 'sup') { if (inP && PUR_K.has(e.kind)) R[OS[e.party] || SG.get(e.party) || 'pl'].p += (e.cr || 0) - (e.dr || 0); continue; }
-    if (!SALE_K.has(e.kind)) continue;
-    const m = dom.get(e.party) || {}; dom.set(e.party, m);
-    let r = inP ? (e.dr || 0) - (e.cr || 0) : 0;
-    const sg = e.kind === 'rinv' ? -1 : 1, ls = (e.lines || []).filter(l => l.name && lineTot(l)), rev = ls.reduce((a, l) => a + lineTot(l), 0);
-    ls.forEach(l => { const k = it(l.name), v = lineTot(l) - (rev && e.disc ? Math.round(e.disc * lineTot(l) / rev) : 0);
-      m[k] = (m[k] || 0) + v; if (inP) { R[k].s += sg * v; r -= sg * v; } });
-    if (r) rest.set(e.party, (rest.get(e.party) || 0) + r);
-  }
-  rest.forEach((v, id) => { R[gmMax(dom.get(id) || {})].s += v; });
-  R.pl.s += cashSums(f, t).cs;
-  return R;
-}
-/* نافذة "تصنيف الأنواع": كل مورد وكل صنف اتباع بنوعه (التخمين أو اللي اتغيّر)، والحفظ بيحفظ اللي مختلف عن التخمين بس */
-function gmTypeModal(after) {
-  const GM = getSet('gmMap', null) || {}, OS = Object.assign({}, GM.s), OI = Object.assign({}, GM.i), SG = gmSupGuess(), im = new Map();
-  const S = [...SG.keys()].map(id => P.get(id)).filter(p => p && !p.del && !p.noTot).map(p => ({id: p.id, name: p.name, v: SG.v.get(p.id) || 0, a: SG.get(p.id), cur: OS[p.id] || SG.get(p.id)})).sort((a, b) => b.v - a.v);
-  for (const e of db.entries) {
-    if (e.del || e.kind !== 'inv') continue; const p = P.get(e.party); if (!p || p.sec === 'sup') continue;
-    (e.lines || []).forEach(l => { if (!l.name || !lineTot(l)) return; const k = norm(l.name), o = im.get(k) || {k, name: l.name, v: 0}; o.v += lineTot(l); im.set(k, o); });
-  }
-  const I = [...im.values()].map(o => Object.assign(o, {a: gmSaleGuess(o.k), cur: OI[o.k] || gmSaleGuess(o.k)})).sort((a, b) => b.v - a.v);
-  const sel = (cur, d) => `<select class="inp" ${d}>${GM_T.map(([v, n]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n.replace(/ \(.*\)/, '')}</option>`).join('')}</select>`;
-  modal(`<h3>🏷 تصنيف الأنواع</h3>
-    <p class="hint" style="margin:0 0 8px">البرنامج خمّن نوع كل مورد وكل صنف بتبيعه. لو فيه حاجة في نوع غلط (كابل متحسوب نحاس مثلاً) غيّرها مرة واحدة وبتتحفظ.</p>
-    <h4 class="rch3">الموردين (كل اللي بتشتريه منه)</h4>
-    <div id="gtS">${S.map((o, i) => `<div class="mtr"><b>${esc(o.name)}</b>${sel(o.cur, `data-i="${i}"`)}</div>`).join('') || '<p class="hint">مفيش موردين لسه.</p>'}</div>
-    <h4 class="rch3">الأصناف اللي بتبيعها</h4>
-    ${I.length > 8 ? '<input class="inp" id="gtQ" type="search" placeholder="دوّر على صنف" autocomplete="off" style="margin-bottom:8px">' : ''}
-    <div id="gtI">${I.map((o, i) => `<div class="mtr"><b>${esc(o.name)}</b>${sel(o.cur, `data-i="${i}"`)}</div>`).join('') || '<p class="hint">مفيش فواتير بيع بأصناف لسه.</p>'}</div>
-    <div class="mfoot"><div class="mrow"><button class="btn gold" id="gtOk" type="button">حفظ</button><button class="btn line" id="gtX" type="button">رجوع</button></div></div>`, true);
-  if ($('#gtQ')) $('#gtQ').oninput = () => { const q = norm($('#gtQ').value.trim()); $$('#gtI .mtr').forEach((el, i) => { el.style.display = !q || I[i].k.includes(q) ? '' : 'none'; }); };
-  $('#gtX').onclick = closeModal;
-  $('#gtOk').onclick = () => {
-    $$('#gtS select').forEach(sl => { const o = S[+sl.dataset.i]; if (sl.value === o.a) delete OS[o.id]; else OS[o.id] = sl.value; });
-    $$('#gtI select').forEach(sl => { const o = I[+sl.dataset.i]; if (sl.value === o.a) delete OI[o.k]; else OI[o.k] = sl.value; });
-    const N = {s: OS, i: OI};
-    if (JSON.stringify(N) !== JSON.stringify({s: GM.s || {}, i: GM.i || {}})) { putSet('gmMap', N); toast('اتحفظ التصنيف ✔'); }
-    closeModal(); if (after) after();
-  };
-}
-/* المكسب بالصنف وبالعميل وبالشهر وبالفاتورة: على البنود اللي ليها تكلفة بس (B = بيعها، A = مكسبها)، والنحاس مش منهم */
-function gmData(f, t) {
-  f = gmFrom(f);
-  const cb = costBook(), it = new Map(), cu = new Map(), mo = new Map(), dc = new Map();
-  let A = 0, B = 0;
-  for (const e of db.entries) {
-    if (e.del || (e.kind !== 'inv' && e.kind !== 'rinv') || e.date < f || e.date > t) continue;
-    const p = P.get(e.party); if (!p || p.noTot || p.sec === 'sup') continue;
-    docGmLines(e, cb).forEach(x => {
-      const k = x.pk ? norm(x.l.name) + '|قطعة' : icKey(x.l.name, x.l.unit), sg = e.kind === 'rinv' ? -1 : 1;   // الصنف اللي ليه كرتونة: الكمية كلها بالقطعة
-      const o = it.get(k) || {name: x.l.name, unit: x.pk ? 'قطعة' : x.l.unit, q: 0, v: 0, cv: 0, c: 0, miss: false}; it.set(k, o);
-      o.q += sg * (+x.l.qty || 0) * (x.pk || 1); o.v += x.net;
-      const z = dc.get(e.id) || {e, name: p.name, cv: 0, c: 0, miss: false}; dc.set(e.id, z);
-      if (x.cost === null) { o.miss = true; z.miss = true; return; }
-      o.cv += x.net; o.c += x.cost; A += x.net - x.cost; B += x.net; z.cv += x.net; z.c += x.cost;
-      for (const [map, key, nm] of [[cu, p.id, p.name], [mo, e.date.slice(0, 7), '']]) { const y = map.get(key) || {name: nm, cv: 0, c: 0}; y.cv += x.net; y.c += x.cost; map.set(key, y); }
-    });
-  }
-  const G = gmSum(f, t);
-  return Object.assign(G, {A, B, pct: gmPct(A, B), cov: G.S ? Math.round(B * 100 / G.S) : 0, it, cu, mo, dc, missN: [...it.values()].filter(x => x.miss && x.v).length});
-}
-let repGmKind = 'type';
-const GM_DOCS = 300;   // بالفاتورة: أقل 300 فاتورة في المكسب بس (الفترة الكبيرة فيها آلاف، والشاشة والـ PDF يتقلوا)
-function gmReport(f, t) {
-  const D = gmData(f, t), cell = (cv, c) => [fmtP(cv), fmtP(c), fmtP(cv - c), gmPct(cv - c, cv) + '%'];
-  let cols, rows, dN = 0;
-  if (repGmKind === 'type') {   // بالنوع (الافتراضي): اللي اتباع − اللي دخل من الموردين لكل نوع
-    cols = [{h: 'النوع', w: 30, c: 'l'}, {h: 'اتباع', w: 19, c: 'n'}, {h: 'اتشرى', w: 19, c: 'n'}, {h: 'الفرق', w: 18, c: 'b'}, {h: 'النسبة', w: 14, c: 'n'}];
-    const T = gmTypes(D.f, t);
-    rows = GM_T.filter(([k]) => T[k].s || T[k].p || k === 'pl' || k === 'cu').map(([k, n]) => ({cells: [n, fmtP(T[k].s), fmtP(T[k].p), fmtP(T[k].s - T[k].p), T[k].s > 0 ? gmPct(T[k].s - T[k].p, T[k].s) + '%' : '—'], cls: T[k].s - T[k].p < 0 ? 'ret' : ''}));   // البلاستيك والنحاس ظاهرين دايماً حتى لو صفر في الفترة (بطلبه 31/10/2026)
-  } else if (repGmKind === 'doc') {   // بالفاتورة (بطلبه 30/10/2026): الأقل مكسب (بالنسبة) فوق والمرتجعات تحت، والدوس بيفتح الفاتورة
-    cols = [{h: 'الفاتورة', w: 34, c: 'l'}, {h: 'البيع', w: 17, c: 'n'}, {h: 'التكلفة', w: 17, c: 'n'}, {h: 'المكسب', w: 17, c: 'b'}, {h: 'النسبة', w: 15, c: 'n'}];
-    const L = [...D.dc.values()].filter(x => x.cv).map(x => ({x, r: x.e.kind === 'rinv', pc: gmPct(x.cv - x.c, x.cv)})).sort((a, b) => a.r - b.r || a.pc - b.pc || (a.x.cv - a.x.c) - (b.x.cv - b.x.c));
-    dN = L.length;
-    rows = L.slice(0, GM_DOCS).map(({x, r}) => { const nm = `${r ? 'مرتجع · ' : ''}${x.name}${x.miss ? ' *' : ''}`;   // الشاشة: التاريخ سطر صغير تحت الاسم، والـ PDF في نفس الخانة
-      return {e: x.e.id, nm, sub: dispDate(x.e.date), cells: [`${nm} · ${dispDate(x.e.date)}`, ...cell(x.cv, x.c)], cls: x.cv - x.c < 0 ? 'ret' : ''}; });
-  } else if (repGmKind === 'cust') {
-    cols = [{h: 'العميل', w: 34, c: 'l'}, {h: 'البيع', w: 17, c: 'n'}, {h: 'التكلفة', w: 17, c: 'n'}, {h: 'المكسب', w: 17, c: 'b'}, {h: 'النسبة', w: 15, c: 'n'}];
-    rows = [...D.cu.entries()].map(([id, x]) => ({id, m: x.cv - x.c, cells: [x.name, ...cell(x.cv, x.c)], cls: x.cv - x.c < 0 ? 'ret' : ''})).sort((a, b) => b.m - a.m);
-  } else if (repGmKind === 'month') {
-    cols = [{h: 'الشهر', w: 22, c: 'l'}, {h: 'البيع', w: 20, c: 'n'}, {h: 'التكلفة', w: 20, c: 'n'}, {h: 'المكسب', w: 20, c: 'b'}, {h: 'النسبة', w: 18, c: 'n'}];
-    rows = [...D.mo.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([m, x]) => ({cells: [`${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`, ...cell(x.cv, x.c)], cls: x.cv - x.c < 0 ? 'ret' : ''}));
-  } else {
-    cols = [{h: 'الصنف', w: 30, c: 'l'}, {h: 'الكمية', w: 14, c: 'q'}, {h: 'البيع', w: 14, c: 'n'}, {h: 'التكلفة', w: 14, c: 'n'}, {h: 'المكسب', w: 14, c: 'b'}, {h: 'النسبة', w: 14, c: 'n'}];
-    rows = [...D.it.values()].filter(x => x.v).sort((a, b) => (a.miss && !a.cv) - (b.miss && !b.cv) || (b.cv - b.c) - (a.cv - a.c))
-      .map(x => ({cells: [x.cv ? x.name : x.name + ' — مالوش تكلفة', x.unit ? `${fmtQ(x.q)} ${x.unit}` : '', fmtP(x.v), ...(x.cv ? [fmtP(x.c), fmtP(x.cv - x.c), gmPct(x.cv - x.c, x.cv) + '%'] : ['—', '—', '—'])], cls: x.cv - x.c < 0 ? 'ret' : x.cv ? '' : 'mute'}));
-  }
-  const sum = [['اتباع', fmtP(D.S)], ['دخل من الموردين', fmtP(D.Pu)], ...(D.sd ? [['فرق المخزون من الجرد', (D.sd.d > 0 ? '+' : '') + fmtP(D.sd.d)]] : []),
-    ['مكسب البضاعة', `${fmtP(D.gm)}${D.S > 0 ? ` (${gmPct(D.gm, D.S)}%)` : ''}`], ['المصاريف', fmtP(D.exp)], ...(D.jm ? [['الجمعية (مش محسوبة مصروف)', fmtP(D.jm)]] : []), ...(D.inc ? [['إيرادات تانية', fmtP(D.inc)]] : []),
-    ...(repGmKind !== 'type' ? [['الأصناف اللي ليها تكلفة', D.B ? `بيعها ${fmtP(D.B)} (${D.cov}%) ومكسبها ${fmtP(D.A)} (${D.pct}%)` : '—'], ...(D.missN ? [['أصناف مالهاش تكلفة لسه', String(D.missN)]] : [])] : []),
-    ...(repGmKind === 'doc' && dN ? [['الفواتير', dN > GM_DOCS ? `${dN} (ظاهر أقل ${GM_DOCS} في المكسب، اختار فترة أصغر تشوفهم كلهم)` : String(dN)]] : [])];
-  return {title: 'المكسب ' + ({type: 'بالنوع', cust: 'بالعميل', month: 'بالشهر', doc: 'بالفاتورة'}[repGmKind] || 'بالصنف'), period: rangeText(D.f, t), cols, rows, sum,
-    fin: ['المكسب بعد المصاريف', fmtP(D.net)],
-    note: 'المكسب = كل اللي اتباع − كل اللي دخل من الموردين في نفس الفترة − المصاريف، وده نفس تقرير الأرباح. الحسبة بتبتدي من ' + dispDate(GM_FROM || D.f) + ' (أول ما البرنامج اشتغل). '
-      + 'الخامة اللي دخلت ولسه متباعتش بتتحسب كأنها اتصرفت، فلو عامل جرد أول الفترة وآخرها فرق المخزون بيتظبط لوحده. '
-      + (repGmKind === 'type' ? '"بالنوع": المشتريات بالمورد (كل مورد نوع واحد) والبيع باسم الصنف، والفاتورة من غير أصناف على النوع اللي العميل بيشتريه أكتر، والبيع الكاش من المصنع بلاستيك. لو حاجة في نوع غلط غيّرها من "تصنيف الأنواع". والجمعية مش محسوبة مصروف.'
-        : 'الجدول على الأصناف اللي ليها تكلفة بس: اللي انت كاتبها، أو خامة البلاستيك بآخر سعر + مصنعية الكيلو، أو آخر سعر شراء للتجارة. النحاس مش داخل فيه. ' + (repGmKind === 'doc' ? 'الفاتورة اللي جنبها * فيها أصناف مالهاش تكلفة، ومكسبها على الباقي بس.' : ''))};
-}
 /* ====================== الخامات (بطلبه 30/10/2026) ======================
    البرنامج بيفهم بنود فواتير الشراء اللي بالكيلو أو الطن من اسمها (سابك، لينير، خامة، مسح، مبلور، كسر، ماستر...) = بلاستيك، ونحاس = نحاس.
-   اللي مفهمهوش أو فهمه غلط بيتظبط مرة واحدة في نافذة "تصنيف الخامات" ويتحفظ في إعداد set اسمه matMap {الاسم: plastic|copper|no}.
+   اللي مفهمهوش أو فهمه غلط بيتظبط من «إعدادات المصنع» في ملخص المصنع (fxMat، بيكسب) أو القديم ويتحفظ في إعداد set اسمه matMap {الاسم: plastic|copper|no}.
    عرض بس: مبيلمسش أي حركة ولا رصيد */
 const MAT_G = {plastic: 'بلاستيك', color: 'ألوان', copper: 'نحاس'};   // الألوان لوحدها علشان سعرها أغلى كتير وميبانش "غريب" جنب البلاستيك
 const MAT_W = {copper: /نحاس|copper/, color: /ماستر|صبغ|الوان/, plastic: /سابك|لينير|لينر|خام|مسح|بولي|ايثيلين|بلاستيك|مبلور|مخرز|كسر|فرز|محبب|حبيبات|معاد|ريسايكل|بي في سي|\b(lldpe|ldpe|hdpe|pe|pp|pvc)\b/};
 const matKg = u => { const x = norm(u || ''); return x === 'طن' ? 1000 : /^(كيلو|كجم|كج|ك|كيلوجرام|كيلو جرام|kg)$/.test(x) ? 1 : 0; };
 function matOf(name, M = getSet('matMap', null) || {}) {
   const k = norm(name || ''); if (!k) return null;
+  const fx = (getSet('fxMat', null) || {})[k]; if (fx) return fx === 'no' ? null : fx === 'color' ? 'color' : 'plastic';   // تصنيف «إعدادات المصنع» بيكسب (14/12/2026)
   if (M[k]) return M[k] === 'no' ? null : M[k];
   for (const g of Object.keys(MAT_W)) if (MAT_W[g].test(k)) return g;
   return null;
@@ -6602,209 +6347,6 @@ function matLines(f = '', t = '9999') {
     if (x.kg && med[x.g]) { const r = Math.abs(x.v / x.kg) / med[x.g]; if (r > 6 || r < 1 / 6) { x.odd = true; x.kg = 0; } }
     return x.e.date >= f && x.e.date <= t;
   });
-}
-/* سعر كيلو الخامة يوم d بالقرش: آخر يوم شراء لحد يوم d (بطلبه 30/10/2026: السعر بيتغير كل يوم، فالفاتورة على سعر وقتها مش المتوسط)،
-   ولو اتشرى في اليوم ده كذا نوع = متوسطهم بالكيلو. المرتجع والسعر الغريب مبيدخلوش، ولو مفيش شراء قبله: أول شراء بعده */
-function matPricer() {
-  const by = new Map(), memo = new Map();
-  matLines().forEach(x => { if (!(x.kg > 0)) return; if (!by.has(x.g)) by.set(x.g, []); by.get(x.g).push([x.e.date, x.kg, x.v]); });
-  by.forEach(a => a.sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
-  return (g, d) => {
-    const key = g + d; if (memo.has(key)) return memo.get(key);
-    const a = by.get(g); let r = null;
-    if (a && a.length) {
-      let dd = a[0][0], kg = 0, v = 0; for (const x of a) { if (x[0] > d) break; dd = x[0]; }
-      a.forEach(x => { if (x[0] === dd) { kg += x[1]; v += x[2]; } });
-      r = kg > 0 ? v / kg : null;
-    }
-    memo.set(key, r); return r;
-  };
-}
-/* الدفعات (بطلبه 31/10/2026: "دفعتلهم كام، وكل واحد دخل بكام وخد دفعات كام"): كل دفعة لمورد في الفترة (والشيك المرتجع بيتخصم زي الكشف)،
-   بتتحسب مرة واحدة في النوع اللي المورد بيورّد منه أكتر (من أول البرنامج)، فالمورد اللي اتدفعله ومجابش حاجة في الفترة بيظهر بدفعاته بس. payAll = كل الموردين حتى اللي مش خامات */
-function matData(f, t) {
-  const G = {}, unk = new Map(), M = getSet('matMap', null) || {}, main = new Map(), pay = new Map(), ever = new Set();
-  const mk = () => ({kg: 0, v: 0, nkV: 0, oddV: 0, odd: [], tonN: 0, nm: new Map(), sp: new Map(), mo: new Map(), pay: 0});
-  matLines().forEach(x => {
-    ever.add(x.g);
-    if (x.v > 0) { const m = main.get(x.e.party) || {}; m[x.g] = (m[x.g] || 0) + x.v; main.set(x.e.party, m); }
-    if (x.e.date < f || x.e.date > t) return;
-    const o = G[x.g] || (G[x.g] = mk());
-    if (x.odd) { o.oddV += x.v; o.odd.push(x); return; }
-    if (!x.kg) { o.nkV += x.v; return; }
-    if (x.ton) o.tonN++;
-    o.kg += x.kg; o.v += x.v;
-    const add = (map, key, name) => { const y = map.get(key) || {name, kg: 0, v: 0}; y.kg += x.kg; y.v += x.v; if (name) y.name = name; map.set(key, y); return y; };
-    const mk1 = matKey(x.l.name), y = add(o.nm, mk1, ''), c = mk1[0] === '#' && matWords(x.l.name).join(' ') || x.l.name; (y.vs = y.vs || new Map()).set(c, (y.vs.get(c) || 0) + Math.abs(x.kg));
-    add(o.sp, x.e.party, (P.get(x.e.party) || {}).name || '؟'); add(o.mo, x.e.date.slice(0, 7), '');
-  });
-  /* اسم السطر = أكتر اسم اتشرى بيه (واللي برقم درجة من غير "طن" و"خامه")، والاسم اللي فيه كلام يكسب الرقم لوحده ("سابك 222" مش "222") */
-  for (const g in G) G[g].nm.forEach(y => { y.name = [...y.vs.entries()].sort((a, b) => /\D/.test(b[0].replace(/\s/g, '')) - /\D/.test(a[0].replace(/\s/g, '')) || b[1] - a[1])[0][0]; });
-  let payAll = 0;
-  for (const e of db.entries) {
-    if (e.del || e.date < f || e.date > t) continue;
-    if (e.kind === 'pur') (e.lines || []).forEach(l => { const k = norm(l.name || ''); if (k && matKg(l.unit) && !M[k] && !matOf(l.name, M)) unk.set(k, l.name); });   // بنود بالكيلو عند الموردين مفهمتهاش (مش في القاموس ولا اتقال عليها)
-    if (e.kind !== 'ppay' && e.kind !== 'bnc') continue;
-    const p = P.get(e.party); if (!p || p.sec !== 'sup' || p.noTot) continue;
-    const a = (e.kind === 'bnc' ? -1 : 1) * (e.amt || 0); payAll += a; pay.set(p.id, (pay.get(p.id) || 0) + a);
-  }
-  pay.forEach((a, id) => {
-    const m = main.get(id); if (!m || !a) return;
-    const g = Object.keys(m).sort((x, y) => m[y] - m[x])[0], o = G[g] || (G[g] = mk()), y = o.sp.get(id) || {name: (P.get(id) || {}).name || '؟', kg: 0, v: 0};
-    y.pay = (y.pay || 0) + a; o.pay += a; o.sp.set(id, y);
-  });
-  return {G, unk: [...unk.values()], payAll, ever};
-}
-let repMatKind = 'name', repMatG = 'plastic';
-function matReport(f, t) {
-  /* التبويبات = كل نوع اتشرى ولو مرة (بطلبه 31/10/2026: "ساعات النحاس بس اللي يظهر والبلاستيك لا" لما الفترة يوم مفيهوش بلاستيك)،
-     والبلاستيك الأول دايماً، والنوع اللي مفيهوش حاجة في الفترة بيقول "مفيش حاجة" بدل ما يختفي */
-  const D = matData(f, t), gs = Object.keys(MAT_G).filter(k => D.G[k] || D.ever.has(k) || k === 'plastic'), g = gs.includes(repMatG) ? repMatG : gs[0], G = D.G[g] || {kg: 0, v: 0, nkV: 0, oddV: 0, odd: [], tonN: 0, nm: new Map(), sp: new Map(), mo: new Map(), pay: 0};
-  /* الكمية رقم والوحدة عمود لوحدها (بطلبه 30/10/2026): طن من أول 1000 كيلو، وأقل من كده بالكيلو (800 كيلو) */
-  const qu = kg => Math.abs(kg) >= 1000 ? [fmtQ(Math.round(kg) / 1000), 'طن'] : [fmtQ(Math.round(kg)), 'كيلو'], ton = kg => qu(kg).join(' '), avg = (v, kg) => kg ? fmtP(Math.round(v / kg)) : '—';
-  let cols, rows;
-  if (repMatKind === 'sup') {   // دخل بكام وخد دفعات كام جنب بعض (بطلبه 31/10/2026)، والموبايل بيكتب متوسط الكيلو تحت الاسم
-    cols = [{h: 'المورد', w: 24, c: 'l'}, {h: 'الكمية', w: 11, c: 'n'}, {h: 'الوحدة', w: 8, c: ''}, {h: 'دخل بكام', w: 16, c: 'n'}, {h: 'خد دفعات', w: 16, c: 'n'}, {h: 'متوسط الكيلو', w: 14, c: 'b'}, {h: 'النسبة', w: 11, c: 'n'}];
-    rows = [...G.sp.entries()].sort((a, b) => b[1].kg - a[1].kg || (b[1].pay || 0) - (a[1].pay || 0)).map(([id, x]) => ({id, sub: x.kg ? 'الكيلو بـ ' + avg(x.v, x.kg) : '',
-      cells: [x.name, ...(x.kg ? qu(x.kg) : ['—', '']), x.kg ? fmtP(x.v) : '—', x.pay ? fmtP(x.pay) : '—', avg(x.v, x.kg), (G.kg ? Math.round(x.kg * 1000 / G.kg) / 10 : 0) + '%']}));
-  } else if (repMatKind === 'month') {
-    cols = [{h: 'الشهر', w: 24, c: 'l'}, {h: 'الكمية', w: 16, c: 'n'}, {h: 'الوحدة', w: 12, c: ''}, {h: 'القيمة', w: 24, c: 'n'}, {h: 'متوسط الكيلو', w: 24, c: 'b'}];
-    rows = [...G.mo.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([m, x]) => ({cells: [`${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`, ...qu(x.kg), fmtP(x.v), avg(x.v, x.kg)]}));
-  } else {
-    cols = [{h: 'الخامة', w: 32, c: 'l'}, {h: 'الكمية', w: 14, c: 'n'}, {h: 'الوحدة', w: 10, c: ''}, {h: 'القيمة', w: 22, c: 'n'}, {h: 'متوسط الكيلو', w: 22, c: 'b'}];
-    rows = [...G.nm.values()].sort((a, b) => b.kg - a.kg).map(x => ({cells: [x.name, ...qu(x.kg), fmtP(x.v), avg(x.v, x.kg)]}));
-  }
-  const sup = repMatKind === 'sup';
-  const sum = [['الكمية', ton(G.kg)], ['القيمة', fmtP(G.v)], ...(sup ? [['خد دفعات (الموردين دول)', fmtP(G.pay)], ...(D.payAll !== G.pay ? [['دفعت لكل الموردين (حتى اللي مش خامات)', fmtP(D.payAll)]] : [])] : []), ['متوسط الكيلو', avg(G.v, G.kg)],
-    ...(G.tonN ? [['بنود الوحدة فيها كيلو والسعر سعر طن (اتحسبت بالطن)', String(G.tonN)]] : []),
-    ...(G.odd.length ? [[`بنود سعرها غريب، مش محسوبة (${G.odd.length})`, fmtP(G.oddV)]] : []),
-    ...(G.nkV ? [['بنود مش بالكيلو (مش في الأطنان)', fmtP(G.nkV)]] : []), ...(D.unk.length ? [['أسامي بالكيلو مش متصنفة لسه', String(D.unk.length)]] : [])];
-  return {title: `خامات ${MAT_G[g] || ''} ${({sup: 'بالمورد', month: 'بالشهر'})[repMatKind] || 'بالخامة'}`, period: rangeText(f, t), cols, rows, sum, groups: gs, g, unk: D.unk, odd: G.odd,
-    fin: [`${MAT_G[g] || 'الخامات'} اللي اتشرى`, ton(G.kg)],
-    note: 'من فواتير الشراء عند الموردين اللي بالكيلو أو الطن، والمرتجع بيتخصم. البرنامج بيعرف الخامة من اسمها (سابك، لينير، خامة، مسح، مبلور، كسر، ماستر...)، واللي مش فاهمه بتظبطه مرة واحدة من "تصنيف الخامات". '
-      + 'الخامة الواحدة المكتوبة بأكتر من شكل (سابك 222 وطن سابك 222 وخامه 222) بتتجمع في سطر واحد. '
-      + 'الكمية هنا = اللي اتشرى في الفترة، وده استهلاك المصنع تقريباً (من غير جرد خامات).'
-      + (sup ? ' "خد دفعات" = كل اللي دفعته للمورد في الفترة (حتى لو عن فواتير قديمة)، والمورد اللي بيجيب كذا نوع دفعاته في النوع اللي بيجيب منه أكتر.' : '')};
-}
-/* البنود اللي سعرها غريب: كل سطر بيفتح الفاتورة علشان تتصلح الوحدة أو الكمية */
-function matOddModal(L) {
-  modal(`<h3>⚠ بنود سعرها غريب</h3>
-    <p class="hint" style="margin:0 0 8px">سعر الكيلو فيهم بعيد جداً عن سعر الخامة المعتاد، فغالباً الوحدة أو الكمية مكتوبة غلط (شكارة أو طن مكتوب كيلو). مش داخلين في الأطنان ولا المتوسط لحد ما تصلحهم. دوس على أي واحد يفتح الفاتورة.</p>
-    <div>${L.map((x, i) => `<div class="cm" data-i="${i}"><div class="m"><b>${esc(x.l.name)}</b><small>${fmtQ(x.l.qty)} ${esc(x.l.unit || '')} × ${fmtP(x.l.price)}</small><small>${dispDate(x.e.date)} — ${esc((P.get(x.e.party) || {}).name || '')}</small></div><div class="a">${fmtP(Math.abs(x.v))}</div></div>`).join('')}</div>
-    <button class="btn line" id="moX" type="button" style="margin-top:10px">رجوع</button>`, true);
-  $('#moX').onclick = closeModal;
-  $$('#modal .cm[data-i]').forEach(el => el.onclick = () => { const x = L[+el.dataset.i]; closeModal(); docModal(P.get(x.e.party), x.e.kind, x.e); });
-}
-/* نافذة تصنيف الخامات: كل اسم بالكيلو في فواتير الشراء واتصنف إيه (المش متصنف فوق)، والتغيير بيتحفظ في matMap */
-function matModal(after) {
-  const M0 = getSet('matMap', null) || {}, m = new Map();
-  for (const e of db.entries) {
-    if (e.del || e.kind !== 'pur') continue;
-    (e.lines || []).forEach(l => { const k = norm(l.name || ''); if (!k || !matKg(l.unit)) return; const o = m.get(k) || {k, name: l.name, n: 0}; o.n++; m.set(k, o); });
-  }
-  const auto = k => { for (const g of Object.keys(MAT_W)) if (MAT_W[g].test(k)) return g; return 'no'; };
-  const L = [...m.values()].map(o => Object.assign(o, {a: auto(o.k), cur: M0[o.k] || auto(o.k)})).sort((a, b) => (a.cur !== 'no') - (b.cur !== 'no') || b.n - a.n);
-  modal(`<h3>🏷 تصنيف الخامات</h3>
-    <p class="hint" style="margin:0 0 8px">ده كل صنف بالكيلو اشتريته من الموردين. البرنامج فهم أغلبهم لوحده من الاسم، ولو فيه حاجة غلط أو "مش خامة" وهي خامة، غيّرها مرة واحدة.</p>
-    <div id="mtL">${L.length ? L.map((o, i) => `<div class="mtr"><b>${esc(o.name)}</b><select class="inp" data-i="${i}">${[...Object.entries(MAT_G), ['no', 'مش خامة']].map(([v, n]) => `<option value="${v}" ${o.cur === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('') : '<p class="hint">مفيش فواتير شراء بالكيلو لسه.</p>'}</div>
-    <div class="mfoot"><div class="mrow"><button class="btn gold" id="mtOk" type="button">حفظ</button><button class="btn line" id="mtX" type="button">رجوع</button></div></div>`, true);
-  $('#mtX').onclick = closeModal;
-  $('#mtOk').onclick = () => {
-    const M = Object.assign({}, M0);
-    /* الاسم اللي البرنامج مفهمهوش (تلقائي = مش خامة) بيتحفظ زي ما اتقال علشان ميتسألش عليه تاني، والمفهوم بيتحفظ بس لو اتغيّر */
-    $$('#mtL select').forEach(sl => { const o = L[+sl.dataset.i]; if (o.a === 'no') M[o.k] = sl.value; else if (sl.value === o.a) delete M[o.k]; else M[o.k] = sl.value; });
-    if (JSON.stringify(M) !== JSON.stringify(M0)) { putSet('matMap', M); toast('اتحفظ التصنيف ✔'); }
-    closeModal(); if (after) after();
-  };
-}
-/* نافذة تكلفة الأصناف: كل صنف اتباع (الأكتر بيع في آخر سنة فوق)، وخانة تكلفة الوحدة زي ما بتتباع. الحفظ بيزوّد سطر "من النهارده" */
-function costModal(after, only) {   // only = مفاتيح أصناف بعينها (الأوزان الناقصة من الجرد)، و"خامة + مصنعية" مفتوحة فيهم
-  let cb = costBook(); const mp = matPricer(), t = todayISO(), y0 = addDays(t, -365), man = icAll(), m = new Map();
-  for (const e of db.entries) {
-    if (e.del || e.kind !== 'inv' || e.mkNL) continue;
-    (e.lines || []).forEach(l => {
-      if (!l.name || !lineTot(l)) return; const k = icKey(l.name, l.unit), o = m.get(k) || {k, name: l.name, unit: l.unit || '', v: 0, last: '', price: 0}; m.set(k, o);
-      if (e.date >= y0) o.v += lineTot(l); if (e.date >= o.last) { o.last = e.date; o.price = +l.price || 0; o.name = l.name; }
-    });
-  }
-  const L = [...m.values()].filter(o => !GM_CU.test(norm(o.name)) && (!only || only.includes(o.k))).sort((a, b) => b.v - a.v || (a.name < b.name ? -1 : 1));   // النحاس (السلك) برّه حسبة التكلفة خالص
-  const COST_G = ['plastic', 'color'], kp = Object.fromEntries(COST_G.map(g => [g, mp(g, t)]));   // سعر كيلو الخامة النهارده (آخر شراء)، البلاستيك والألوان بس
-  const last = a => a && a.length ? a[a.length - 1] : null;
-  /* مصنعية ومصاريف الكيلو (costBook): لوحدها / رقم ثابت / من غير، والحفظ بيزوّد سطر "من النهارده" في itemCost.kw */
-  const kw0 = (getSet('itemCost', null) || {}).kw, kwCur = kw0 && kw0.length ? kw0.reduce((r, x) => x[0] <= t ? x : r, kw0[0])[1] : 'a', km0 = kwCur === 'a' || kwCur === 'x' ? kwCur : 'n';
-  const kwPush = (a, v) => { a = a ? a.slice() : []; const l = a[a.length - 1]; if (l && l[1] === v) return a; if (l && l[0] === t) a.pop(); a.push([t, v]); return a; };
-  const kwLive = () => { const k = $('#icKm').value, v = k === 'n' ? toP($('#icKv').value) : k; return v === kwCur ? kw0 : kwPush(kw0, v); };
-  const kwOn = cb.kwAt(t) !== null;
-  /* كل صنف: خانة التكلفة، وتحتها "خامة + مصنعية" (كام كيلو خامة في الوحدة والمصنعية) والتكلفة بتتحسب لوحدها من سعر الخامة */
-  const P0 = icPack();
-  const row = (o, i) => { const M = man[o.k] || {}, hc = last(M.h), rc = M.g === 'copper' ? null : last(M.r), au0 = !hc && !rc && cb(o.name, o.unit, t, o.price), au = au0 && au0.N && au0.ctn ? Object.assign({}, au0, {c: Math.round(au0.c / au0.N)}) : au0, kg1 = matKg(o.unit) === 1, N = P0[norm(o.name)];
-    return `<div class="icr" data-i="${i}"><div class="icn"><b>${esc(o.name)}</b><small>${esc(o.unit || '')}${o.price ? ` · آخر بيع ${fmtP(o.price)}` : ''}${au ? ` · ${au.src === 'k' ? 'تلقائي: خامة + مصنعية الكيلو' : `${au.N ? 'القطعة من آخر شراء' : 'آخر شراء'} ${fmtP(au.c)}`}` : ''}</small></div>
-      <input class="inp num icm" inputmode="decimal" placeholder="${au ? fmtP(au.c) : 'التكلفة'}" value="${hc ? fmtP(hc[1]) : ''}" aria-label="تكلفة ${esc(o.name)}"><span class="icp"></span>
-      <div class="icl"><button class="lnk icb" type="button">🏭 خامة + مصنعية</button><button class="lnk icb2" type="button">📦 كرتونة</button></div>
-      <div class="icpk" ${N ? '' : 'hidden'}><label>الكرتونة فيها كام قطعة؟<input class="inp num ipk" inputmode="numeric" placeholder="0" value="${N || ''}"></label><small>التكلفة اللي فوق تبقى للقطعة، والفاتورة اللي سعرها سعر كرتونة بتتحسب كرتونة لوحدها</small></div>
-      <div class="icrr" ${rc || only ? '' : 'hidden'}><label>كيلو خامة في ${o.unit === 'كيلو' ? 'الكيلو' : 'ال' + esc(o.unit || 'وحدة')}<input class="inp num ick" inputmode="decimal" placeholder="${kg1 ? '1' : '0'}" value="${rc ? fmtQ(rc[1] / 1000) : kg1 ? '1' : ''}"></label>
-        <label>المصنعية<input class="inp num icw" inputmode="decimal" placeholder="${kwOn ? 'تلقائي' : '0'}" value="${rc && rc[2] ? fmtP(rc[2]) : ''}"></label>
-        <label>الخامة<select class="inp icg">${COST_G.map(g => [g, MAT_G[g]]).map(([g, n]) => `<option value="${g}" ${(M.g || 'plastic') === g ? 'selected' : ''}>${n}</option>`).join('')}</select></label><small class="icq"></small></div></div>`; };
-  modal(`<h3>💰 تكلفة الأصناف</h3>
-    <p class="hint" style="margin:0 0 8px">اكتب تكلفة الوحدة زي ما بتبيعها، أو دوس <b>🏭 خامة + مصنعية</b> والتكلفة تتحسب لوحدها من سعر الخامة (آخر سعر اشتريت بيه).
-      الصنف اللي بتشتريه وتبيعه زي ما هو بياخد آخر سعر شراء لوحده. والفواتير القديمة بتفضل على حسبتها.</p>
-    ${Object.values(kp).some(v => v !== null) ? `<div class="sync ok" style="margin-bottom:8px">${Object.entries(kp).filter(([, v]) => v !== null).map(([g, v]) => `كيلو ال${MAT_G[g]} دلوقتي <b>${fmtP(Math.round(v))}</b>`).join(' · ')}</div>` : ''}
-    <div class="icpk" id="icK" style="margin-bottom:8px"><label>🏭 مصنعية ومصاريف الكيلو<select class="inp" id="icKm">${[['a', 'تتحسب لوحدها'], ['n', 'رقم ثابت'], ['x', 'من غير']].map(([k, n]) => `<option value="${k}" ${km0 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label id="icKn" ${km0 === 'n' ? '' : 'hidden'}>مصنعية الكيلو<input class="inp num" id="icKv" inputmode="decimal" placeholder="0" value="${km0 === 'n' && kwCur ? fmtP(kwCur) : ''}"></label><small id="icKq"></small></div>
-    ${L.length > 8 ? '<input class="inp" id="icQ" type="search" placeholder="دوّر على صنف" autocomplete="off" style="margin-bottom:8px">' : ''}
-    <div id="icL">${L.length ? L.map(row).join('') : '<p class="hint">مفيش فواتير بيع بأصناف لسه.</p>'}</div>
-    <div class="mfoot"><div class="mrow"><button class="btn gold" id="icOk" type="button">حفظ التكلفة</button><button class="btn line" id="icX" type="button">رجوع</button></div></div>`, true);
-  const rec = el => { const r = el.querySelector('.icrr'); if (r.hidden) return null; const gr = Math.round(num(el.querySelector('.ick').value) * 1000), w = toP(el.querySelector('.icw').value), g = el.querySelector('.icg').value;
-    return gr > 0 || w > 0 ? {gr, w, g} : null; };
-  const calc = el => {
-    const o = L[+el.dataset.i], R = rec(el), main = el.querySelector('.icm'), q = el.querySelector('.icq');
-    let c = 0;
-    if (R) { const pr = kp[R.g], kv = R.w ? 0 : Math.round(R.gr * (cb.kwAt(t) || 0) / 1000); c = pr === null ? 0 : Math.round(R.gr * pr / 1000) + (R.w || kv); main.disabled = true; main.value = c ? fmtP(c) : '';
-      q.textContent = pr === null ? `مفيش سعر ${MAT_G[R.g]} لسه (مفيش فواتير شراء بالكيلو)` : `= ${fmtQ(R.gr / 1000)} كيلو × ${fmtP(Math.round(pr))}${R.w ? ' + مصنعية ' + fmtP(R.w) : kv ? ' + مصنعية الكيلو ' + fmtP(kv) : ''} = ${fmtP(c)} النهارده`; }
-    else { if (main.disabled) { main.disabled = false; main.value = ''; } q.textContent = ''; const b = cb(o.name, o.unit, t);
-      if (b && b.src === 'k') { main.placeholder = fmtP(b.c); el.dataset.k = 1; } else if (el.dataset.k) main.placeholder = 'التكلفة';
-      c = toP(main.value) || (b || {}).c || 0; }
-    const pkb = el.querySelector('.icpk'), N = pkb.hidden ? 0 : Math.round(num(el.querySelector('.ipk').value));   // آخر بيع كان كرتونة؟ يتقارن بتكلفة الكرتونة
-    if (N > 1 && c && (PACK_U.test(o.unit) || o.price >= c * Math.sqrt(N))) c *= N;
-    const p = el.querySelector('.icp'); p.textContent = c && o.price ? gmPct(o.price - c, o.price) + '%' : ''; p.className = 'icp' + (c > o.price ? ' neg' : '');
-  };
-  $$('#icL .icr').forEach(el => {
-    calc(el); el.querySelectorAll('input,select').forEach(x => x.addEventListener(x.tagName === 'SELECT' ? 'change' : 'input', () => calc(el)));
-    [el.querySelector('.icm'), el.querySelector('.icw')].forEach(bindMoney);
-    el.querySelector('.icb').onclick = () => { const r = el.querySelector('.icrr'); r.hidden = !r.hidden; calc(el); if (!r.hidden) el.querySelector('.ick').focus(); };
-    el.querySelector('.icb2').onclick = () => { const r = el.querySelector('.icpk'); r.hidden = !r.hidden; calc(el); if (!r.hidden) el.querySelector('.ipk').focus(); };
-  });
-  const kwText = () => { const k = $('#icKm').value, q = $('#icKq'), i = k === 'a' && cb.kwInfo(t);
-    $('#icKn').hidden = k !== 'n';
-    if (k === 'x') q.textContent = 'الأصناف اللي بالكيلو ومالهاش تكلفة مش هتتحسب';
-    else if (k === 'n') q.textContent = 'بتتحط على أي صنف بالكيلو مالوش تكلفة، وعلى كيلو الخامة في الأصناف اللي مصنعيتها فاضية';
-    else if (!i) q.textContent = `لسه مفيش كيلوهات كفاية اتباعت في آخر شهرين (أقل من ${KW_MIN} كيلو)`;
-    else { const top = cb.kwCats(i.f, t).slice(0, 3).map(([c, v]) => `${esc(cName(c))} ${fmtP(v)}`).join('، ');
-      q.innerHTML = `مصاريف الخزنة من ${dispDate(i.f)}: ${fmtP(i.exp)}${i.sh < 1 ? ` × نصيب البلاستيك من البيع ${Math.round(i.sh * 100)}%` : ''} ÷ ${fmtQ(Math.round(i.kg))} كيلو اتباعوا = <b>${fmtP(Math.round(i.v))}</b> للكيلو${top ? `<br>أكبرها: ${top}` : ''}`; } };
-  let kwT = 0; const kwRe = () => { clearTimeout(kwT); kwT = setTimeout(() => { if (!$('#icKm')) return; cb = costBook(kwLive()); kwText(); $$('#icL .icr').forEach(calc); }, 150); };
-  kwText(); $('#icKm').onchange = kwRe; bindMoney($('#icKv')); $('#icKv').addEventListener('input', kwRe);
-  if ($('#icQ')) $('#icQ').oninput = () => { const q = norm($('#icQ').value.trim()); $$('#icL .icr').forEach(el => { el.style.display = !q || norm(L[+el.dataset.i].name).includes(q) ? '' : 'none'; }); };
-  $('#icX').onclick = closeModal;
-  $('#icOk').onclick = () => {
-    const k0 = JSON.stringify(icAll()), K = JSON.parse(k0), p0 = JSON.stringify(P0), PK = JSON.parse(p0), setN = new Set();
-    const push = (a, v) => { a = a ? a.slice() : []; const l = a[a.length - 1]; if (l && JSON.stringify(l.slice(1)) === JSON.stringify(v)) return a; if (l && l[0] === t) a.pop(); a.push([t, ...v]); return a; };
-    $$('#icL .icr').forEach(el => {
-      const o = L[+el.dataset.i], R = rec(el), cur = K[o.k] || {n: o.name, u: o.unit};
-      if (R) { cur.r = push(cur.r, [R.gr, R.w]); cur.g = R.g; }
-      else {
-        delete cur.r; delete cur.g;
-        const v = toP(el.querySelector('.icm').value);
-        if (v > 0) cur.h = push(cur.h, [v]); else if (!v) delete cur.h;
-      }
-      if (cur.r || cur.h) K[o.k] = Object.assign(cur, {n: o.name, u: o.unit}); else delete K[o.k];
-      /* عدد القطع في الكرتونة للاسم: اللي اتغيّر في أي سطر بيكسب، والمقفول أو الفاضي بيتشال لو مفيش سطر تاني بنفس الاسم حدده */
-      const n = norm(o.name), pb = el.querySelector('.icpk'), N = pb.hidden ? 0 : Math.round(num(el.querySelector('.ipk').value));
-      if (N > 1) { if (N !== P0[n] || !setN.has(n)) { PK[n] = N; setN.add(n); } } else if (!setN.has(n)) delete PK[n];
-    });
-    const kwN = kwLive();
-    if (JSON.stringify(K) !== k0 || JSON.stringify(PK) !== p0 || JSON.stringify(kwN) !== JSON.stringify(kw0)) { const o = {k: K}; if (Object.keys(PK).length) o.p = PK; if (kwN) o.kw = kwN; putSet('itemCost', o); toast('اتحفظت التكلفة ✔'); }
-    closeModal(); if (after) after();
-  };
 }
 function profitReport(f, t) {
   const rows = [], tot = {sales: 0, cs: 0, purch: 0, exp: 0, inc: 0, part: 0, sal: 0, draw: 0, net: 0, iv: 0, before: 0, after: 0}, cats = new Map();
@@ -6943,8 +6485,6 @@ function buildReport() {
   if (repKind === 'profit' || repKind === 'home') { const [f, t] = repRange(); return profitReport(f, t); }
   if (repKind === 'col') return colReport();
   if (repKind === 'sc') { const [f, t] = repRange(); return scReport(f, t); }
-  if (repKind === 'gm') { const [f, t] = repRange(); return gmReport(f, t); }
-  if (repKind === 'mat') { const [f, t] = repRange(); return matReport(f, t); }
   if (repKind === 'debt') {
     /* لكل حساب: إجمالي اللي اتسحب (فواتير ورصيد أول المدة) وإجمالي اللي اتدفع (دفعات ومرتجعات وخصومات) والرصيد، زي أعمدة الكشف بالظبط */
     const sup = repSide === 'sup';
@@ -7099,7 +6639,6 @@ function repCards() {
     <div class="rcper">${esc(rangeText(R.f, R.to))}</div>
     ${sec('فلوسي', [
       card('profit', a.net < 0 ? 'صافي الخسارة' : 'صافي الربح', fmtP(Math.abs(a.net)), sumCmp(a.net, b.net, 1, pn), a.net < 0),   // بعد مرتبات الشركاء وقبل المسحوبات (22/11/2026، بطلبه)
-      (G => card('gm', 'مكسب البضاعة', fmtP(G.gm), `<small>${G.S > 0 ? gmPct(G.gm, G.S) + '% من البيع' : 'اتباع − اتشرى'}</small>`, G.gm < 0))(gmSum(R.f, R.to)),
       card('cashp', D.hasM ? 'المصنع كله دلوقتي' : 'في الخزن دلوقتي', fmtP(D.me + D.mk), `<small>${D.hasM ? `معاك ${fmtP(D.me)} + مع ${esc(MK_PN)} ${fmtP(D.mk)}` : 'كل الخزن'}</small>`, D.me + D.mk < 0, 'w')])}
     ${sec('شغلي', [
       card('profit', 'المبيعات', fmtP(a.sales), sumCmp(a.sales, b.sales, 1, pn)),   // فيها البيع الكاش، فبتفتح الأرباح مش «بالصنف»
@@ -7131,13 +6670,13 @@ function repPick(k) { repKind = k; if (repKind === 'profit' && repMode === 'day'
 function renderReports() {
   loadPdfLibs().catch(() => {});   // نجهّز أداة الـ PDF من دلوقتي علشان تبقى جاهزة لما يدوس
   const R = buildReport(), t = todayISO(), [f, to] = repRange();
-  const needRange = repKind === 'ah' || repKind === 'sc' || repKind === 'cash' || repKind === 'item' || repKind === 'profit' || repKind === 'gm' || repKind === 'mat';
+  const needRange = repKind === 'ah' || repKind === 'sc' || repKind === 'cash' || repKind === 'item' || repKind === 'profit';
   const jw = isWide() ? 0 : ivWaiting(), home = repKind === 'home';
   /* الموبايل (بطلبه 30/10/2026): الجرد زرار صغير في الشريط، والتقرير والفترة زرارين بيفتحوا اختيار (#rpPick/#rpPer) بدل التبويبات والكارت */
   const mob = !isWide();
   const head = (mob ? `<div class="sech ppbar tb" style="margin-top:0"><a id="rpBack">→<em> الحسابات</em></a><b class="tt">📊 التقارير</b><button class="btn line sm rpjb" id="rpJrd" type="button">📦 الجرد${jw ? ` (${jw})` : ''}</button></div>` : '')
     + ((st => st ? `<div class="tstrip">${st}</div>` : '')(home ? '' : '<button class="btn line sm" id="rpHome" type="button">📊 الملخص</button>'));
-  const KS = [['profit', 'الأرباح'], ['sc', 'مبيعات وتحصيل'], ['col', 'التحصيل'], ['debt', 'المسحوبات'], ['tot', 'ليا وعليا'], ['cash', 'الخزنة'], ['item', 'بالصنف'], ['gm', 'المكسب'], ['mat', 'الخامات'], ['ah', MK_PN]];
+  const KS = [['profit', 'الأرباح'], ['sc', 'مبيعات وتحصيل'], ['col', 'التحصيل'], ['debt', 'المسحوبات'], ['tot', 'ليا وعليا'], ['cash', 'الخزنة'], ['item', 'بالصنف'], ['ah', MK_PN]];
   /* زرار اختيار التقرير (الموبايل): ظاهر من أول ما تدخل التقارير وفي الملخص كمان (بطلبه 31/10/2026: كان مبيظهرش غير بعد ما تفتح تقرير) */
   const bindPick = () => { if ($('#rpPick')) $('#rpPick').onclick = () => {
     const IC = {home: '📊', profit: '💰', sc: '🧾', col: '💵', debt: '📤', tot: '👥', cash: '💸', item: '📦', gm: '🏷', mat: '🏭', ah: '🏪'};
@@ -7165,28 +6704,22 @@ function renderReports() {
   $('#p-rep').innerHTML = head + `
     <div class="seg s6" id="rpK">${KS.map(([k, n]) => `<button type="button" data-v="${k}" class="${repKind === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${mob ? `<div class="rpbar2"><button class="k" id="rpPick" type="button">${esc((KS.find(x => x[0] === repKind) || ['', ''])[1])} <i>▾</i></button>${needRange ? `<button id="rpPer" type="button">${esc(perLabel)} <i>▾</i></button>` : ''}${repKind === 'profit' || repKind === 'gm' || repKind === 'mat' ? qh(esc(R.note)) : ''}</div>` : ''}
-    <div class="card rpcard${mob && !['debt', 'col', 'gm', 'item', 'cash', 'mat', 'sc'].includes(repKind) ? ' e0' : ''}${repPerOpen ? ' po' : ''}">
+    <div class="card rpcard${mob && !['debt', 'col', 'item', 'cash', 'sc'].includes(repKind) ? ' e0' : ''}${repPerOpen ? ' po' : ''}">
       ${repKind === 'debt' ? `<div class="seg s3" id="rpSide" style="margin:0">${Object.entries(SECS).map(([k, n]) => `<button type="button" data-v="${k}" class="${repSide === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
       ${repKind === 'col' ? `<div class="seg s2" id="rpCM">${[['week', 'أسبوعي'], ['month', 'شهري']].map(([k, n]) => `<button type="button" data-v="${k}" class="${repColMode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         ${repColMode === 'week' ? `<input class="inp" type="month" id="rpMonth" value="${repMonth || t.slice(0, 7)}">` : `<input class="inp num" id="rpYear" inputmode="numeric" value="${repYear || t.slice(0, 4)}">`}` : ''}
-      ${repKind === 'gm' ? `<div class="seg s5" id="rpGK">${[['type', 'بالنوع'], ['item', 'بالصنف'], ['cust', 'بالعميل'], ['month', 'بالشهر'], ['doc', 'بالفاتورة']].map(([k, n]) => `<button type="button" data-v="${k}" class="${repGmKind === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
-      ${repKind === 'mat' ? `<div class="seg s3" id="rpXK">${[['name', 'بالخامة'], ['sup', 'بالمورد'], ['month', 'بالشهر']].map(([k, n]) => `<button type="button" data-v="${k}" class="${repMatKind === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-        ${R.groups.length > 1 ? `<div class="seg s2" id="rpXG">${R.groups.map(k => `<button type="button" data-v="${k}" class="${R.g === k ? 'on' : ''}">${MAT_G[k]}</button>`).join('')}</div>` : ''}` : ''}
       ${repKind === 'sc' ? `<div class="seg s3" id="rpSC">${[['all', 'الكل'], ['mkt', 'السوق'], ['site', 'المواقع']].map(([k, n]) => `<button type="button" data-v="${k}" class="${repScSide === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
       ${repKind === 'item' ? `<div class="seg" id="rpIK">${[['inv', 'المبيعات'], ['pur', 'المشتريات']].map(([k, n]) => `<button type="button" data-v="${k}" class="${repItemKind === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}
       ${needRange ? `<div class="rpper"><div class="seg s4" id="rpM">${(repKind === 'ah' ? [['week', 'أسبوع'], ['month', 'شهر'], ['range', 'من–إلى']] : [['day', 'يوم'], ['month', 'شهر'], ['year', 'سنة'], ['range', 'من–إلى']]).map(([k, n]) => `<button type="button" data-m="${k}" class="${repMode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
         ${repMode === 'day' || repMode === 'week' ? `<input class="inp" type="date" id="rpDay" value="${repDay || t}">` : repMode === 'month' ? `<input class="inp" type="month" id="rpMonth" value="${repMonth || t.slice(0, 7)}">`
           : repMode === 'year' ? `<input class="inp num" id="rpYear" inputmode="numeric" value="${repYear || t.slice(0, 4)}">` : `<div class="g2"><input class="inp" type="date" id="rpFrom" value="${f}"><input class="inp" type="date" id="rpTo" value="${to}"></div>`}</div>` : ''}
-      ${(repKind === 'profit' || repKind === 'gm' || repKind === 'mat') && !mob ? qh(esc(R.note)) : ''}
-      ${repKind === 'gm' ? (repGmKind === 'type' ? '<button class="btn line" id="rpGT" type="button" style="margin-top:8px;width:100%">🏷 تصنيف الأنواع</button>' : '<button class="btn line" id="rpIC" type="button" style="margin-top:8px;width:100%">💰 تكلفة الأصناف</button>') : ''}
-      ${repKind === 'mat' ? `<button class="btn line" id="rpXC" type="button" style="margin-top:8px;width:100%">🏷 تصنيف الخامات${R.unk.length ? ` (${R.unk.length} مش متصنفة)` : ''}</button>` : ''}
-      ${repKind === 'mat' && R.odd.length ? `<button class="btn line" id="rpXO" type="button" style="margin-top:8px;width:100%;color:var(--red)">⚠ ${R.odd.length === 1 ? 'بند سعره غريب' : R.odd.length + ' بنود سعرها غريب'} (غالباً الوحدة غلط)</button>` : ''}
+      ${repKind === 'profit' && !mob ? qh(esc(R.note)) : ''}
       ${repKind === 'cash' ? `<select class="inp" id="rpV" style="margin-top:8px"><option value="">كل الخزن</option>${vaultsL().map(v => `<option value="${esc(v.id)}" ${repVault === v.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>` : ''}
     </div>
     <h2 class="rph">${esc(R.title)}<small>${esc(R.period)}</small></h2>
     ${repKind === 'profit' ? profitChart(R.rows) : ''}
-    ${R.rows.some(r => !r.empty) ? `<div class="ldgw"><table class="ldg rp ${R.cols.length > 5 ? 'wide' : ''} ${repKind === 'profit' ? 'pft' : ''} ${repKind === 'cash' ? 'rpc' : ''} ${repKind === 'gm' && R.cols.length === 6 ? 'gmi' : ''} ${repKind === 'mat' ? 'mtt' : ''} ${repKind === 'mat' && repMatKind === 'sup' ? 'mts' : ''}"><thead><tr>${R.cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>
-      ${R.rows.filter(r => !r.empty).map(r => `<tr class="${r.cls || ''}" ${r.id ? `data-p="${esc(r.id)}"` : r.e ? `data-e="${esc(r.e)}"` : ''}>${r.cells.map((x, i) => `<td class="${R.cols[i].c}">${esc(i === 0 && r.nm ? r.nm : i === 0 && yr1 ? String(x).replace(/\s*\d{4}$/, '') : x)}${i === 0 && r.sub ? `<small class="rpsub">${esc(r.sub)}</small>` : ''}${repKind === 'cash' && i === 1 && r.cells[2] ? `<small class="rpsub">${esc(r.cells[2])}</small>` : ''}${repKind === 'gm' && i === 0 && R.cols.length === 6 && r.cells[1] ? `<small class="rpsub">${esc(r.cells[1])}</small>` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="empty">مفيش حاجة في التقرير ده</div>'}
+    ${R.rows.some(r => !r.empty) ? `<div class="ldgw"><table class="ldg rp ${R.cols.length > 5 ? 'wide' : ''} ${repKind === 'profit' ? 'pft' : ''} ${repKind === 'cash' ? 'rpc' : ''}"><thead><tr>${R.cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>
+      ${R.rows.filter(r => !r.empty).map(r => `<tr class="${r.cls || ''}" ${r.id ? `data-p="${esc(r.id)}"` : r.e ? `data-e="${esc(r.e)}"` : ''}>${r.cells.map((x, i) => `<td class="${R.cols[i].c}">${esc(i === 0 && r.nm ? r.nm : i === 0 && yr1 ? String(x).replace(/\s*\d{4}$/, '') : x)}${i === 0 && r.sub ? `<small class="rpsub">${esc(r.sub)}</small>` : ''}${repKind === 'cash' && i === 1 && r.cells[2] ? `<small class="rpsub">${esc(r.cells[2])}</small>` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="empty">مفيش حاجة في التقرير ده</div>'}
     ${R.warn ? `<a class="ldpend" href="#mkt">${esc(R.warn)}</a>` : ''}
     <div class="card" style="margin-top:10px">${R.sum.map(([a, b, st]) => `<div class="bl ${st || ''}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
     <div class="ldgf"><span>${esc(R.fin[0])}</span><b>${esc(R.fin[1])}</b></div>
@@ -7195,13 +6728,6 @@ function renderReports() {
   $$('#rpSide button').forEach(b => b.onclick = () => { repSide = b.dataset.v; renderReports(); });
   $$('#rpIK button').forEach(b => b.onclick = () => { repItemKind = b.dataset.v; renderReports(); });
   $$('#rpSC button').forEach(b => b.onclick = () => { repScSide = b.dataset.v; renderReports(); });
-  $$('#rpGK button').forEach(b => b.onclick = () => { repGmKind = b.dataset.v; renderReports(); });
-  if ($('#rpIC')) $('#rpIC').onclick = () => costModal(renderReports);
-  if ($('#rpGT')) $('#rpGT').onclick = () => gmTypeModal(renderReports);
-  $$('#rpXK button').forEach(b => b.onclick = () => { repMatKind = b.dataset.v; renderReports(); });
-  $$('#rpXG button').forEach(b => b.onclick = () => { repMatG = b.dataset.v; renderReports(); });
-  if ($('#rpXC')) $('#rpXC').onclick = () => matModal(renderReports);
-  if ($('#rpXO')) $('#rpXO').onclick = () => matOddModal(R.odd);
   if ($('#rpPer')) $('#rpPer').onclick = () => { repPerOpen = !repPerOpen; renderReports(); };
   bindPick();
   $$('#rpCM button').forEach(b => b.onclick = () => { repColMode = b.dataset.v; renderReports(); });
@@ -7454,18 +6980,6 @@ function clScript(n) {
   return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lib/claude.js'; sc.onload = ok; sc.onerror = () => { sc.remove(); no(); }; document.head.appendChild(sc); })
     .then(() => window.claudeOpen || (n > 0 ? new Promise(r => setTimeout(r, 700)).then(() => clScript(n - 1)) : Promise.reject()));
 }
-/* "المصنع والتجارة" (lib/fac.js): بيتحمّل أول مرة تفتح الصفحة بس، وعرض بس (مبيكتبش غير إعداد facMap) */
-let facP = null;
-function facScript(n) {
-  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lib/fac.js'; sc.onload = ok; sc.onerror = () => { sc.remove(); no(); }; document.head.appendChild(sc); })
-    .then(() => window.facOpen || (n > 0 ? new Promise(r => setTimeout(r, 700)).then(() => facScript(n - 1)) : Promise.reject()));
-}
-function loadFac() {
-  if (window.facOpen) return window.facOpen();
-  $('#p-fac').innerHTML = '<div class="card empty">...</div>';
-  facP = facP || facScript(4).catch(e => { facP = null; throw e; });
-  facP.then(() => { if (document.body.dataset.pg === 'fac') window.facOpen(); }).catch(() => toast('مش قادر يفتح دلوقتي، اتأكد من النت وجرّب تاني.'));
-}
 function loadClaude() {
   if (window.claudeOpen) return window.claudeOpen();
   clP = clP || clScript(4).catch(e => { clP = null; throw e; });
@@ -7657,86 +7171,12 @@ function jrdTot(n, stock) {
   const iv = n.ivs.reduce((s, x) => s + x.amt, 0), own = n.mkt + n.site + n.vault + stock + (n.rest || 0);
   return {iv, own, owe: n.sup + iv, work: own - n.sup, net: own - n.sup - iv};
 }
-/* ---------- توقع الخامات في الجرد (بطلبه 1/11/2026) ----------
-   آخر عدّ بالإيد (كيلو) + كيلو البلاستيك والألوان من فواتير الموردين (matLines) − كيلو الخراطيم اللي اتباعت (وزن الوحدة من costBook: الوحدة بالكيلو
-   أو "كيلو خامة في الوحدة" في تكلفة الأصناف) − الهالك = المفروض موجود، × آخر سعر كيلو بلاستيك. عرض واقتراح بس: مبيتحفظش في الجرد غير لما يدوس
-   "استخدم الرقم ده" أو يكتب رقمه. العدّ بالإيد بيتحفظ في إعداد set اسمه matCnt [[يوم, كيلو]] مع حفظ الجرد، والأول (8 طن يوم 1/11/2026) قاله بنفسه.
-   الهالك = 3% لحد ما يبقى فيه عدّين: الفرق بينهم وبين الحسبة ÷ اللي اتباع (من 0 لـ 30%) */
-const MAT_CNT0 = [['2026-11-01', 8000]], MAT_WASTE = 0.03, MAT_GS = ['plastic', 'color'];
+/* ---------- العدّ بالكيلو (matCnt [[يوم, كيلو]]، خامات ومنتج مع بعض) ----------
+   توقع الجرد القديم (هالك 3% وقيمة المخزون لوحدها) اتشال بطلبه 14/12/2026. العدّ بقى نقطة بداية «ميزان المصنع» في ملخص المصنع،
+   والأول (8 طن يوم 1/11/2026) قاله بنفسه، متشيلهوش */
+const MAT_CNT0 = [['2026-11-01', 8000]];
 const matCnts = () => { const a = getSet('matCnt', null); return (a && a.length ? a : MAT_CNT0).slice().sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); };
-/* اللي دخل وخرج بعد يوم f لحد يوم t (كيلو)، والأصناف اللي اتباعت باللفة ومالهاش وزن (miss) والفواتير اللي من غير بنود (nl) */
-function matFlow(f, t, cb) {
-  const a = addDays(f, 1), R = {inn: 0, out: 0, miss: new Map(), nl: 0};
-  if (a > t) return R;
-  matLines(a, t).forEach(x => { if (MAT_GS.includes(x.g)) R.inn += x.kg; });
-  for (const e of db.entries) {
-    if (e.del || (e.kind !== 'inv' && e.kind !== 'rinv') || e.date < a || e.date > t) continue;
-    const p = P.get(e.party); if (!p || p.noTot || p.sec === 'sup') continue; const sg = e.kind === 'rinv' ? -1 : 1;
-    const ls = (e.lines || []).filter(l => l.name && lineTot(l)); if (!ls.length) { if (e.kind === 'inv') R.nl++; continue; }
-    ls.forEach(l => { const q = +l.qty || 0, kg = cb.kgU(l.name, l.unit, e.date) * q; if (kg) { R.out += sg * kg; return; }
-      const x = cb.meta(l.name, l.unit); if (x.t || cb.pk[x.n] > 1 || cb.isPur(x.k) || gmSaleGuess(x.n) !== 'pl' || !/خرطوم|لف|رول/.test(x.n + ' ' + norm(l.unit || ''))) return;
-      const m = R.miss.get(x.k) || {k: x.k, name: l.name, unit: l.unit || '', q: 0}; m.q += sg * q; R.miss.set(x.k, m); });
-  }
-  return R;
-}
-/* التوقع يوم d: null لو مفيش عدّ لحد يومها */
-function matGuess(d) {
-  const C = matCnts().filter(x => x[0] <= d); if (!C.length) return null;
-  const cb = costBook(), s = C[C.length - 1], pv = C.length > 1 ? C[C.length - 2] : null;
-  let w = MAT_WASTE, real = false;
-  if (pv) { const F0 = matFlow(pv[0], s[0], cb); if (F0.out >= 500) { w = Math.min(0.3, Math.max(0, (pv[1] + F0.inn - s[1] - F0.out) / F0.out)); real = true; } }
-  const F = matFlow(s[0], d, cb), waste = Math.round(Math.max(0, F.out) * w), kg = Math.max(0, Math.round(s[1] + F.inn - F.out - waste)), P0 = matStockPrice(d);
-  return {s, F, w, real, waste, kg, pr: P0.pr, prMan: P0.man, prF: P0.f, prT: P0.to, miss: [...F.miss.values()].filter(m => m.q > 0).sort((a, b) => b.q - a.q)};
-}
-/* سعر كيلو المخزون يوم d (بطلبه 2/11/2026): السعر اللي كتبه بإيده (إعداد set اسمه matPr، قرش للكيلو) لو موجود، وإلا متوسط كل خامات البلاستيك
-   والألوان (مش النحاس) اللي دخلت آخر أسبوع لحد يوم d (ولو مفيش في الأسبوع ده: آخر أسبوع فيه شراء)، من الموردين اللي متشالوش في matSupX.
-   المرتجع والسعر الغريب مبيدخلوش */
-const matSupOff = () => new Set(getSet('matSupX', null) || []);
-function matStockPrice(d) {
-  const m = getSet('matPr', null); if (m > 0) return {pr: m, man: true};
-  const X = matSupOff(), a = matLines('', d).filter(x => MAT_GS.includes(x.g) && x.kg > 0 && x.v > 0 && !x.odd && !X.has(x.e.party));
-  if (!a.length) return {pr: null, man: false};
-  const L = a.reduce((r, x) => x.e.date > r ? x.e.date : r, ''), to = L >= addDays(d, -6) ? d : L, f = addDays(to, -6);
-  let k = 0, v = 0; a.forEach(x => { if (x.e.date >= f && x.e.date <= to) { k += x.kg; v += x.v; } });
-  return {pr: k > 0 ? v / k : null, man: false, f, to};
-}
-function matEditModal(G, after) {
-  const s0 = G.s, m = getSet('matPr', null), X = matSupOff(), ids = new Set();
-  matLines().forEach(x => { if (MAT_GS.includes(x.g) && x.v > 0) ids.add(x.e.party); });
-  const sups = [...ids].map(id => P.get(id)).filter(Boolean).sort((a, b) => a.name < b.name ? -1 : 1);
-  modal(`<h3>✏️ العدّ والسعر</h3>
-    <div class="g2"><div class="fld"><label>تاريخ العدّ</label><input class="inp" type="date" id="meD" value="${s0[0]}"></div>
-    <div class="fld"><label>كام كيلو خامات كانت موجودة</label><input class="inp num" id="meK" inputmode="decimal" value="${s0[1]}"></div></div>
-    <div class="fld"><label>سعر كيلو الخامات</label><input class="inp num amt" id="meP" inputmode="decimal" placeholder="${m > 0 || G.pr === null ? 'يتحسب لوحده' : fmtP(Math.round(G.pr)) + ' (لوحده)'}" value="${m > 0 ? fmtP(m) : ''}"></div>
-    <p class="hint">سيب السعر فاضي والبرنامج يحسبه لوحده: متوسط كل خامات البلاستيك اللي دخلت آخر أسبوع من الموردين اللي متعلم عليهم تحت.</p>
-    ${sups.length ? `<p class="hint" style="margin-top:10px"><b>موردين البلاستيك اللي يدخلوا في السعر</b></p>${sups.map((p, i) => `<div class="chkrow"><input type="checkbox" class="meS" id="meS${i}" value="${esc(p.id)}" ${X.has(p.id) ? '' : 'checked'}><label for="meS${i}">${esc(p.name)}</label></div>`).join('')}` : ''}
-    <div class="mfoot"><div class="mrow"><button class="btn gold" id="meOk" type="button">حفظ</button><button class="btn line" id="meX" type="button">رجوع</button></div></div>`);
-  bindMoney($('#meP')); $('#meX').onclick = closeModal;
-  $('#meOk').onclick = () => {
-    const d = $('#meD').value, k = num($('#meK').value), p = $('#meP').value.trim() ? toP($('#meP').value) : 0;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayISO()) return toast('اختار تاريخ صح');
-    if (!(k >= 0) || !$('#meK').value.trim()) return toast('اكتب الكيلو');
-    if (p < 0) return toast('السعر مينفعش يبقى بالسالب');
-    const C = matCnts().filter(x => x[0] !== s0[0] && x[0] !== d); C.push([d, Math.round(k * 1000) / 1000]); putSet('matCnt', C);
-    if ((p || null) !== (m > 0 ? m : null)) putSet('matPr', p || null);
-    const off = $$('#modal .meS').filter(x => !x.checked).map(x => x.value).sort(); if (JSON.stringify(off) !== JSON.stringify([...X].sort())) putSet('matSupX', off);
-    closeModal(); toast('اتحفظ ✔'); if (after) after();
-  };
-}
 const kgTxt = kg => fmtQ(Math.round(kg)) + ' ك';
-function matGuessHtml(G, cnt) {
-  const r = (n, s, a) => `<tr class="nohov"><td class="w"><b>${n}</b>${s ? `<small>${s}</small>` : ''}</td><td class="am">${a}</td></tr>`, mq = G.miss.reduce((a, m) => a + m.q, 0);
-  const v = G.pr === null ? '' : `${G.prMan ? 'بالسعر اللي كتبته' : `بمتوسط خامات ${shortDate(G.prF)} لـ ${shortDate(G.prT)}`}: الكيلو ${fmtP(Math.round(G.pr))} = ${fmtP(Math.round(G.kg * G.pr))}`, df = cnt > 0 ? cnt - G.kg : null;
-  return `<section class="ctab"><div class="cth"><span>🧮 توقع البرنامج للخامات بالمصنع</span><span><button class="lnk" id="jgEd" type="button">✏️ عدّل</button></span></div><table class="cmt"><tbody>
-    ${r(`في العدّ يوم ${dispDate(G.s[0])}`, 'آخر مرة اتعدّت', kgTxt(G.s[1]))}
-    ${r('+ دخل من الموردين', 'بلاستيك وألوان، من الفواتير', kgTxt(G.F.inn))}
-    ${r('− خرج في الشغل اللي اتباع', 'من الفواتير، بوزن كل صنف', kgTxt(G.F.out))}
-    ${r(`− هالك ${Math.round(G.w * 1000) / 10}%`, G.real ? 'من الفرق في آخر عدّين' : 'تقريبي لحد ما تعدّ بالإيد', kgTxt(G.waste))}
-    <tr class="nohov jsub"><td class="w"><b>= المفروض موجود</b>${v ? `<small>${v}</small>` : ''}</td><td class="am"><b>${kgTxt(G.kg)}</b></td></tr>
-    ${df === null ? '' : r(`لقيت بالعدّ ${kgTxt(cnt)}`, df ? (df < 0 ? 'نقص عن المفروض' : 'زيادة عن المفروض') : 'زي المفروض بالظبط', kgTxt(Math.abs(df)))}
-  </tbody></table></section>
-  ${G.miss.length || G.F.nl ? `<div class="sync warn" id="jgW" style="margin-top:8px">⚠️ ${G.miss.length ? `${G.miss.length} ${G.miss.length > 2 && G.miss.length < 11 ? 'أصناف' : 'صنف'} اتباعوا من غير وزن معروف (${fmtQ(mq)} ${esc(G.miss[0].unit || 'وحدة')}) فمش داخلين في الحسبة. اكتب كيلو الخامة في الوحدة مرة واحدة.` : ''}${G.F.nl ? ` و${G.F.nl} فاتورة من غير بنود مش داخلة.` : ''}</div>` : ''}`;
-}
 const jrdSaved = () => db.stks.filter(s => !s.del).sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0));
 const jrdBefore = d => jrdSaved().find(s => s.date < d) || null;
 let jrDate = '', jrStock = null, jgKg = null;
@@ -7787,23 +7227,22 @@ function renderJrd() {
   if (parts[1] === 'iv') return renderIvList();
   const pg = $('#p-jrd'), t = todayISO(), d = jrDate || t, n = jrdCalc(d), same = jrdSaved().find(s => s.date === d), prev = jrdBefore(d);
   const last = same || jrdSaved().find(s => s.date < d && !s.n.old), saved = jrdSaved();   // الجرد القديم (بالإيد) مبيتملاش منه المخزون
-  const G = matGuess(d), c0 = matCnts().find(x => x[0] === d); if (jgKg === null) jgKg = c0 ? c0[1] : 0;
-  /* قيمة المخزون (بطلبه 1/11/2026): من التوقع لوحدها وبتتحرك معاه، إلا لو كتبها بإيده (jrStock) أو جرد اليوم ده اتحفظ برقم بإيده (من غير sa) */
-  const autoV = () => G && G.pr !== null ? Math.round((jgKg > 0 ? jgKg : G.kg) * G.pr) : null;
-  const pick = () => jrStock !== null ? [jrStock, 'man'] : same && !same.sa ? [same.stock, 'man'] : autoV() !== null ? [autoV(), 'auto'] : [last ? last.stock : 0, 'last'];
+  const c0 = matCnts().find(x => x[0] === d); if (jgKg === null) jgKg = c0 ? c0[1] : 0;
+  /* قيمة المخزون بالجنيه بيكتبها بإيده (بطلبه 14/12/2026: الخامة بسعر الشراء والمتصنع بسعر البيع)، وتقدير ملخص المصنع بالكيلو جنبها للمقارنة بس */
+  const est = typeof Overview !== 'undefined' ? Overview.estimate(d) : null;
+  const pick = () => jrStock !== null ? [jrStock, 'man'] : same ? [same.stock, 'man'] : [last ? last.stock : 0, 'last'];
   let [stock, src] = pick();
-  const subOf = () => src === 'auto' ? `توقع البرنامج: ${kgTxt(jgKg > 0 ? jgKg : G.kg)} خامات` : src === 'man' ? 'كتبتها بإيدك' : 'بالمصنع';
+  const subOf = () => src === 'man' ? 'كتبتها بإيدك' : 'بالمصنع';
   pg.innerHTML = jrdHead('jrd') + `
     <div class="card">
       <div class="g2"><div class="fld"><label>تاريخ الجرد</label><input class="inp" type="date" id="jrD" value="${d}"></div>
       <div class="fld"><label>قيمة المخزون بالمصنع</label><input class="inp num amt" id="jrS" placeholder="0" value="${stock ? fmtP(stock) : ''}"></div></div>
-      ${qh(`${G ? 'قيمة المخزون بتتحط لوحدها من توقع الخامات اللي تحت وبتتحرك معاه، ولو كتبت رقم بإيدك هو اللي بيتحسب (امسحه يرجع للتوقع). ' : ''}أدخل قيمة المخزون فقط، أما أرصدة العملاء والموردين والخزن والمساهمين فتُحتسب تلقائياً حتى نهاية التاريخ المحدد.${last ? ` آخر جرد بتاريخ ${dispDate(last.date)} وقيمة المخزون فيه ${fmtP(last.stock)}.` : ''}`)}
+      ${qh(`أدخل قيمة المخزون فقط، أما أرصدة العملاء والموردين والخزن والمساهمين فتُحتسب تلقائياً حتى نهاية التاريخ المحدد.${last ? ` آخر جرد بتاريخ ${dispDate(last.date)} وقيمة المخزون فيه ${fmtP(last.stock)}.` : ''}`)}
     </div>
     <div id="jrBlk">${jrdBlock(n, stock, prev, true, subOf())}</div>
-    ${G ? `<div id="jgBox">${matGuessHtml(G, jgKg)}</div>
-    <div class="card"><div class="fld"><label>الخامات اللي عدّيتها بإيدك (كيلو)، لو عدّيت</label><input class="inp num" id="jgK" inputmode="decimal" placeholder="اختياري" value="${jgKg > 0 ? jgKg : ''}"></div>
-      ${G.miss.length ? '<button class="btn line" id="jgMiss" type="button">اكتب الأوزان الناقصة</button>' : ''}</div>
-    <div style="height:10px"></div>` : ''}
+    <div class="card"><div class="fld"><label>الخامات والمنتج اللي عدّيتهم بإيدك (كيلو)، لو عدّيت</label><input class="inp num" id="jgK" inputmode="decimal" placeholder="اختياري" value="${jgKg > 0 ? jgKg : ''}"></div>
+      ${est ? `<div class="sync" style="margin:8px 0 0">📦 ملخص المصنع متوقع ${est.lo === est.hi ? kgTxt(est.lo) : `بين ${kgTxt(est.lo)} و${kgTxt(est.hi)}`} يوم ${dispDate(d)} (تقدير للمقارنة، مش جرد)</div>` : ''}</div>
+    <div style="height:10px"></div>
     <div class="mrow3" style="grid-template-columns:1fr 1fr"><button class="btn gold" id="jrSave" type="button">💾 ${same ? 'تحديث جرد هذا التاريخ' : 'حفظ الجرد'}</button><button class="btn line" id="jrPdf" type="button">📄 PDF</button></div>
     <div style="height:12px"></div>
     <section class="ctab"><div class="cth"><span>الجرود المحفوظة (${saved.length})</span><span></span></div><table class="cmt"><tbody>
@@ -7816,21 +7255,17 @@ function renderJrd() {
   const sIn = $('#jrS'); bindMoney(sIn);
   const bindBlk = () => $$('#p-jrd tr[data-iv]').forEach(el => el.onclick = () => go('jrd/iv/' + el.dataset.iv));
   const reBlk = () => { [stock, src] = pick(); $('#jrBlk').innerHTML = jrdBlock(n, stock, prev, true, subOf()); bindBlk(); };
-  sIn.addEventListener('input', () => { jrStock = sIn.value.trim() ? toP(sIn.value) : null; reBlk(); sIn.placeholder = jrStock === null && stock ? fmtP(stock) : '0'; });   // الخانة فاضية = يرجع للتوقع
+  sIn.addEventListener('input', () => { jrStock = sIn.value.trim() ? toP(sIn.value) : null; reBlk(); sIn.placeholder = jrStock === null && stock ? fmtP(stock) : '0'; });
   $('#jrD').onchange = () => { const v = $('#jrD').value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { jrDate = v > t ? t : v; jrStock = null; jgKg = null; renderJrd(); } };
-  if (G) {
-    $('#jgK').addEventListener('input', () => { jgKg = Math.max(0, num($('#jgK').value)); $('#jgBox').innerHTML = matGuessHtml(G, jgKg); reBlk(); if (src === 'auto') sIn.value = stock ? fmtP(stock) : ''; });
-    if ($('#jgMiss')) $('#jgMiss').onclick = () => costModal(renderJrd, G.miss.map(m => m.k));
-    $('#jgBox').addEventListener('click', ev => { if (ev.target.closest('#jgEd')) matEditModal(G, renderJrd); });
-  }
+  $('#jgK').addEventListener('input', () => { jgKg = Math.max(0, num($('#jgK').value)); });
   bindBlk();
   $$('#p-jrd tr[data-s]').forEach(el => el.onclick = () => go('jrd/s/' + el.dataset.s));
   $('#jrPdf').onclick = () => exportReport(jrdReport(d, n, stock, prev), 'preview', `الجرد ${d.split('-').reverse().join('-')}`);
   $('#jrSave').onclick = async () => {
-    const st = stock;   // اللي ظاهر في الجرد (بالإيد أو التوقع)
+    const st = stock;   // اللي ظاهر في الجرد
     if (st < 0) return toast('لا يجوز أن تكون قيمة المخزون بالسالب');
     if (!st && !(await confirmBox('لم تُدخل قيمة المخزون (صفر). هل تريد حفظ الجرد بهذه القيمة؟', 'حفظ'))) return;
-    const now = nowS(), cur = jrdSaved().find(s => s.date === d), o = {date: d, stock: st, n: JSON.parse(JSON.stringify(n)), sa: src === 'auto' ? 1 : 0};   // sa = اتحفظ من التوقع
+    const now = nowS(), cur = jrdSaved().find(s => s.date === d), o = {date: d, stock: st, n: JSON.parse(JSON.stringify(n)), sa: 0};   // sa قديم (اتحفظ من التوقع اللي اتشال)
     if (cur) { (cur.hist = cur.hist || []).push({t: now, date: cur.date, desc: `جرد — المخزون ${fmtP(cur.stock)}، صافي ${fmtP(jrdTot(cur.n, cur.stock).net)}`, dr: 0, cr: 0}); Object.assign(cur, o); touch(cur); }
     else { const r = Object.assign({id: newId('jr_'), at: now, upd: now, del: false, hist: []}, o); db.stks.push(r); IDX.stk.set(r.id, r); }
     if (jgKg > 0) { const C = matCnts().filter(x => x[0] !== d); C.push([d, Math.round(jgKg * 1000) / 1000]); putSet('matCnt', C); }   // العدّ بالإيد بقى نقطة البداية
@@ -8258,7 +7693,7 @@ function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   let pg = 'home';
   try { localStorage.setItem('fo_lastpg', /^(cash|part|rep|set)$/.test(h) ? h : 'home'); } catch (e) {}
-  if (h === 'overview' || h === 'set' || h === 'cash' || h === 'part' || (h === 'chk' && CHECKS_ON) || h === 'rep' || h === 'mkt') pg = h; else if (h.startsWith('p/')) pg = 'party'; else if (h === 'jrd' || h.startsWith('jrd/')) pg = 'jrd'; else if (h === 'fac') pg = 'fac'; else if (h === 'more' && !isWide()) pg = 'more';
+  if (h === 'overview' || h === 'set' || h === 'cash' || h === 'part' || (h === 'chk' && CHECKS_ON) || h === 'rep' || h === 'mkt') pg = h; else if (h.startsWith('p/')) pg = 'party'; else if (h === 'jrd' || h.startsWith('jrd/')) pg = 'jrd'; else if (h === 'more' && !isWide()) pg = 'more';
   if (h === 'sup') tab = 'sup'; else if (pg === 'home' && tab === 'sup' && !isWide()) tab = 'mkt';   // الموبايل: الموردين تبويب لوحده تحت
   autoPartners();
   /* مرة واحدة: سحب كامل من الشيت علشان أي جرد أو مساهمين اتسجلوا من جهاز تاني قبل التحديث ده ينزلوا */
@@ -8273,7 +7708,7 @@ function route() {
   $('#fxHome').setAttribute('aria-current',pg==='overview'?'page':'false');
   document.body.dataset.pg = pg;   // زرار ＋ العايم بيظهر على الموبايل في الرئيسية ووارد السوق والتقارير بس
   const supOn = !isWide() && (pg === 'home' ? tab === 'sup' : pg === 'party' && (P.get(h.slice(2)) || {}).sec === 'sup');
-  $$('nav button').forEach(x => x.classList.toggle('on', x.dataset.go === (supOn ? 'sup' : pg === 'party' ? 'home' : pg === 'part' && !isWide() ? 'cash' : !isWide() && /^(rep|jrd|set|fac|more)$/.test(pg) ? 'more' : pg === 'fac' ? 'rep' : pg)));   // على الموبايل الشركاء جوه الخزنة، والجرد جوه التقارير
+  $$('nav button').forEach(x => x.classList.toggle('on', x.dataset.go === (supOn ? 'sup' : pg === 'party' ? 'home' : pg === 'part' && !isWide() ? 'cash' : !isWide() && /^(rep|jrd|set|more)$/.test(pg) ? 'more' : pg)));   // على الموبايل الشركاء جوه الخزنة، والجرد جوه التقارير
   if (CHECKS_ON) { const nd = chkDue().length; $('#nbChk').textContent = nd || ''; $('#nbChk').style.display = nd ? '' : 'none'; }
   /* على اللاب توب: قايمة الحسابات على جنب والحساب المفتوح جنبها */
   const split = isWide() && (pg === 'home' || pg === 'party');
@@ -8289,7 +7724,7 @@ function route() {
     }
   }
   if ($('#nbMore')) $('#nbMore').textContent = ivWaiting() || '';
-  if (pg === 'overview') { if(typeof Overview==='undefined') return go('home'); Overview.draw(); mkBell(); } else if (pg === 'more') renderMore(); else if (pg === 'mkt') { $('#mkBar').classList.remove('on'); renderMkt(); } else if (pg === 'set') renderSettings(); else if (pg === 'rep') renderReports(); else if (pg === 'chk') renderChecks(); else if (pg === 'cash') renderCash(); else if (pg === 'part') renderPartners(); else if (pg === 'jrd') renderJrd(); else if (pg === 'fac') loadFac(); else if (pg === 'party') renderParty(h.slice(2)); else if (!split && !(back && homeVer === dataVer + '|' + tab)) renderHome();
+  if (pg === 'overview') { if(typeof Overview==='undefined') return go('home'); Overview.draw(); mkBell(); } else if (pg === 'more') renderMore(); else if (pg === 'mkt') { $('#mkBar').classList.remove('on'); renderMkt(); } else if (pg === 'set') renderSettings(); else if (pg === 'rep') renderReports(); else if (pg === 'chk') renderChecks(); else if (pg === 'cash') renderCash(); else if (pg === 'part') renderPartners(); else if (pg === 'jrd') renderJrd(); else if (pg === 'party') renderParty(h.slice(2)); else if (!split && !(back && homeVer === dataVer + '|' + tab)) renderHome();
 }
 /* شريط أعلى صفحة الحساب ثابت (مبيخبّيش وانت بتنزل): رجوع، فوق، تحت، تعديل */
 function setHdr() { const h = document.querySelector('header.top'); if (h) document.documentElement.style.setProperty('--hh', (getComputedStyle(h).position === 'fixed' ? 0 : h.offsetHeight) + 'px'); }   // على اللاب الشريط في القايمة الجانبية فمفيش مسافة فوق

@@ -10,7 +10,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 let pw; try { pw = require('playwright'); } catch (e) { pw = require('/opt/node-tools/node_modules/playwright'); }
 const ROOT = path.join(__dirname, '..');
 const CHROME = process.env.PW_CHROMIUM || ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(f => fs.existsSync(f));
-const PASS = '246810';
+const PASS = String(require('node:crypto').randomInt(100000,1000000));
 const SLOW = 4;                         // المعالج أبطأ كام مرة (الموبايل المتوسط)
 const LIMIT = +process.env.SPEED_LIMIT || 4000;   // أقصى وقت لأي حاجة (ملّي ثانية على المعالج البطيء)، حوالي 3 أضعاف وقتها دلوقتي علشان جهاز GitHub ممكن يبقى أبطأ
 const OPEN_LIMIT = 8000;   // الفتح: فك تشفير الحسابات كلها مرة واحدة (~3.6 ثانية هنا للحجم ده، يعني حوالي ثانية على الموبايل)
@@ -82,6 +82,11 @@ const srv = http.createServer((q, r) => {
 
   await measure('الحفظ (تشفير الحسابات كلها)', 'async () => { saveDB(); await flushSave(); }');
   await measure('فحص البيانات بعد الحفظ', 'async () => { await docRun(false); }');
+  await measure('ملخص المصنع شامل التحليل', `async () => {
+    history.replaceState(null, '', '#overview'); route();
+    await new Promise(done=>requestAnimationFrame(done));
+    if (!document.querySelector('#fxBody .fxStock')) throw Error('الملخص ناقص');
+  }`);
   await measure('قايمة العملا', pg('home'));
   await measure('كشف حساب عميل كبير', pg('p/' + big));
   await measure('الخزنة', pg('cash'));

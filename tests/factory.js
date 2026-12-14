@@ -59,4 +59,29 @@ const earned=hs.hsEarned('2026-12-03',[{days:{'2026-11-30':1,'2026-12-01':2},day
 assert.equal(earned['2026-11-30'],334);
 assert.equal(earned['2026-12-04'],200);
 assert.equal(Object.values(earned).reduce((a,b)=>a+b),1208);
+// الصبغات تكلفة على الكيلو، والعلامات بإيده، والإعدادات من الشاشة، وسعر النهارده، ونسبة المؤكد
+{
+ const d2={docs:[
+  {...doc('sup','pur',line('ماستر ازرق',10,20000,'كيلو')),id:'p1'},
+  {...doc('sup','pur',line('سابك',100,8000,'كيلو')),id:'p2'},
+  {...doc('mkt','inv',line('خرطوم بيور 4 ك',10,40000)),id:'i1'},
+  {...doc('mkt','inv',line('خرطوم مجهول',5,10000)),id:'i2'},
+  {...doc('mkt','inv',line('خرطوم بيور 4 ك',100,1)),id:'bad'},
+  {...doc('site','inv',line('خرطوم 16 مم',2,50000)),id:'s1'}],
+  txs:[tx('مصاريف',300,'صبغة للخرطوم')],closed:new Set(),wages:[],labels:[],overrides:{},
+  cfg:{site:{16:5}},marks:{e:{bad:'skip',i2:'value'},p:{}},last:{pure:9000,recycle:null}};
+ const r2=F.analyze(d2,date,date);
+ assert.equal(r2.sums.color,200000+300);
+ assert.equal(r2.sums.incoming,110);
+ assert.equal(r2.sums.out,40+10);
+ assert.equal(r2.sums.skipped,100);
+ assert.equal(r2.unknown.find(x=>x.id==='i2').why,'بيع بالقيمة (علامة منك)');
+ assert.equal(r2.recipes.pure.rawNow,9000);
+ assert.equal(r2.recipes.pure.raw,8000);
+ assert.equal(r2.recipes.mid.rawNow,null);
+ assert.equal(Math.round(r2.cover.pct*100),Math.round(40/(50+50000/(r2.proxy))*100));
+ assert.equal(F.material(F.clean('سابك'),{'سابك':'recycle'}),'recycle');
+ assert.equal(F.material(F.clean('سابك'),{'سابك':'no'}),'');
+ assert.equal(F.config({shares:{site:.8}}).shares.site,.8);
+}
 console.log('Factory flows, mixes, unit inference, returns, payroll and expenses passed');

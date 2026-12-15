@@ -843,7 +843,7 @@ const T0 = Date.now();
       const sb = k => $(`#pmSec button[data-v="${k}"]`).click();
       sb('sup'); r.push(on()); sb('mkt'); r.push(on()); $('#pmDir button[data-v="cr"]').click(); sb('sup'); sb('site'); r.push(on()); closeModal(); return r; }), ['cr', 'dr', 'cr']);
 
-    {   // تقرير المورد (بطلبه 13/12/2026): الأرقام بالقرش = الكشف، الأسعار والمقارنة والفواتير المفتوحة (الأقدم الأول)، والورقة من غير المقارنة، ومبيغيّرش أي حاجة
+    {   // تقرير المورد (بطلبه 13/12/2026): الأرقام بالقرش = الكشف، الأسعار والمقارنة وفروق الفترة، والورقة من غير المقارنة، ومبيغيّرش أي حاجة
       const R = await A.evaluate(() => {
         const keep = JSON.stringify(db), at = nowS();
         const np = (id, name) => { const p = {id, sec: 'sup', name, phone: '', note: '', noTot: false, at, upd: at, del: false}; db.parties.push(p); P.set(id, p); };
@@ -867,7 +867,11 @@ const T0 = Date.now();
           mat: [it('7771').q, it('7771').avg, it('7771').lo, it('7771').hi, it('7771').last && it('7771').last.pr, it('7771').chg, supQty(it('7771'))],
           box: [it('كرتونة').q, it('كرتونة').avg, it('كرتونة').v, D.items.reduce((a, o) => a + o.v, 0) === D.pur - D.ret, D.items.length],
           cmp: [cm('7771').best, cm('7771').bestN, cm('7771').diff, cm('كرتونة').best, cm('كرتونة').diff],
-          opens: D.opens.map(x => [x.e.id, x.rem]), credit: D.credit, avgDays: D.avgDays, months: D.months.map(x => [x.m, x.g, x.p]), pays: D.pays.map(x => x.a),
+          flow: [M.net, M.diff, M.change, M.percent, 'opens' in M, M.docs.length],
+          across: supplierComparison(M.f,M.t).find(r => r.p.id === 'p_sr1').close,
+          days: ['2026-12-26','2027-01-01','2027-01-02'].map(weekStart),
+          zeros: [supplierFlow([{kind:'ppay',date:'2026-01-01',dr:500}], '', '').percent,
+            supplierFlow([{kind:'rpur',date:'2026-01-01',dr:500}], '', '').percent], months: D.months.map(x => [x.m, x.g, x.p]), pays: D.pays.map(x => x.a),
           pdf: [PR.includes('مورد تقرير تاني'), PR.includes('كل شهر'), PR.includes('الدفعات (2)'), PR.includes('الفواتير اللي لسه مدفوعتش')], same: JSON.stringify(db) === before};
         window.__srKeep = keep;
         return out;
@@ -878,16 +882,29 @@ const T0 = Date.now();
       eq('تقرير المورد: الخامة بأسامي مختلفة سطر واحد بالكيلو (أقل وأعلى وآخر سعر وغلي كام)', R.mat, [3000, 6100, 6000, 6300, 6300, 5, '3 طن']);
       eq('تقرير المورد: الصنف العادي بوحدته والمرتجع بيتخصم، ومجموع الأصناف = المشتريات − المرتجع', R.box, [8, 5000, 39996, true, 2]);
       eq('تقرير المورد: سعره جنب أرخص مورد تاني في نفس الصنف', R.cmp, [5900, 'مورد تقرير تاني', 3.4, 4500, 11.1]);
-      eq('تقرير المورد: الفواتير المفتوحة (الأقدم بيتسدد الأول) ومجموعها = الرصيد', [R.opens, R.credit], [[['e_sr1', 3119000], ['e_sr3', 6300000]], 0]);
-      eq('تقرير المورد: بتدفعله بعد كام يوم من الفاتورة في المتوسط، وكل شهر، والدفعات الأحدث الأول', [R.avgDays, R.months, R.pays], [24, [['2001-02', 12049000, 5000000], ['2001-03', 6290000, 4000000]], [4000000, 5000000]]);
-      eq('تقرير المورد: الورقة اللي بتتبعتله من غير المقارنة و"كل شهر"', R.pdf, [false, false, true, true]);
+      eq('صافي الفترة والفرق وتغير الرصيد بعد التسوية بلا أعمار', R.flow, [6290000,-2290000,2270000,63.6,false,2]);
+      eq('المقارنة تطابق الكشف', R.across, 9419000);
+      eq('السبت للجمعة عبر السنة', R.days, ['2026-12-26','2026-12-26','2027-01-02']);
+      eq('لا نسبة عند صافي صفر أو سالب', R.zeros, [null,null]);
+      eq('تقرير المورد: كل شهر والدفعات الأحدث الأول', [R.months, R.pays], [[['2001-02', 12049000, 5000000], ['2001-03', 6290000, 4000000]], [4000000, 5000000]]);
+      eq('تقرير المورد: الورقة اللي بتتبعتله من غير المقارنة و"كل شهر"', R.pdf, [false, false, true, false]);
       eq('تقرير المورد: مغيّرش أي حركة', R.same, true);
       await A.evaluate(() => { closeModal(); go('p/p_sr1'); }); await A.settle(300);
-      await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srOut .srIt');
+      await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.click('#srMode [data-m=all]'); await A.evaluate(() => $$('#srOut details').forEach(x => x.open=true)); await A.waitForSelector('#srOut .srIt');
       eq('تقرير المورد: الزرار في صفحة المورد بيفتح الشاشة بأقسامها', await A.evaluate(() => [...$$('#srOut .sech span')].map(s => s.textContent.replace(/\s*\(\d+\)$/, ''))),
-        ['الأصناف اللي جبتها منه', 'سعره جنب الموردين التانيين', 'كل شهر', 'الدفعات', 'الفواتير اللي لسه مدفوعتش']);
-      for (const [nm, root, sel] of [['الأصناف', '.srIt', 'td.b'], ['المقارنة', '.srCm', 'td:nth-child(2)'], ['كل شهر', '.srMo', 'td:nth-child(2)'], ['الدفعات', '.srPy', 'td.b'], ['الفواتير المفتوحة', '.srOp', 'td.b']]) await colOk('الحسابات — تقرير المورد (' + nm + ')', A, '#srOut ' + root, sel);
+        ['الأصناف اللي جبتها منه', 'سعره جنب الموردين التانيين', 'الدفعات']);
+      for (const [nm, root, sel] of [['الأصناف', '.srIt', 'td.b'], ['المقارنة', '.srCm', 'td:nth-child(2)'], ['كل شهر', '.srMo', 'td:nth-child(2)'], ['الدفعات', '.srPy', 'td.b'], ['الأسابيع', '.srWk', 'td:nth-child(2)']]) await colOk('الحسابات — تقرير المورد (' + nm + ')', A, '#srOut ' + root, sel);
       eq('تقرير المورد: الفترة بتتغير (الشهر ده مفيهوش حاجة للمورد ده)', await A.evaluate(() => { $('#srMode [data-m=m]').click(); return [!$('#srOut .srIt'), /مفيش فواتير شراء/.test($('#srOut').textContent)]; }), [true, true]);
+      eq('مقارنة الموردين وفترة صحيحة ثم منع تصدير فترة معكوسة', await A.evaluate(() => {
+        closeModal(); supRepModal();
+        $('#srMode [data-m=range]').click();
+        $('#srFrom').value='2001-03-01'; $('#srTo').value='2001-03-31'; $('#srTo').onchange();
+        const row = $$('.srLine').find(b=>b.textContent.includes('مورد تقرير تجربة'));
+        row.click();
+        const title=$('#srTitle').textContent, hasWeeks=!!$('.srWk');
+        $('#srFrom').value='2001-04-01'; $('#srFrom').onchange();
+        return [title.includes('مورد تقرير تجربة'),hasWeeks,$('#srPdf').disabled,!$('#srOut').textContent];
+      }), [true,true,true,true]);
       await A.evaluate(() => { closeModal(); db = JSON.parse(window.__srKeep); delete window.__srKeep; reindex(); flushSave(); go('home'); }); await A.settle(300);
     }
     sec('٩) قفل الفترة');
@@ -2026,7 +2043,7 @@ const T0 = Date.now();
       const r = [!$('#rpK').offsetParent, !!$('#rpPick').offsetParent && $('#rpPick').textContent.includes('الأرباح'), $('#rpPer').textContent.includes('سنة ' + todayISO().slice(0, 4)), !$('#rpM').offsetParent];
       $('#rpPer').click(); r.push(!!$('#rpM').offsetParent); $('#rpPer').click(); r.push(!$('#rpM').offsetParent);
       const td = $('#p-rep table.ldg td'); r.push(!!td && !/\d{4}$/.test(td.textContent.trim()), buildReport().rows.some(x => /\d{4}$/.test(x.cells[0])));
-      $('#rpPick').click(); r.push($$('#modal .rpkm [data-v]').length === 10); $('#modal .rpkm [data-v=item]').click(); r.push(repKind === 'item');
+      $('#rpPick').click(); r.push($$('#modal .rpkm [data-v]').length === 11 && !!$('#modal .rpkm [data-v=supFlow]')); $('#modal .rpkm [data-v=item]').click(); r.push(repKind === 'item');
       repKind = 'home'; renderReports(); return r; }), [true, true, true, true, true, true, true, true, true, true]);
     eq('الموبايل: كل زراير صفحة العميل جوه الشاشة', await A.evaluate(() => [...$$('#p-party .acts .btn')].filter(b => b.offsetParent).every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })), true);
     eq('رسالة التراجع: صغيرة فوق مكان الاسم، مش فوق أي زرار، وبتختفي في أقل من 5 ثواني', await A.evaluate(async () => {

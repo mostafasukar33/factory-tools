@@ -239,6 +239,16 @@ nav .nb{position:absolute;top:6px;inset-inline-start:calc(50% + 6px);background:
 /* مكسب الفاتورة (من ملخص المصنع) */
 .dgm{font-size:var(--f2);color:var(--sub);font-weight:700;margin:6px 2px 0}.dgm:empty{display:none}.dgm b{color:var(--green);direction:ltr;unicode-bidi:isolate}.dgm b.neg{color:var(--red)}
 table.ldg.rp tr.mute td{color:var(--sub)}
+#srMode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+#srMode button{min-width:0;padding:7px 1px;font-size:13px}
+.srLead,.srFold,.srLine{padding:10px;border-radius:12px;margin:7px 0;border:1px solid var(--line)}
+.srLead{background:#e6f4ef;color:#144837;font-weight:800}
+.srFold summary{cursor:pointer;font-weight:800}
+.srFold .ldgw{overflow:auto}
+.srBar{display:block;height:4px;background:#38857d;border-radius:4px}
+.srLine{display:block;background:var(--card);color:var(--ink);text-align:right;font:inherit;width:100%}
+.srLine span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
+.srLine small{color:var(--sub)}
 /* تقرير المورد: السعر غلي أحمر ورخص أخضر، والعناوين مبتلزقش جوه النافذة */
 .srx .up{color:var(--red)}.srx .dn{color:var(--green)}.srx td.l small b{font-weight:800}.srx .ldg th{position:static}.srx .ldg td.l{width:40%}.srx .ldg :is(td.n,td.b){text-align:left}   /* قاعدة الأرقام: كل عمود بيبدأ من نفس الخط على الشمال */
 .rcd{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -6756,13 +6766,14 @@ function renderReports() {
   const mob = !isWide();
   const head = (mob ? `<div class="sech ppbar tb" style="margin-top:0"><a id="rpBack">→<em> الحسابات</em></a><b class="tt">📊 التقارير</b><button class="btn line sm rpjb" id="rpJrd" type="button">📦 الجرد${jw ? ` (${jw})` : ''}</button></div>` : '')
     + ((st => st ? `<div class="tstrip">${st}</div>` : '')(home ? '' : '<button class="btn line sm" id="rpHome" type="button">📊 الملخص</button>'));
-  const KS = [['profit', 'الأرباح'], ['sc', 'مبيعات وتحصيل'], ['col', 'التحصيل'], ['debt', 'المسحوبات'], ['tot', 'ليا وعليا'], ['cash', 'الخزنة'], ['item', 'بالصنف'], ['mat', 'الخامات'], ['ah', MK_PN]];
+  const KS = [['profit', 'الأرباح'], ['sc', 'مبيعات وتحصيل'], ['col', 'التحصيل'], ['debt', 'المسحوبات'], ['tot', 'ليا وعليا'], ['cash', 'الخزنة'], ['item', 'بالصنف'], ['mat', 'الخامات'], ['supFlow', 'مقارنة الموردين'], ['ah', MK_PN]];
   /* زرار اختيار التقرير (الموبايل): ظاهر من أول ما تدخل التقارير وفي الملخص كمان (بطلبه 31/10/2026: كان مبيظهرش غير بعد ما تفتح تقرير) */
   const bindPick = () => { if ($('#rpPick')) $('#rpPick').onclick = () => {
-    const IC = {home: '📊', profit: '💰', sc: '🧾', col: '💵', debt: '📤', tot: '👥', cash: '💸', item: '📦', gm: '🏷', mat: '🏭', ah: '🏪'};
+    const IC = {home: '📊', profit: '💰', sc: '🧾', col: '💵', debt: '📤', tot: '👥', cash: '💸', item: '📦', gm: '🏷', mat: '🏭', supFlow: '📦', ah: '🏪'};
     modal(`<h3>اختار التقرير</h3><div class="rpkm">${[['home', 'الملخص'], ...KS].map(([k, n]) => `<button class="btn line ${repKind === k ? 'on' : ''}" type="button" data-v="${k}">${IC[k]} ${esc(n)}</button>`).join('')}</div>`);
     $$('#modal .rpkm [data-v]').forEach(b => b.onclick = () => {
       const k = b.dataset.v, x = $(`#rpK button[data-v=${k}]`); closeModal(); repPerOpen = false;
+      if (k === 'supFlow') return supRepModal();
       if (k === 'home') { repKind = 'home'; renderReports(); window.scrollTo(0, 0); } else if (x) x.click(); else { repPick(k); renderReports(); window.scrollTo(0, 0); }
     });
   }; };
@@ -6771,6 +6782,8 @@ function renderReports() {
     if (typeof Overview!=='undefined') {
       const block = document.createElement('div'); block.className='card'; block.innerHTML='<h3>تقارير المصنع</h3>'+Overview.links();
       block.onclick=Overview.click; $('#p-rep').prepend(block);
+      block.insertAdjacentHTML('beforeend','<button type="button" class="btn line" id="supCompare">مقارنة الموردين</button>');
+      $('#supCompare').onclick = () => supRepModal();
     }
     bindPick();
     $$('#rpS button').forEach(b => b.onclick = () => { repSum = b.dataset.v; renderReports(); });
@@ -6808,7 +6821,7 @@ function renderReports() {
     <div class="card" style="margin-top:10px">${R.sum.map(([a, b, st]) => `<div class="bl ${st || ''}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
     <div class="ldgf"><span>${esc(R.fin[0])}</span><b>${esc(R.fin[1])}</b></div>
     <div class="mrow3" style="margin-top:10px;grid-template-columns:1fr 1fr"><button class="btn green" id="rpShare" type="button">📲 ابعت PDF واتساب</button><button class="btn gold" id="rpPdf" type="button">معاينة / تنزيل PDF</button></div>`;
-  $$('#rpK button').forEach(b => b.onclick = () => { repPick(b.dataset.v); renderReports(); });
+  $$('#rpK button').forEach(b => b.onclick = () => { if (b.dataset.v === 'supFlow') return supRepModal(); repPick(b.dataset.v); renderReports(); });
   $$('#rpSide button').forEach(b => b.onclick = () => { repSide = b.dataset.v; renderReports(); });
   $$('#rpIK button').forEach(b => b.onclick = () => { repItemKind = b.dataset.v; renderReports(); });
   $$('#rpSC button').forEach(b => b.onclick = () => { repScSide = b.dataset.v; renderReports(); });
@@ -6881,9 +6894,7 @@ async function exportReport(R, how, fileName) {
   pvZoom($('#modal .pvz'));
 }
 /* ====================== تقرير المورد (بطلبه 13/12/2026) ======================
-   "عاوز تفاصيل أكتر للمورد عشان أتكلم معاه بتقرير مفصل": شاشة لمورد واحد في فترة: الملخص، الأصناف وأسعارها، سعره جنب الموردين التانيين،
-   كل شهر، الدفعات، والفواتير اللي لسه مدفوعتش (الأقدم بيتسدد الأول). عرض بس: مبيغيّرش أي حركة ولا رصيد ولا إعداد.
-   الورقة اللي بتتبعت للمورد (supRepR) فيها الملخص والأصناف والدفعات والفواتير المفتوحة بس: المقارنة بالموردين التانيين و"كل شهر" ليك انت بس */
+   مقارنة الحركات داخل الفترة فقط. تفاصيل الموردين الآخرين وتحليل الفترات للشاشة الداخلية. */
 const dayNo = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
 /* بنود الفاتورة اللي ليها قيمة ونصيب كل بند من خصم الفاتورة بالقرش بالظبط (الباقي من التقريب على أول بند)، فمجموعهم = إجمالي الفاتورة */
 function docShares(e) {
@@ -6909,43 +6920,65 @@ function supItems(f, t) {
   }
   return out;
 }
-function supRep(pid, f, t) {
-  const to = t || '9999', today = todayISO(), all = partyEntries(pid);
-  const inP = e => e.kind === 'open' ? !f : (!f || e.date >= f) && e.date <= to;
-  const D = {f, t, open: f ? -balance(pid, f) : 0, pur: 0, ret: 0, pay: 0, adj: 0, items: [], cmp: [], months: [], pays: [], opens: [], credit: 0, avgDays: null, lastPay: null};
-  const mo = new Map();
-  /* 1) الملخص: x موجب = زوّد اللي ليه عندك. أول + جبت − رجّعت − دفعت ± تسويات = آخر الفترة (نفس رصيد الكشف بالقرش) */
-  all.forEach(e => {
-    if (e.kind === 'ppay' && (!D.lastPay || e.date > D.lastPay)) D.lastPay = e.date;
-    if (!inP(e)) return;
-    const x = (e.cr || 0) - (e.dr || 0), k = e.kind, m = e.date.slice(0, 7);
-    if (k === 'open') { D.open += x; return; }
-    if (k === 'pur') D.pur += x; else if (k === 'rpur') D.ret -= x; else if (k === 'ppay' || k === 'bnc') { D.pay -= x; D.pays.push({e, a: -x}); } else D.adj += x;
-    if (k === 'pur' || k === 'rpur' || k === 'ppay' || k === 'bnc') { const o = mo.get(m) || {g: 0, p: 0}; if (k === 'pur' || k === 'rpur') o.g += x; else o.p -= x; mo.set(m, o); }
-  });
-  D.close = D.open + D.pur - D.ret - D.pay + D.adj;
-  D.months = [...mo.entries()].filter(([, o]) => o.g || o.p).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([m, o]) => ({m, g: o.g, p: o.p}));
-  D.pays.reverse();
-  /* 6) الفواتير اللي لسه مدفوعتش لحد آخر الفترة: الدفعة والمرتجع والخصم بيسددوا الأقدم الأول، واللي اتدفع زيادة بيتشال للي بعده.
-     ومتوسط الأيام من الفاتورة للدفعة (بالفلوس) للفواتير اللي في الفترة */
-  const q = []; let cr = 0, dw = 0, dn = 0;
-  all.forEach(e => {
-    if (e.kind !== 'open' && e.date > to) return;
-    const x = (e.cr || 0) - (e.dr || 0);
-    if (x > 0) { const u = Math.min(cr, x); cr -= u; if (x > u) q.push({e, tot: x, rem: x - u}); }
-    else if (x < 0) {
-      let r = -x;
-      while (r > 0 && q.length) {
-        const h = q[0], u = Math.min(h.rem, r); h.rem -= u; r -= u;
-        if (e.kind === 'ppay' && h.e.kind === 'pur' && (!f || h.e.date >= f)) { dw += u * Math.max(0, dayNo(e.date) - dayNo(h.e.date)); dn += u; }
-        if (!h.rem) q.shift();
-      }
-      cr += r;
+// نفس اتجاه رصيد المورد في كشف الحساب. الفترات المالية لا توزّع الدفعات على فواتير.
+function supplierFlow(entries, f, t, detail = false) {
+  const D = {f, t, open:0, pur:0, ret:0, pay:0, adj:0, docs:[], pays:[], lastPay:null};
+  const months = new Map(), weeks = new Map();
+  function add(map, key, k, x) {
+    const row = map.get(key) || {m:key, g:0, p:0, change:0};
+    if (k === 'pur' || k === 'rpur') row.g += x;
+    if (k === 'ppay' || k === 'bnc') row.p -= x;
+    row.change += x;
+    map.set(key, row);
+  }
+  for (const e of entries) {
+    const x = (e.cr || 0) - (e.dr || 0), k = e.kind;
+    if (e.del) continue;
+    if (k === 'open' || (f && e.date < f)) { D.open += x; continue; }
+    if (t && e.date > t) continue;
+    if (k === 'pur' || k === 'rpur') {
+      if (k === 'pur') D.pur += x; else D.ret -= x;
+      if (detail) D.docs.push({date:e.date, label:k === 'pur' ? 'شراء' : 'مرتجع', amount:x});
+    } else if (k === 'ppay' || k === 'bnc') {
+      D.pay -= x;
+      if (detail) D.pays.push({e, a:-x});
+      if (k === 'ppay' && (!D.lastPay || e.date > D.lastPay)) D.lastPay = e.date;
+    } else D.adj += x;
+    if (detail) {
+      add(months, e.date.slice(0,7), k, x);
+      add(weeks, weekStart(e.date), k, x);
     }
-  });
-  const end = to < today ? to : today;
-  D.opens = q.map(h => ({e: h.e, tot: h.tot, rem: h.rem, ago: Math.max(0, dayNo(end) - dayNo(h.e.date))}));
-  D.credit = cr; D.avgDays = dn ? Math.round(dw / dn) : null;
+  }
+  D.net = D.pur - D.ret;
+  D.diff = D.pay - D.net;
+  D.change = D.adj - D.diff;
+  D.close = D.open + D.change;
+  D.percent = D.net > 0 ? Math.round(D.pay * 1000 / D.net) / 10 : null;
+  if (detail) {
+    // partyEntries مرتبة بالتاريخ
+    D.months = [...months.values()];
+    D.weeks = [...weeks.values()];
+    let bal = D.open;
+    for (const w of D.weeks) w.balance = (bal += w.change);
+    D.pays.reverse();
+  }
+  return D;
+}
+function supplierComparison(f, t) {
+  const list = liveParties().filter(p => p.sec === 'sup' && !p.noTot);
+  const byId = new Map(list.map(p => [p.id, []]));
+  for (const e of db.entries) if (!e.del) byId.get(e.party)?.push(e);
+  return list.map(p => ({p, ...supplierFlow(byId.get(p.id), f, t)}));
+}
+function supplierMessage(D) {
+  if (D.net < 0) return 'المرتجعات أكبر من الشراء بـ ' + fmtP(-D.net) + ' ج';
+  if (!D.net) return D.pay ? 'صافي المسحوبات صفر · المدفوع ' + fmtP(D.pay) + ' ج' : 'مفيش صافي مسحوبات أو دفعات';
+  const diff = D.diff ? (D.diff > 0 ? 'دفعت أكتر' : 'دفعت أقل') + ' من الصافي بـ ' + fmtP(Math.abs(D.diff)) + ' ج' : 'المدفوع يساوي صافي المسحوبات';
+  return diff + ' · ' + D.percent + '٪';
+}
+function supRep(pid, f, t) {
+  const to = t || '9999', D = supplierFlow(partyEntries(pid), f, t, true);
+  D.cmp = [];
   /* 2) الأصناف و3) سعره جنب الباقيين (الموردين التانيين اللي شغالين ومش حساب فرعي، في نفس الفترة) */
   const IT = supItems(f, to), A = new Map(), O = new Map();
   IT.forEach(x => {
@@ -6985,15 +7018,26 @@ const supRange = (f, t) => f ? rangeText(f, t || todayISO()) : `من أول ال
 function supRepHtml(p, D, allPays) {
   const W = b => b > 0 ? 'ليه عندك' : b < 0 ? 'ليك عنده' : 'خالص', now = !D.t || D.t >= todayISO();
   const tbl = (cls, hs, body) => `<div class="ldgw"><table class="ldg rp ${cls}"><thead><tr>${hs.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
-  const tips = [D.pays.length ? `${D.pays.length} ${D.pays.length === 1 ? 'دفعة' : 'دفعات'} في الفترة` : 'مفيش دفعات في الفترة',
-    D.lastPay ? `آخر دفعة ${dispDate(D.lastPay)} (من ${Math.max(0, dayNo(todayISO()) - dayNo(D.lastPay))} يوم)` : '',
-    D.avgDays !== null ? `بتدفعله في المتوسط بعد ${D.avgDays} يوم من الفاتورة` : ''].filter(Boolean).join(' · ');
+  const tips = D.pays.length + ' دفعة في الفترة' + (D.lastPay ? ' · آخر دفعة ' + dispDate(D.lastPay) : '');
   let h = `<div class="stm">
     ${D.f || D.open ? `<div><span>${D.f ? 'أول الفترة' : 'رصيد أول المدة'} (${W(D.open)})</span><b>${fmtP(Math.abs(D.open))}</b></div>` : ''}
     <div><span>جبت منه</span><b>${fmtP(D.pur)}</b></div>${D.ret ? `<div><span>رجّعتله</span><b>${fmtP(D.ret)}</b></div>` : ''}
+    <div><span>صافي المسحوبات</span><b>${fmtP(D.net)}</b></div>
     <div><span>دفعتله</span><b>${fmtP(D.pay)}</b></div>${D.adj ? `<div><span>${D.adj < 0 ? 'خصومات' : 'تسويات زوّدت'}</span><b>${fmtP(Math.abs(D.adj))}</b></div>` : ''}
     <div class="k"><span>${D.close ? W(D.close) : 'الحساب'} ${now ? 'دلوقتي' : 'آخر الفترة'}</span><b>${D.close ? fmtP(Math.abs(D.close)) : 'خالص ✔'}</b></div></div>
-    <p class="hint">${esc(tips)}</p>`;
+    <div class="srLead">${esc(supplierMessage(D))}</div><p class="hint">${esc(tips)}</p>`;
+  const part = (label, html) => `<details class="srFold"><summary>${label}</summary>${html}</details>`;
+  const limit = Math.max(1, ...D.weeks.map(w => Math.abs(w.balance)));
+  const bins = (rows, weekly) => tbl(weekly ? 'srWk' : 'srMo', [weekly ? 'الأسبوع' : 'الشهر', 'الصافي', 'المدفوع', 'دفع − صافي'], rows.map(x => {
+    const end = weekly ? addDays(x.m,6) : '';
+    const label = weekly ? dispDate(D.f && D.f > x.m ? D.f : x.m) + ' – ' + dispDate(D.t && D.t < end ? D.t : end) : MONTHS[+x.m.slice(5)-1] + ' ' + x.m.slice(0,4);
+    const bar = weekly ? `<small>الرصيد ${fmtP(x.balance)}</small><i class="srBar" style="width:${100*Math.abs(x.balance)/limit}%"></i>` : '';
+    return `<tr><td class="l">${label}${bar}</td><td class="n">${fmtP(x.g)}</td><td class="n">${fmtP(x.p)}</td><td class="n">${fmtP(x.p-x.g)}</td></tr>`;
+  }).join(''));
+  if (D.weeks.length) h += part('بالأسبوع وتطور الرصيد', '<p class="hint">السبت للجمعة داخل الفترة · الأسابيع اللي فيها حركة فقط · السالب ليك عنده</p>' + bins(D.weeks,true));
+  if (D.months.length) h += part('كل شهر', bins(D.months,false));
+  if (D.docs.length) h += part('فواتير الشراء والمرتجعات', tbl('srDocs',['التاريخ','الحركة','القيمة'],D.docs.map(x => `<tr><td>${dispDate(x.date)}</td><td>${x.label}</td><td class="n">${fmtP(x.amount)}</td></tr>`).join('')));
+  const startItems = h.length;
   h += `<div class="sech"><span>الأصناف اللي جبتها منه (${D.items.filter(o => o.k !== 'rest').length})</span></div>`;
   h += D.items.length ? tbl('srIt', ['الصنف', 'الكمية', 'متوسط السعر', 'القيمة'], D.items.map(o => {
     /* السعر الثابت سطر قصير، والمتغير: أقل وأعلى وآخر سعر (اللي بتتكلم بيه مع المورد) */
@@ -7007,57 +7051,101 @@ function supRepHtml(p, D, allPays) {
     h += tbl('srCm', ['الصنف', 'سعره', 'أرخص مورد تاني', 'الفرق'], D.cmp.map(c => `<tr><td class="l">${esc(c.o.name)}<small>${esc(`أرخص عند ${c.bestN}${c.n > 1 ? ` · متوسط ${c.n} موردين ${fmtP(c.oth)}` : ''}`)}</small></td>
       <td class="n">${fmtP(c.o.avg)}</td><td class="n">${fmtP(c.best)}</td><td class="n">${c.diff > 0 ? `<b class="up">أغلى ${c.diff}%</b>` : c.diff < 0 ? `<b class="dn">أرخص ${-c.diff}%</b>` : 'نفس السعر'}</td></tr>`).join(''));
   }
-  if (D.months.length > 1) h += `<div class="sech"><span>كل شهر</span></div>` + tbl('srMo', ['الشهر', 'جبت منه', 'دفعتله'], D.months.map(x => `<tr><td class="l">${MONTHS[+x.m.slice(5) - 1]} ${x.m.slice(0, 4)}</td><td class="n">${fmtP(x.g)}</td><td class="n">${fmtP(x.p)}</td></tr>`).join(''));
+  h = h.slice(0,startItems) + part('الأصناف ومقارنة الأسعار',h.slice(startItems));
   if (D.pays.length) {
     const L = allPays ? D.pays : D.pays.slice(0, SR_PAYS);
     h += `<div class="sech"><span>الدفعات (${D.pays.length})</span></div>` + tbl('srPy', ['التاريخ', 'البيان', 'المبلغ'], L.map(x => `<tr class="${x.a < 0 ? 'bnc' : ''}"><td class="dt">${dispDate(x.e.date)}</td><td class="l">${esc(x.e.desc || (x.a < 0 ? 'شيك مرتجع' : 'دفعة'))}</td><td class="b">${fmtP(x.a)}</td></tr>`).join(''))
       + (L.length < D.pays.length ? `<button class="btn line" id="srAllP" type="button" style="margin-top:8px">اظهر كل الدفعات (${D.pays.length})</button>` : '');
   }
-  h += `<div class="sech"><span>الفواتير اللي لسه مدفوعتش</span></div>`;
-  h += D.opens.length ? tbl('srOp', ['الفاتورة', 'إجماليها', 'الباقي منها'], D.opens.map(x => `<tr><td class="l">${esc(x.e.kind === 'pur' ? 'فاتورة ' + dispDate(x.e.date) : x.e.kind === 'open' ? 'رصيد أول المدة' : (x.e.desc || 'حركة') + ' ' + dispDate(x.e.date))}<small>من ${x.ago} يوم</small></td><td class="n">${fmtP(x.tot)}</td><td class="b">${fmtP(x.rem)}</td></tr>`).join(''))
-      + `<div class="ldgf"><span>إجمالي اللي لسه عليك</span><b>${fmtP(D.opens.reduce((a, x) => a + x.rem, 0))} <small>${CUR}</small></b></div>`
-    : `<p class="hint">مفيش فواتير ليه لسه مدفوعتش ✔</p>`;
-  if (D.credit) h += `<p class="hint">دفعتله زيادة ${fmtP(D.credit)} (ليك عنده).</p>`;
   return h;
 }
 /* الورقة اللي بتتبعت للمورد: نفس صفحات التقارير (buildReportPages)، من غير المقارنة بالموردين التانيين ومن غير "كل شهر" */
 function supRepR(p, D) {
   const rows = [];
   D.items.forEach(o => rows.push({cells: [o.name, supQty(o), o.avg !== null ? fmtP(o.avg) : '', fmtP(o.v)], cls: o.v < 0 ? 'ret' : ''}));
-  if (D.pays.length) { rows.push({grp: `الدفعات (${D.pays.length})`}); D.pays.forEach(x => rows.push({foot: [`${dispDate(x.e.date)} — ${x.e.desc || (x.a < 0 ? 'شيك مرتجع' : 'دفعة')}`, fmtP(x.a)]})); }
-  if (D.opens.length) { rows.push({grp: 'الفواتير اللي لسه مدفوعتش'}); D.opens.forEach(x => rows.push({foot: [`${x.e.kind === 'pur' ? 'فاتورة ' + dispDate(x.e.date) : x.e.kind === 'open' ? 'رصيد أول المدة' : (x.e.desc || 'حركة') + ' ' + dispDate(x.e.date)} — إجماليها ${fmtP(x.tot)}`, fmtP(x.rem)]})); }
+  if (D.pays.length) { rows.push({grp: `الدفعات (${D.pays.length})`}); D.pays.forEach(x => rows.push({foot: [`${dispDate(x.e.date)} — ${x.a < 0 ? 'شيك مرتجع' : 'دفعة'}`, fmtP(x.a)]})); }
+  if (D.docs.length) {
+    rows.push({grp:'المشتريات والمرتجعات'});
+    for (const x of D.docs) rows.push({foot:[x.label + ' ' + dispDate(x.date),fmtP(x.amount)]});
+  }
   const sum = [...(D.f || D.open ? [[D.f ? 'رصيد أول الفترة' : 'رصيد أول المدة', fmtP(D.open)]] : []), ['إجمالي المشتريات', fmtP(D.pur)], ...(D.ret ? [['المرتجعات', fmtP(D.ret)]] : []),
-    ['إجمالي المدفوعات', fmtP(D.pay)], ...(D.adj ? [[D.adj < 0 ? 'خصومات' : 'تسويات', fmtP(Math.abs(D.adj))]] : [])];
+    ['صافي المسحوبات', fmtP(D.net)], ['إجمالي المدفوعات', fmtP(D.pay)],
+    ['المدفوع ناقص صافي المسحوبات', fmtP(D.diff)], ...(D.adj ? [[D.adj < 0 ? 'خصومات' : 'تسويات', fmtP(Math.abs(D.adj))]] : [])];
   return {title: `ملخص الحساب — ${p.name}`, period: supRange(D.f, D.t), rows, sum,
     cols: [{h: 'الصنف', w: 44, c: 'l'}, {h: 'الكمية', w: 18, c: 'q'}, {h: 'متوسط السعر', w: 16, c: 'n'}, {h: 'القيمة', w: 22, c: 'b'}],
     fin: [!D.close ? 'الرصيد' : D.close > 0 ? 'الرصيد المستحق لكم' : 'الرصيد المستحق عليكم', fmtP(Math.abs(D.close))]};
 }
 const SR_PAYS = 20;
+function supComparisonHtml(list, sort) {
+  const total = k => list.reduce((n,r) => n + r[k],0);
+  const sign = sort === 'down' ? -1 : 1, key = sort === 'down' ? 'change' : sort;
+  list.sort((a,b) => sign * (b[key]-a[key]));
+  return `<div class="stm"><div><span>صافي المسحوبات</span><b>${fmtP(total('net'))}</b></div>
+    <div><span>المدفوع</span><b>${fmtP(total('pay'))}</b></div>
+    <div><span>المدفوع ناقص الصافي</span><b>${fmtP(total('diff'))}</b></div>
+    <div><span>تغيّر الرصيد بالتسويات</span><b>${fmtP(total('change'))}</b></div>
+    <div class="k"><span>رصيد نهاية الفترة</span><b>${fmtP(total('close'))}</b></div></div>
+    <p class="hint">اضغط على المورد للتفاصيل · الرصيد السالب ليك عنده · الحسابات الفرعية خارج الإجمالي</p>` +
+    list.map((r,i) => `<button type="button" class="srLine" data-row="${i}">
+      <span><b>${esc(r.p.name)}</b><b>الرصيد ${fmtP(r.close)} ‹</b></span>
+      <span>صافي ${fmtP(r.net)} · دفع ${fmtP(r.pay)}</span>
+      <small>دفع ناقص الصافي ${fmtP(r.diff)} · الرصيد ${r.change ? (r.change > 0 ? 'زاد ' : 'قل ') + fmtP(Math.abs(r.change)) : 'ثابت'}</small></button>`).join('');
+}
 function supRepModal(p) {
-  loadPdfLibs().catch(() => {});
-  const t = todayISO(), y = t.slice(0, 4);
-  let mode = 'all', allP = false, D = null;
-  modal(`<h3>📊 تقرير المورد<small class="mnm">${esc(p.name)}</small></h3>
-    <div class="seg s4" id="srMode">${[['m', 'الشهر ده'], ['y', 'السنة دي'], ['all', 'من الأول'], ['range', 'من – إلى']].map(([k, l]) => `<button type="button" data-m="${k}" class="${k === mode ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="g2" id="srRange" style="display:none;margin-bottom:6px"><div><label>من</label><input class="inp" type="date" id="srFrom" value="${y}-01-01"></div><div><label>إلى</label><input class="inp" type="date" id="srTo" value="${t}"></div></div>
+  const t = todayISO(), start = weekStart(t), month = t.slice(0,8)+'01';
+  const periods = {
+    w:['الأسبوع',start,t], prev:['السابق',addDays(start,-7),addDays(start,-1)],
+    m:['الشهر',month,t], days:['٣٠ يوم',addDays(t,-29),t],
+    quarter:['٣ شهور',addDays(addDays(month,-1).slice(0,8)+'01',-1).slice(0,8)+'01',t],
+    y:['السنة',t.slice(0,4)+'-01-01',t], all:['من الأول','',t], range:['فترة',month,t]
+  };
+  let mode = 'm', allP = false, D = null, sort = 'close';
+  const compare = !p;
+  modal(`<h3 id="srTitle"></h3>
+    <div class="seg" id="srMode">${Object.entries(periods).map(([k,[l]]) => `<button type="button" data-m="${k}">${l}</button>`).join('')}</div>
+    <div class="g2" id="srRange"><label>من<input class="inp" type="date" id="srFrom" value="${month}"></label><label>إلى<input class="inp" type="date" id="srTo" value="${t}"></label></div>
+    <p class="hint" id="srDates"></p>
+    <select class="inp" id="srSort" aria-label="ترتيب الموردين">${[['close','أكبر رصيد'],['net','أكبر صافي مسحوبات'],['pay','أكبر مدفوعات'],['change','أكبر زيادة في الرصيد'],['down','أكبر انخفاض في الرصيد']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>
     <div id="srOut" class="srx"></div>
-    <div class="mfoot"><div class="mrow3"><button class="btn green" id="srShare" type="button">📲 ابعتهاله</button>
-      <button class="btn gold" id="srPdf" type="button">📄 معاينة PDF</button><button class="btn line" id="srX" type="button">إغلاق</button></div></div>`, true);
-  const range = () => mode === 'all' ? ['', ''] : mode === 'm' ? [t.slice(0, 8) + '01', t] : mode === 'y' ? [y + '-01-01', t] : [$('#srFrom').value, $('#srTo').value];
+    <div class="mfoot"><div class="mrow3"><button class="btn green" id="srShare" type="button">مشاركة PDF</button>
+      <button class="btn gold" id="srPdf" type="button">معاينة PDF</button><button class="btn line" id="srX" type="button">إغلاق</button></div></div>`, true);
   const upd = () => {
-    const [f, to] = range();
-    if (mode === 'range' && (!f || !to || f > to)) { D = null; $('#srOut').innerHTML = '<div class="empty">اختار تاريخ البداية قبل تاريخ النهاية</div>'; return; }
-    D = supRep(p.id, f, to);
-    $('#srOut').innerHTML = supRepHtml(p, D, allP);
+    const [f,to] = mode === 'range' ? [$('#srFrom').value,$('#srTo').value] : periods[mode].slice(1);
+    const valid = mode !== 'range' || (f && to && f <= to);
+    D = null;
+    $('#srTitle').textContent = p ? 'تقرير المورد · ' + p.name : 'مقارنة الموردين';
+    $('#srX').textContent = compare && p ? 'للمقارنة' : 'إغلاق';
+    $('#srSort').style.display = p ? 'none' : 'block';
+    $('#srRange').style.display = mode === 'range' ? 'grid' : 'none';
+    $$('#srMode button').forEach(b => b.classList.toggle('on',b.dataset.m === mode));
+    $$('#srShare,#srPdf').forEach(b => { b.style.display = p ? '' : 'none'; b.disabled = !valid || !p; });
+    $('#srDates').textContent = valid ? supRange(f,to) : 'راجع تاريخ البداية والنهاية';
+    const out = $('#srOut');
+    out.innerHTML = '';
+    if (!valid) return;
+    if (!p) {
+      const list = supplierComparison(f,to);
+      out.innerHTML = supComparisonHtml(list,sort);
+      $$('#srOut [data-row]').forEach(b => b.onclick = () => {
+        p = list[b.dataset.row].p; allP = false; upd(); $('#modal').scrollTop = 0;
+      });
+      return;
+    }
+    D = supRep(p.id,f,to);
+    out.innerHTML = supRepHtml(p,D,allP);
     if ($('#srAllP')) $('#srAllP').onclick = () => { allP = true; upd(); };
   };
-  $$('#srMode button').forEach(b => b.onclick = () => { mode = b.dataset.m; $$('#srMode button').forEach(x => x.classList.toggle('on', x === b)); $('#srRange').style.display = mode === 'range' ? 'grid' : 'none'; allP = false; upd(); });
+  $$('#srMode button').forEach(b => b.onclick = () => { mode = b.dataset.m; allP = false; upd(); });
+  $('#srSort').onchange = e => { sort = e.target.value; upd(); };
   $('#srFrom').onchange = $('#srTo').onchange = upd;
-  upd();
-  $('#srX').onclick = closeModal;
-  const run = how => { if (D) exportReport(supRepR(p, D), how); };
+  $('#srX').onclick = () => {
+    if (compare && p) { p = null; upd(); $('#modal').scrollTop = 0; }
+    else closeModal();
+  };
+  const run = how => { if (D && p) exportReport(supRepR(p,D),how); };
   $('#srShare').onclick = () => run('share');
   $('#srPdf').onclick = () => run('preview');
+  upd();
 }
 /* اسم الملف: نضيف، من غير علامات الاتجاه الخفية (اللي كانت بتلخبط الاسم) */
 const cleanName = t => String(t || '').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();

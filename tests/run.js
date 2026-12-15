@@ -905,6 +905,12 @@ const T0 = Date.now();
         $('#srFrom').value='2001-04-01'; $('#srFrom').onchange();
         return [title.includes('مورد تقرير تجربة'),hasWeeks,$('#srPdf').disabled,!$('#srOut').textContent];
       }), [true,true,true,true]);
+      eq('مقارنة الموردين: المورد اللي ملوش حركة في الفترة ورصيده خالص مبيظهرش', await A.evaluate(() => {
+        closeModal(); const at = nowS(), p = {id: 'p_sr_idle', sec: 'sup', name: 'مورد تجربة ساكت', phone: '', note: '', noTot: false, at, upd: at, del: false};
+        db.parties.push(p); P.set(p.id, p); supRepModal(); $('#srMode [data-m=all]').click();
+        const names = $$('.srLine b:first-child').map(b => b.textContent);
+        return [names.includes('مورد تقرير تجربة'), names.includes('مورد تجربة ساكت')];
+      }), [true, false]);
       await A.evaluate(() => { closeModal(); db = JSON.parse(window.__srKeep); delete window.__srKeep; reindex(); flushSave(); go('home'); }); await A.settle(300);
     }
     sec('٩) قفل الفترة');
@@ -3995,6 +4001,12 @@ const T0 = Date.now();
     eq('ملخص المصنع (شكل الصورة): الخط بالخمس أحجام بس، والأرقام الكبيرة بكايرو أتقل وزن', [await fs5(A), await A.evaluate(() => getComputedStyle($('.fxHero strong')).fontWeight)], [[true, []], '900']);
     await A.evaluate(n => go('p/' + liveParties().find(x => x.name === n).id), 'عميل تجربة واحد'); await A.settle(300);
     eq('الحسابات (صفحة الحساب): الخط بالخمس أحجام بس', await fs5(A), [true, []]);
+    /* مقارنة الموردين وتقرير المورد (المرحلة الأولى): الخط بالنظام، والتبويبات سطر واحد */
+    await A.evaluate(() => { supRepModal(); $('#srMode [data-m=all]').click(); }); await A.settle(150);
+    eq('مقارنة الموردين: الخط بالخمس أحجام بس', await fs5(A), [true, []]); await segOk(A, 'الحسابات — مقارنة الموردين');
+    await A.evaluate(() => { const b = $('#srOut [data-row]'); if (b) b.click(); $$('#srOut details').forEach(x => x.open = true); }); await A.settle(150);
+    eq('تقرير المورد (الأسابيع والشهور مفتوحة): الخط بالخمس أحجام بس', await fs5(A), [true, []]);
+    await A.evaluate(() => closeModal());
     for (const f of ['market.html']) { const X = await D1.page(f); await X.settle(800); eq(`${f}: الخط بالخمس أحجام بس`, await fs5(X), [true, []]); await X.close(); }
 
     eq('الإعدادات: قايمة مقفولة أول مرة، كارت الحالة فوق، والدوس على العنوان بيفتح ويقفل (حتى حركة السوق)', await A.evaluate(() => {

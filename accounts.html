@@ -240,15 +240,15 @@ nav .nb{position:absolute;top:6px;inset-inline-start:calc(50% + 6px);background:
 .dgm{font-size:var(--f2);color:var(--sub);font-weight:700;margin:6px 2px 0}.dgm:empty{display:none}.dgm b{color:var(--green);direction:ltr;unicode-bidi:isolate}.dgm b.neg{color:var(--red)}
 table.ldg.rp tr.mute td{color:var(--sub)}
 #srMode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
-#srMode button{min-width:0;padding:7px 1px;font-size:13px}
+#srMode button{min-width:0;padding:7px 1px;font-size:var(--f1)}
 .srLead,.srFold,.srLine{padding:10px;border-radius:12px;margin:7px 0;border:1px solid var(--line)}
-.srLead{background:#e6f4ef;color:#144837;font-weight:800}
+.srLead{background:var(--green-l);color:var(--ink);font-weight:800}
 .srFold summary{cursor:pointer;font-weight:800}
 .srFold .ldgw{overflow:auto}
-.srBar{display:block;height:4px;background:#38857d;border-radius:4px}
+.srBar{display:block;height:4px;background:var(--sub);border-radius:4px}
 .srLine{display:block;background:var(--card);color:var(--ink);text-align:right;font:inherit;width:100%}
 .srLine span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
-.srLine small{color:var(--sub)}
+.srLine small{color:var(--sub);font-size:var(--f1)}
 /* تقرير المورد: السعر غلي أحمر ورخص أخضر، والعناوين مبتلزقش جوه النافذة */
 .srx .up{color:var(--red)}.srx .dn{color:var(--green)}.srx td.l small b{font-weight:800}.srx .ldg th{position:static}.srx .ldg td.l{width:40%}.srx .ldg :is(td.n,td.b){text-align:left}   /* قاعدة الأرقام: كل عمود بيبدأ من نفس الخط على الشمال */
 .rcd{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -7083,7 +7083,7 @@ function supComparisonHtml(list, sort) {
   return `<div class="stm"><div><span>صافي المسحوبات</span><b>${fmtP(total('net'))}</b></div>
     <div><span>المدفوع</span><b>${fmtP(total('pay'))}</b></div>
     <div><span>المدفوع ناقص الصافي</span><b>${fmtP(total('diff'))}</b></div>
-    <div><span>تغيّر الرصيد بالتسويات</span><b>${fmtP(total('change'))}</b></div>
+    <div><span>تغيّر الرصيد</span><b>${fmtP(total('change'))}</b></div>
     <div class="k"><span>رصيد نهاية الفترة</span><b>${fmtP(total('close'))}</b></div></div>
     <p class="hint">اضغط على المورد للتفاصيل · الرصيد السالب ليك عنده · الحسابات الفرعية خارج الإجمالي</p>` +
     list.map((r,i) => `<button type="button" class="srLine" data-row="${i}">
@@ -7124,7 +7124,9 @@ function supRepModal(p) {
     out.innerHTML = '';
     if (!valid) return;
     if (!p) {
-      const list = supplierComparison(f,to);
+      /* المورد اللي ملوش أي حركة في الفترة ورصيده خالص مبيظهرش (القايمة متزحمش) */
+      const list = supplierComparison(f,to).filter(r => r.close || r.pur || r.ret || r.pay || r.adj);
+      if (!list.length) { out.innerHTML = '<div class="empty">مفيش حركة لأي مورد في الفترة دي</div>'; return; }
       out.innerHTML = supComparisonHtml(list,sort);
       $$('#srOut [data-row]').forEach(b => b.onclick = () => {
         p = list[b.dataset.row].p; allP = false; upd(); $('#modal').scrollTop = 0;

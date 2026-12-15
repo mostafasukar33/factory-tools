@@ -191,6 +191,9 @@ const ACC = (sfx, vp, extra = {}) => [
   /* تقرير المورد (بطلبه 13/12/2026): زراره في صفحة المورد، والشاشة من فوق ومن تحت */
   {name: 'acc-party-sup-' + sfx, go: accEval(MATSHOT + "go('p/' + liveParties().filter(p => p.sec === 'sup')[0].id)")},
   {name: 'acc-suprep-' + sfx, go: accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")},
+  {name: 'acc-supcmp-' + sfx, go: accEval(MATSHOT + "supRepModal(); $('#srMode [data-m=y]').click()")},
+  {name: 'acc-suprep-wk-' + sfx, go: accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0]); $('#srMode [data-m=y]').click(); $$('#srOut details').forEach(x => x.open = true); $('#modal').scrollTop = $('#modal .srWk').closest('details').offsetTop - 60")},
+  {name: 'acc-supcmp-list-' + sfx, go: accEval(MATSHOT + "supRepModal(); $('#srMode [data-m=y]').click(); $('#modal').scrollTop = $('#modal .srLine').offsetTop - 80")},
   {name: 'acc-suprep-cmp-' + sfx, go: async A => { await accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")(A); await A.evaluate(() => { const t = $('#modal .srCm'); if (t) $('#modal').scrollTop = t.closest('.ldgw').offsetTop - 160; }); }},
   {name: 'acc-mat-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'name'; repMode = 'year'; renderReports()"), full: true},
   {name: 'acc-mat-sup-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; renderReports()"), full: true},

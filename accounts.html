@@ -249,6 +249,7 @@ table.ldg.rp tr.mute td{color:var(--sub)}
 .srLine{display:block;background:var(--card);color:var(--ink);text-align:right;font:inherit;width:100%}
 .srLine span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
 .srLine small{color:var(--sub);font-size:var(--f1)}
+#srShow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#srShow .btn{font-size:var(--f1);padding:5px 10px;min-height:0;width:auto;flex:0 0 auto;margin:0}#srShow .btn.on{background:var(--bar);border-color:var(--bar);color:var(--gold)}
 /* تقرير المورد: السعر غلي أحمر ورخص أخضر، والعناوين مبتلزقش جوه النافذة */
 .srx .up{color:var(--red)}.srx .dn{color:var(--green)}.srx td.l small b{font-weight:800}.srx .ldg th{position:static}.srx .ldg td.l{width:40%}.srx .ldg :is(td.n,td.b){text-align:left}   /* قاعدة الأرقام: كل عمود بيبدأ من نفس الخط على الشمال */
 .rcd{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -6976,8 +6977,29 @@ function supplierMessage(D) {
   const diff = D.diff ? (D.diff > 0 ? 'دفعت أكتر' : 'دفعت أقل') + ' من الصافي بـ ' + fmtP(Math.abs(D.diff)) + ' ج' : 'المدفوع يساوي صافي المسحوبات';
   return diff + ' · ' + D.percent + '٪';
 }
+/* الفواتير اللي لسه مدفوعتش (على جنب، بطلبه 15/12/2026): ليك انت بس على الشاشة، ومبتطلعش في الورقة اللي بتتبعت للمورد.
+   الدفعة والمرتجع والخصم بيسددوا الأقدم الأول، ومتوسط الأيام من الفاتورة للدفعة للفواتير اللي في الفترة. عرض بس */
+function supOpens(all, f, to) {
+  const q = []; let cr = 0, dw = 0, dn = 0;
+  all.forEach(e => {
+    if (e.kind !== 'open' && e.date > to) return;
+    const x = (e.cr || 0) - (e.dr || 0);
+    if (x > 0) { const u = Math.min(cr, x); cr -= u; if (x > u) q.push({e, tot: x, rem: x - u}); }
+    else if (x < 0) {
+      let r = -x;
+      while (r > 0 && q.length) {
+        const h = q[0], u = Math.min(h.rem, r); h.rem -= u; r -= u;
+        if (e.kind === 'ppay' && h.e.kind === 'pur' && (!f || h.e.date >= f)) { dw += u * Math.max(0, dayNo(e.date) - dayNo(h.e.date)); dn += u; }
+        if (!h.rem) q.shift();
+      }
+      cr += r;
+    }
+  });
+  const today = todayISO(), end = to < today ? to : today;
+  return {opens: q.map(h => ({e: h.e, tot: h.tot, rem: h.rem, ago: Math.max(0, dayNo(end) - dayNo(h.e.date))})), credit: cr, avgDays: dn ? Math.round(dw / dn) : null};
+}
 function supRep(pid, f, t) {
-  const to = t || '9999', D = supplierFlow(partyEntries(pid), f, t, true);
+  const to = t || '9999', all = partyEntries(pid), D = Object.assign(supplierFlow(all, f, t, true), supOpens(all, f, to));
   D.cmp = [];
   /* 2) الأصناف و3) سعره جنب الباقيين (الموردين التانيين اللي شغالين ومش حساب فرعي، في نفس الفترة) */
   const IT = supItems(f, to), A = new Map(), O = new Map();
@@ -7015,7 +7037,10 @@ const supQty = o => o.k === 'rest' ? '' : o.kg ? (Math.abs(o.q) >= 1000 ? fmtQ(M
 const supPer = o => o.kg ? 'الكيلو' : o.unit ? 'ال' + o.unit.replace(/^ال/, '') : '';
 const supChg = c => c > 0 ? `<b class="up">▲ غلي ${c}%</b>` : c < 0 ? `<b class="dn">▼ رخص ${-c}%</b>` : '';
 const supRange = (f, t) => f ? rangeText(f, t || todayISO()) : `من أول التعامل لحد ${dispDate(t || todayISO())}`;
-function supRepHtml(p, D, allPays) {
+/* اللي يظهر في تقرير المورد (بطلبه 15/12/2026): بيختاره من فوق، ومحفوظ لحد ما البرنامج يتقفل بس (مش إعداد) */
+const SR_PARTS = [['wk', 'بالأسبوع'], ['mo', 'كل شهر'], ['it', 'الأصناف والأسعار'], ['py', 'الدفعات'], ['dc', 'الفواتير'], ['op', 'اللي لسه مدفوعتش']];
+let srShow = new Set(['wk', 'mo', 'it', 'py']);
+function supRepHtml(p, D, allPays, show = srShow) {
   const W = b => b > 0 ? 'ليه عندك' : b < 0 ? 'ليك عنده' : 'خالص', now = !D.t || D.t >= todayISO();
   const tbl = (cls, hs, body) => `<div class="ldgw"><table class="ldg rp ${cls}"><thead><tr>${hs.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   const tips = D.pays.length + ' دفعة في الفترة' + (D.lastPay ? ' · آخر دفعة ' + dispDate(D.lastPay) : '');
@@ -7034,9 +7059,9 @@ function supRepHtml(p, D, allPays) {
     const bar = weekly ? `<small>الرصيد ${fmtP(x.balance)}</small><i class="srBar" style="width:${100*Math.abs(x.balance)/limit}%"></i>` : '';
     return `<tr><td class="l">${label}${bar}</td><td class="n">${fmtP(x.g)}</td><td class="n">${fmtP(x.p)}</td><td class="n">${fmtP(x.p-x.g)}</td></tr>`;
   }).join(''));
-  if (D.weeks.length) h += part('بالأسبوع وتطور الرصيد', '<p class="hint">السبت للجمعة داخل الفترة · الأسابيع اللي فيها حركة فقط · السالب ليك عنده</p>' + bins(D.weeks,true));
-  if (D.months.length) h += part('كل شهر', bins(D.months,false));
-  if (D.docs.length) h += part('فواتير الشراء والمرتجعات', tbl('srDocs',['التاريخ','الحركة','القيمة'],D.docs.map(x => `<tr><td>${dispDate(x.date)}</td><td>${x.label}</td><td class="n">${fmtP(x.amount)}</td></tr>`).join('')));
+  if (show.has('wk') && D.weeks.length) h += part('بالأسبوع وتطور الرصيد', '<p class="hint">السبت للجمعة داخل الفترة · الأسابيع اللي فيها حركة فقط · السالب ليك عنده</p>' + bins(D.weeks,true));
+  if (show.has('mo') && D.months.length) h += part('كل شهر', bins(D.months,false));
+  if (show.has('dc') && D.docs.length) h += part('فواتير الشراء والمرتجعات', tbl('srDocs',['التاريخ','الحركة','القيمة'],D.docs.map(x => `<tr><td>${dispDate(x.date)}</td><td>${x.label}</td><td class="n">${fmtP(x.amount)}</td></tr>`).join('')));
   const startItems = h.length;
   h += `<div class="sech"><span>الأصناف اللي جبتها منه (${D.items.filter(o => o.k !== 'rest').length})</span></div>`;
   h += D.items.length ? tbl('srIt', ['الصنف', 'الكمية', 'متوسط السعر', 'القيمة'], D.items.map(o => {
@@ -7051,26 +7076,26 @@ function supRepHtml(p, D, allPays) {
     h += tbl('srCm', ['الصنف', 'سعره', 'أرخص مورد تاني', 'الفرق'], D.cmp.map(c => `<tr><td class="l">${esc(c.o.name)}<small>${esc(`أرخص عند ${c.bestN}${c.n > 1 ? ` · متوسط ${c.n} موردين ${fmtP(c.oth)}` : ''}`)}</small></td>
       <td class="n">${fmtP(c.o.avg)}</td><td class="n">${fmtP(c.best)}</td><td class="n">${c.diff > 0 ? `<b class="up">أغلى ${c.diff}%</b>` : c.diff < 0 ? `<b class="dn">أرخص ${-c.diff}%</b>` : 'نفس السعر'}</td></tr>`).join(''));
   }
-  h = h.slice(0,startItems) + part('الأصناف ومقارنة الأسعار',h.slice(startItems));
-  if (D.pays.length) {
+  h = h.slice(0,startItems) + (show.has('it') ? part('الأصناف ومقارنة الأسعار',h.slice(startItems)) : '');
+  if (show.has('py') && D.pays.length) {
     const L = allPays ? D.pays : D.pays.slice(0, SR_PAYS);
     h += `<div class="sech"><span>الدفعات (${D.pays.length})</span></div>` + tbl('srPy', ['التاريخ', 'البيان', 'المبلغ'], L.map(x => `<tr class="${x.a < 0 ? 'bnc' : ''}"><td class="dt">${dispDate(x.e.date)}</td><td class="l">${esc(x.e.desc || (x.a < 0 ? 'شيك مرتجع' : 'دفعة'))}</td><td class="b">${fmtP(x.a)}</td></tr>`).join(''))
       + (L.length < D.pays.length ? `<button class="btn line" id="srAllP" type="button" style="margin-top:8px">اظهر كل الدفعات (${D.pays.length})</button>` : '');
   }
+  if (show.has('op')) h += part('اللي لسه مدفوعتش (على جنب)', `<p class="hint">ليك انت بس، مش بيطلع في الورقة اللي بتتبعتله.${D.avgDays !== null ? ` بتدفعله في المتوسط بعد ${D.avgDays} يوم من الفاتورة.` : ''}</p>`
+    + (D.opens.length ? tbl('srOp', ['الفاتورة', 'إجماليها', 'الباقي منها'], D.opens.map(x => `<tr><td class="l">${esc(x.e.kind === 'pur' ? 'فاتورة ' + dispDate(x.e.date) : x.e.kind === 'open' ? 'رصيد أول المدة' : (x.e.desc || 'حركة') + ' ' + dispDate(x.e.date))}<small>من ${x.ago} يوم</small></td><td class="n">${fmtP(x.tot)}</td><td class="b">${fmtP(x.rem)}</td></tr>`).join(''))
+      + `<div class="ldgf"><span>إجمالي اللي لسه عليك</span><b>${fmtP(D.opens.reduce((a, x) => a + x.rem, 0))} <small>${CUR}</small></b></div>` : '<p class="hint">مفيش فواتير ليه لسه مدفوعتش ✔</p>')
+    + (D.credit ? `<p class="hint">دفعتله زيادة ${fmtP(D.credit)} (ليك عنده).</p>` : ''));
   return h;
 }
-/* الورقة اللي بتتبعت للمورد: نفس صفحات التقارير (buildReportPages)، من غير المقارنة بالموردين التانيين ومن غير "كل شهر" */
+/* الورقة اللي بتتبعت للمورد: نفس صفحات التقارير (buildReportPages)، زي ما كانت (بطلبه 15/12/2026): جبنا منه كام واتدفعله كام والأصناف والدفعات بس.
+   من غير المقارنة بالموردين ولا "كل شهر" ولا الأسابيع ولا الفواتير اللي لسه مدفوعتش */
 function supRepR(p, D) {
   const rows = [];
   D.items.forEach(o => rows.push({cells: [o.name, supQty(o), o.avg !== null ? fmtP(o.avg) : '', fmtP(o.v)], cls: o.v < 0 ? 'ret' : ''}));
   if (D.pays.length) { rows.push({grp: `الدفعات (${D.pays.length})`}); D.pays.forEach(x => rows.push({foot: [`${dispDate(x.e.date)} — ${x.a < 0 ? 'شيك مرتجع' : 'دفعة'}`, fmtP(x.a)]})); }
-  if (D.docs.length) {
-    rows.push({grp:'المشتريات والمرتجعات'});
-    for (const x of D.docs) rows.push({foot:[x.label + ' ' + dispDate(x.date),fmtP(x.amount)]});
-  }
   const sum = [...(D.f || D.open ? [[D.f ? 'رصيد أول الفترة' : 'رصيد أول المدة', fmtP(D.open)]] : []), ['إجمالي المشتريات', fmtP(D.pur)], ...(D.ret ? [['المرتجعات', fmtP(D.ret)]] : []),
-    ['صافي المسحوبات', fmtP(D.net)], ['إجمالي المدفوعات', fmtP(D.pay)],
-    ['المدفوع ناقص صافي المسحوبات', fmtP(D.diff)], ...(D.adj ? [[D.adj < 0 ? 'خصومات' : 'تسويات', fmtP(Math.abs(D.adj))]] : [])];
+    ['إجمالي المدفوعات', fmtP(D.pay)], ...(D.adj ? [[D.adj < 0 ? 'خصومات' : 'تسويات', fmtP(Math.abs(D.adj))]] : [])];
   return {title: `ملخص الحساب — ${p.name}`, period: supRange(D.f, D.t), rows, sum,
     cols: [{h: 'الصنف', w: 44, c: 'l'}, {h: 'الكمية', w: 18, c: 'q'}, {h: 'متوسط السعر', w: 16, c: 'n'}, {h: 'القيمة', w: 22, c: 'b'}],
     fin: [!D.close ? 'الرصيد' : D.close > 0 ? 'الرصيد المستحق لكم' : 'الرصيد المستحق عليكم', fmtP(Math.abs(D.close))]};
@@ -7099,12 +7124,13 @@ function supRepModal(p) {
     quarter:['٣ شهور',addDays(addDays(month,-1).slice(0,8)+'01',-1).slice(0,8)+'01',t],
     y:['السنة',t.slice(0,4)+'-01-01',t], all:['من الأول','',t], range:['فترة',month,t]
   };
-  let mode = 'm', allP = false, D = null, sort = 'close';
+  let mode = p ? 'all' : 'm', allP = false, D = null, sort = 'close';   /* من صفحة المورد: من الأول (بطلبه 15/12/2026) */
   const compare = !p;
   modal(`<h3 id="srTitle"></h3>
     <div class="seg" id="srMode">${Object.entries(periods).map(([k,[l]]) => `<button type="button" data-m="${k}">${l}</button>`).join('')}</div>
     <div class="g2" id="srRange"><label>من<input class="inp" type="date" id="srFrom" value="${month}"></label><label>إلى<input class="inp" type="date" id="srTo" value="${t}"></label></div>
     <p class="hint" id="srDates"></p>
+    <div id="srShow">${SR_PARTS.map(([k, l]) => `<button type="button" class="btn line sm" data-k="${k}">${l}</button>`).join('')}</div>
     <select class="inp" id="srSort" aria-label="ترتيب الموردين">${[['close','أكبر رصيد'],['net','أكبر صافي مسحوبات'],['pay','أكبر مدفوعات'],['change','أكبر زيادة في الرصيد'],['down','أكبر انخفاض في الرصيد']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>
     <div id="srOut" class="srx"></div>
     <div class="mfoot"><div class="mrow3"><button class="btn green" id="srShare" type="button">مشاركة PDF</button>
@@ -7116,6 +7142,8 @@ function supRepModal(p) {
     $('#srTitle').textContent = p ? 'تقرير المورد · ' + p.name : 'مقارنة الموردين';
     $('#srX').textContent = compare && p ? 'للمقارنة' : 'إغلاق';
     $('#srSort').style.display = p ? 'none' : 'block';
+    $('#srShow').style.display = p ? '' : 'none';
+    $$('#srShow [data-k]').forEach(b => b.classList.toggle('on', srShow.has(b.dataset.k)));
     $('#srRange').style.display = mode === 'range' ? 'grid' : 'none';
     $$('#srMode button').forEach(b => b.classList.toggle('on',b.dataset.m === mode));
     $$('#srShare,#srPdf').forEach(b => { b.style.display = p ? '' : 'none'; b.disabled = !valid || !p; });
@@ -7138,6 +7166,7 @@ function supRepModal(p) {
     if ($('#srAllP')) $('#srAllP').onclick = () => { allP = true; upd(); };
   };
   $$('#srMode button').forEach(b => b.onclick = () => { mode = b.dataset.m; allP = false; upd(); });
+  $$('#srShow [data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; srShow.has(k) ? srShow.delete(k) : srShow.add(k); upd(); });
   $('#srSort').onchange = e => { sort = e.target.value; upd(); };
   $('#srFrom').onchange = $('#srTo').onchange = upd;
   $('#srX').onclick = () => {

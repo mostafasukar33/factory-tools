@@ -867,7 +867,9 @@ const T0 = Date.now();
           mat: [it('7771').q, it('7771').avg, it('7771').lo, it('7771').hi, it('7771').last && it('7771').last.pr, it('7771').chg, supQty(it('7771'))],
           box: [it('كرتونة').q, it('كرتونة').avg, it('كرتونة').v, D.items.reduce((a, o) => a + o.v, 0) === D.pur - D.ret, D.items.length],
           cmp: [cm('7771').best, cm('7771').bestN, cm('7771').diff, cm('كرتونة').best, cm('كرتونة').diff],
-          flow: [M.net, M.diff, M.change, M.percent, 'opens' in M, M.docs.length],
+          flow: [M.net, M.diff, M.change, M.percent, M.docs.length],
+          opens: D.opens.map(x => [x.e.id, x.rem]), credit: D.credit, avgDays: D.avgDays,
+          pdfSum: JSON.stringify(supRepR(P.get('p_sr1'), D).sum.map(x => x[0])),
           across: supplierComparison(M.f,M.t).find(r => r.p.id === 'p_sr1').close,
           days: ['2026-12-26','2027-01-01','2027-01-02'].map(weekStart),
           zeros: [supplierFlow([{kind:'ppay',date:'2026-01-01',dr:500}], '', '').percent,
@@ -882,7 +884,9 @@ const T0 = Date.now();
       eq('تقرير المورد: الخامة بأسامي مختلفة سطر واحد بالكيلو (أقل وأعلى وآخر سعر وغلي كام)', R.mat, [3000, 6100, 6000, 6300, 6300, 5, '3 طن']);
       eq('تقرير المورد: الصنف العادي بوحدته والمرتجع بيتخصم، ومجموع الأصناف = المشتريات − المرتجع', R.box, [8, 5000, 39996, true, 2]);
       eq('تقرير المورد: سعره جنب أرخص مورد تاني في نفس الصنف', R.cmp, [5900, 'مورد تقرير تاني', 3.4, 4500, 11.1]);
-      eq('صافي الفترة والفرق وتغير الرصيد بعد التسوية بلا أعمار', R.flow, [6290000,-2290000,2270000,63.6,false,2]);
+      eq('صافي الفترة والفرق وتغير الرصيد بعد التسوية', R.flow, [6290000,-2290000,2270000,63.6,2]);
+      eq('اللي لسه مدفوعتش (على جنب): الأقدم بيتسدد الأول ومجموعها = الرصيد، ومتوسط الأيام', [R.opens, R.credit, R.avgDays], [[['e_sr1', 3119000], ['e_sr3', 6300000]], 0, 24]);
+      eq('الورقة اللي بتتبعتله زي ما كانت: جبنا كام واتدفع كام بس (من غير صافي ولا فرق)', R.pdfSum, JSON.stringify(['رصيد أول المدة', 'إجمالي المشتريات', 'المرتجعات', 'إجمالي المدفوعات', 'خصومات']));
       eq('المقارنة تطابق الكشف', R.across, 9419000);
       eq('السبت للجمعة عبر السنة', R.days, ['2026-12-26','2026-12-26','2027-01-02']);
       eq('لا نسبة عند صافي صفر أو سالب', R.zeros, [null,null]);
@@ -890,10 +894,15 @@ const T0 = Date.now();
       eq('تقرير المورد: الورقة اللي بتتبعتله من غير المقارنة و"كل شهر"', R.pdf, [false, false, true, false]);
       eq('تقرير المورد: مغيّرش أي حركة', R.same, true);
       await A.evaluate(() => { closeModal(); go('p/p_sr1'); }); await A.settle(300);
-      await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.click('#srMode [data-m=all]'); await A.evaluate(() => $$('#srOut details').forEach(x => x.open=true)); await A.waitForSelector('#srOut .srIt');
+      await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srMode');
+      eq('تقرير المورد من صفحة المورد بيفتح على «من الأول»', await A.evaluate(() => $('#srMode .on').dataset.m), 'all'); await A.evaluate(() => $$('#srOut details').forEach(x => x.open=true)); await A.waitForSelector('#srOut .srIt');
       eq('تقرير المورد: الزرار في صفحة المورد بيفتح الشاشة بأقسامها', await A.evaluate(() => [...$$('#srOut .sech span')].map(s => s.textContent.replace(/\s*\(\d+\)$/, ''))),
         ['الأصناف اللي جبتها منه', 'سعره جنب الموردين التانيين', 'الدفعات']);
       for (const [nm, root, sel] of [['الأصناف', '.srIt', 'td.b'], ['المقارنة', '.srCm', 'td:nth-child(2)'], ['كل شهر', '.srMo', 'td:nth-child(2)'], ['الدفعات', '.srPy', 'td.b'], ['الأسابيع', '.srWk', 'td:nth-child(2)']]) await colOk('الحسابات — تقرير المورد (' + nm + ')', A, '#srOut ' + root, sel);
+      eq('تقرير المورد: بيختار اللي يظهر (الأسابيع تختفي، واللي لسه مدفوعتش تظهر على جنب ومش في الورقة)', await A.evaluate(() => {
+        const k = x => $(`#srShow [data-k=${x}]`); k('wk').click(); const r = [!$('#srOut .srWk'), !k('wk').classList.contains('on')];
+        k('op').click(); r.push(!!$('#srOut .srOp') || /مفيش فواتير ليه/.test($('#srOut').textContent));
+        k('wk').click(); k('op').click(); r.push(!!$('#srOut .srWk') || !$('#srOut details'), !$('#srOut .srOp')); return r; }), [true, true, true, true, true]);
       eq('تقرير المورد: الفترة بتتغير (الشهر ده مفيهوش حاجة للمورد ده)', await A.evaluate(() => { $('#srMode [data-m=m]').click(); return [!$('#srOut .srIt'), /مفيش فواتير شراء/.test($('#srOut').textContent)]; }), [true, true]);
       eq('مقارنة الموردين وفترة صحيحة ثم منع تصدير فترة معكوسة', await A.evaluate(() => {
         closeModal(); supRepModal();

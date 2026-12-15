@@ -192,6 +192,9 @@ const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-party-sup-' + sfx, go: accEval(MATSHOT + "go('p/' + liveParties().filter(p => p.sec === 'sup')[0].id)")},
   {name: 'acc-suprep-' + sfx, go: accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")},
   {name: 'acc-suprep-cmp-' + sfx, go: async A => { await accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")(A); await A.evaluate(() => { const t = $('#modal .srCm'); if (t) $('#modal').scrollTop = t.closest('.ldgw').offsetTop - 160; }); }},
+  {name: 'acc-mat-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'name'; repMode = 'year'; renderReports()"), full: true},
+  {name: 'acc-mat-sup-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; renderReports()"), full: true},
+  {name: 'acc-mat-mo-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'month'; repMode = 'year'; renderReports()"), full: true},
   {name: 'acc-suprep-end-' + sfx, go: async A => { await accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")(A); await A.evaluate(() => { const m = $('#modal'); m.scrollTop = m.scrollHeight; }); }},
   {name: 'acc-inv-gm-' + sfx, go: accEval(GMSHOT + `docModal(${party}, 'inv', [...E.values()].filter(e => e.party === ${party}.id && e.kind === 'inv' && !e.del && (e.lines || []).length > 1).pop())`)},
 ].map(x => Object.assign({app: 'acc', vp}, x, extra, vp.width > 999 ? {full: false} : {}));

@@ -44,6 +44,7 @@
 | ملخص المصنع / الرئيسية الجديدة / تكلفة الكيلو / المخزون التقديري / إعدادات المصنع (جوه الحسابات، مكان تكلفة الأصناف والخامات اللي اتشالوا) | `lib/factory.js` (الحسبة) + `lib/overview.js` (الشاشة، `Overview.draw`/`show`/`margin`/`estimate`) + `lib/overview.css`؛ اختباراتهم `tests/factory.js` و`tests/overview.js`، والخطة `plans/factory-summary.md` |
 | عرض السعر للعميل جوه الحسابات (بيتقلب فاتورة بدوسة) | `accounts.html` (سجل `qt`، `qtModal`/`qtBox`/`qtSave`، `docModal(p, 'qt')`، والورقة `s.qt` في `buildStmtPages1`) |
 | تقرير المورد / تفاصيل المورد (جوه الحسابات، زرار في صفحة المورد) | `accounts.html` (`supRep`/`supItems`/`supRepHtml`/`supRepModal`، الورقة `supRepR`، الزراير `#ppSr`/`#ppSr2`) |
+| تقرير الخامات / الموردين دخل كام وخد دفعات كام (جوه التقارير) | `accounts.html` (`repKind = 'mat'`، `matData`/`matReport`/`matOddModal`) |
 | الجرد / المساهمين (جوه الحسابات) | `accounts.html` (صفحة `#jrd`، والمساهمين `#jrd/iv`، دوال `jrd*` و`iv*`) |
 | وارد السوق (جوه الحسابات) | `accounts.html` (تاب `#mkt`، كود الشيت `marketScript`) |
 | الطلبيات / التسعير (عند مصطفى في الوارد وعند أحمد في الرئيسية) | `lib/orders.js` (`ordOpen`/`prcOpen`، والصفحتين فيهم `ORD_HOST` و`ordLoad` و`ordBadge`) |

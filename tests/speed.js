@@ -92,6 +92,7 @@ const srv = http.createServer((q, r) => {
   await measure('الخزنة', pg('cash'));
   await measure('التقارير', pg('rep'));
   await measure('الإعدادات', pg('set'));
+  await measure('تقرير الخامات بالمورد (سنة)', `async () => { repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; history.replaceState(null, '', '#rep'); route(); repKind = 'home'; repMatKind = 'name'; }`);
   await measure('مكسب الفاتورة من ملخص المصنع (أول مرة من غير كاش)', `async () => { dataVer++; Overview.margin('mkt', todayISO(), [{name: 'خرطوم تجربة', unit: 'لفة', qty: 5, price: 50000}], 0); }`);
 
   /* فتح البرنامج: من بعد كلمة السر لحد ما القايمة تظهر (فيها فك التشفير، وده ثابت ومقصود علشان الأمان) */

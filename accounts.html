@@ -249,6 +249,7 @@ table.ldg.rp tr.mute td{color:var(--sub)}
 .srLine{display:block;background:var(--card);color:var(--ink);text-align:right;font:inherit;width:100%}
 .srLine span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
 .srLine small{color:var(--sub);font-size:var(--f1)}
+.srx .less,.srx .stm b.less{color:var(--red);font-weight:800}.srx .more,.srx .stm b.more{color:var(--ink);font-weight:800}
 #srShow{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#srShow .btn{font-size:var(--f1);padding:5px 10px;min-height:0;width:auto;flex:0 0 auto;margin:0}#srShow .btn.on{background:var(--bar);border-color:var(--bar);color:var(--gold)}
 /* تقرير المورد: السعر غلي أحمر ورخص أخضر، والعناوين مبتلزقش جوه النافذة */
 .srx .up{color:var(--red)}.srx .dn{color:var(--green)}.srx td.l small b{font-weight:800}.srx .ldg th{position:static}.srx .ldg td.l{width:40%}.srx .ldg :is(td.n,td.b){text-align:left}   /* قاعدة الأرقام: كل عمود بيبدأ من نفس الخط على الشمال */
@@ -6971,12 +6972,16 @@ function supplierComparison(f, t) {
   for (const e of db.entries) if (!e.del) byId.get(e.party)?.push(e);
   return list.map(p => ({p, ...supplierFlow(byId.get(p.id), f, t)}));
 }
+/* الكلام بسيط (بطلبه 15/12/2026): مسحوبات ومدفوعات والفرق بينهم، والمرتجع مبيتذكرش إلا لو فيه مرتجع فعلاً في الفترة */
 function supplierMessage(D) {
-  if (D.net < 0) return 'المرتجعات أكبر من الشراء بـ ' + fmtP(-D.net) + ' ج';
-  if (!D.net) return D.pay ? 'صافي المسحوبات صفر · المدفوع ' + fmtP(D.pay) + ' ج' : 'مفيش صافي مسحوبات أو دفعات';
-  const diff = D.diff ? (D.diff > 0 ? 'دفعت أكتر' : 'دفعت أقل') + ' من الصافي بـ ' + fmtP(Math.abs(D.diff)) + ' ج' : 'المدفوع يساوي صافي المسحوبات';
-  return diff + ' · ' + D.percent + '٪';
+  if (D.net < 0) return 'المرتجع أكبر من المشتريات بـ ' + fmtP(-D.net);
+  if (!D.net) return D.pay ? 'مفيش مسحوبات في الفترة، واتدفع ' + fmtP(D.pay) : 'مفيش مسحوبات ولا مدفوعات في الفترة';
+  return 'اتدفع ' + D.percent + '٪ من المسحوبات';
 }
+/* الفرق = المدفوعات − المسحوبات: أحمر لو اتدفع أقل، أسود لو اتدفع أكتر */
+const srGap = d => d < 0 ? `<b class="less">أقل بـ ${fmtP(-d)}</b>` : d > 0 ? `<b class="more">أكتر بـ ${fmtP(d)}</b>` : '<b class="more">زي بعض</b>';
+const srGapN = d => `<b class="${d < 0 ? 'less' : 'more'}">${fmtP(Math.abs(d))}</b>`;   // في الجدول: الرقم بس بلونه (العمود ضيق)
+const SR_GAP_HINT = 'الفرق = المدفوعات ناقص المسحوبات: <b class="less">بالأحمر</b> لو اتدفع أقل من المسحوبات، و<b class="more">بالأسود</b> لو اتدفع أكتر.';
 /* الفواتير اللي لسه مدفوعتش (على جنب، بطلبه 15/12/2026): ليك انت بس على الشاشة، ومبتطلعش في الورقة اللي بتتبعت للمورد.
    الدفعة والمرتجع والخصم بيسددوا الأقدم الأول، ومتوسط الأيام من الفاتورة للدفعة للفواتير اللي في الفترة. عرض بس */
 function supOpens(all, f, to) {
@@ -7046,22 +7051,21 @@ function supRepHtml(p, D, allPays, show = srShow) {
   const tips = D.pays.length + ' دفعة في الفترة' + (D.lastPay ? ' · آخر دفعة ' + dispDate(D.lastPay) : '');
   let h = `<div class="stm">
     ${D.f || D.open ? `<div><span>${D.f ? 'أول الفترة' : 'رصيد أول المدة'} (${W(D.open)})</span><b>${fmtP(Math.abs(D.open))}</b></div>` : ''}
-    <div><span>جبت منه</span><b>${fmtP(D.pur)}</b></div>${D.ret ? `<div><span>رجّعتله</span><b>${fmtP(D.ret)}</b></div>` : ''}
-    <div><span>صافي المسحوبات</span><b>${fmtP(D.net)}</b></div>
-    <div><span>دفعتله</span><b>${fmtP(D.pay)}</b></div>${D.adj ? `<div><span>${D.adj < 0 ? 'خصومات' : 'تسويات زوّدت'}</span><b>${fmtP(Math.abs(D.adj))}</b></div>` : ''}
+    ${D.ret ? `<div><span>المشتريات</span><b>${fmtP(D.pur)}</b></div><div><span>المرتجع</span><b>${fmtP(D.ret)}</b></div><div><span>المسحوبات بعد المرتجع</span><b>${fmtP(D.net)}</b></div>` : `<div><span>المسحوبات</span><b>${fmtP(D.net)}</b></div>`}
+    <div><span>المدفوعات</span><b>${fmtP(D.pay)}</b></div><div><span>الفرق</span>${srGap(D.diff)}</div>${D.adj ? `<div><span>${D.adj < 0 ? 'خصومات' : 'تسويات زوّدت'}</span><b>${fmtP(Math.abs(D.adj))}</b></div>` : ''}
     <div class="k"><span>${D.close ? W(D.close) : 'الحساب'} ${now ? 'دلوقتي' : 'آخر الفترة'}</span><b>${D.close ? fmtP(Math.abs(D.close)) : 'خالص ✔'}</b></div></div>
-    <div class="srLead">${esc(supplierMessage(D))}</div><p class="hint">${esc(tips)}</p>`;
+    <div class="srLead">${esc(supplierMessage(D))}</div><p class="hint">${esc(tips)}</p><p class="hint">${SR_GAP_HINT}</p>`;
   const part = (label, html) => `<details class="srFold"><summary>${label}</summary>${html}</details>`;
   const limit = Math.max(1, ...D.weeks.map(w => Math.abs(w.balance)));
-  const bins = (rows, weekly) => tbl(weekly ? 'srWk' : 'srMo', [weekly ? 'الأسبوع' : 'الشهر', 'الصافي', 'المدفوع', 'دفع − صافي'], rows.map(x => {
+  const bins = (rows, weekly) => tbl(weekly ? 'srWk' : 'srMo', [weekly ? 'الأسبوع' : 'الشهر', D.ret ? 'المسحوبات بعد المرتجع' : 'المسحوبات', 'المدفوعات', 'الفرق'], rows.map(x => {
     const end = weekly ? addDays(x.m,6) : '';
     const label = weekly ? dispDate(D.f && D.f > x.m ? D.f : x.m) + ' – ' + dispDate(D.t && D.t < end ? D.t : end) : MONTHS[+x.m.slice(5)-1] + ' ' + x.m.slice(0,4);
-    const bar = weekly ? `<small>الرصيد ${fmtP(x.balance)}</small><i class="srBar" style="width:${100*Math.abs(x.balance)/limit}%"></i>` : '';
-    return `<tr><td class="l">${label}${bar}</td><td class="n">${fmtP(x.g)}</td><td class="n">${fmtP(x.p)}</td><td class="n">${fmtP(x.p-x.g)}</td></tr>`;
+    const bar = weekly ? `<small>${x.balance ? W(x.balance) + ' ' + fmtP(Math.abs(x.balance)) : 'خالص'}</small><i class="srBar" style="width:${100*Math.abs(x.balance)/limit}%"></i>` : '';
+    return `<tr><td class="l">${label}${bar}</td><td class="n">${fmtP(x.g)}</td><td class="n">${fmtP(x.p)}</td><td class="n">${srGapN(x.p-x.g)}</td></tr>`;
   }).join(''));
-  if (show.has('wk') && D.weeks.length) h += part('بالأسبوع وتطور الرصيد', '<p class="hint">السبت للجمعة داخل الفترة · الأسابيع اللي فيها حركة فقط · السالب ليك عنده</p>' + bins(D.weeks,true));
+  if (show.has('wk') && D.weeks.length) h += part('بالأسبوع', '<p class="hint">كل أسبوع من السبت للجمعة (الأسابيع اللي فيها حركة بس). تحت التاريخ: الرصيد آخر الأسبوع.</p>' + bins(D.weeks,true));
   if (show.has('mo') && D.months.length) h += part('كل شهر', bins(D.months,false));
-  if (show.has('dc') && D.docs.length) h += part('فواتير الشراء والمرتجعات', tbl('srDocs',['التاريخ','الحركة','القيمة'],D.docs.map(x => `<tr><td>${dispDate(x.date)}</td><td>${x.label}</td><td class="n">${fmtP(x.amount)}</td></tr>`).join('')));
+  if (show.has('dc') && D.docs.length) h += part(D.ret ? 'فواتير الشراء والمرتجع' : 'فواتير الشراء', tbl('srDocs',['التاريخ','الحركة','القيمة'],D.docs.map(x => `<tr><td>${dispDate(x.date)}</td><td>${x.label}</td><td class="n">${fmtP(x.amount)}</td></tr>`).join('')));
   const startItems = h.length;
   h += `<div class="sech"><span>الأصناف اللي جبتها منه (${D.items.filter(o => o.k !== 'rest').length})</span></div>`;
   h += D.items.length ? tbl('srIt', ['الصنف', 'الكمية', 'متوسط السعر', 'القيمة'], D.items.map(o => {
@@ -7103,18 +7107,18 @@ function supRepR(p, D) {
 const SR_PAYS = 20;
 function supComparisonHtml(list, sort) {
   const total = k => list.reduce((n,r) => n + r[k],0);
-  const sign = sort === 'down' ? -1 : 1, key = sort === 'down' ? 'change' : sort;
+  const sign = sort === 'down' || sort === 'diff' ? -1 : 1, key = sort === 'down' ? 'change' : sort;
   list.sort((a,b) => sign * (b[key]-a[key]));
-  return `<div class="stm"><div><span>صافي المسحوبات</span><b>${fmtP(total('net'))}</b></div>
-    <div><span>المدفوع</span><b>${fmtP(total('pay'))}</b></div>
-    <div><span>المدفوع ناقص الصافي</span><b>${fmtP(total('diff'))}</b></div>
-    <div><span>تغيّر الرصيد</span><b>${fmtP(total('change'))}</b></div>
-    <div class="k"><span>رصيد نهاية الفترة</span><b>${fmtP(total('close'))}</b></div></div>
-    <p class="hint">اضغط على المورد للتفاصيل · الرصيد السالب ليك عنده · الحسابات الفرعية خارج الإجمالي</p>` +
+  const W = b => b > 0 ? 'ليه عندك ' + fmtP(b) : b < 0 ? 'ليك عنده ' + fmtP(-b) : 'خالص', tc = total('close');
+  return `<div class="stm"><div><span>المسحوبات</span><b>${fmtP(total('net'))}</b></div>
+    <div><span>المدفوعات</span><b>${fmtP(total('pay'))}</b></div>
+    <div style="grid-column:1/-1"><span>الفرق</span>${srGap(total('diff'))}</div>
+    <div class="k"><span>${tc < 0 ? 'ليك عندهم' : 'ليهم عندك'} آخر الفترة</span><b>${fmtP(Math.abs(tc))}</b></div></div>
+    <p class="hint">${SR_GAP_HINT}</p><p class="hint">اضغط على المورد للتفاصيل. الحسابات الفرعية مش داخلة في الإجمالي.</p>` +
     list.map((r,i) => `<button type="button" class="srLine" data-row="${i}">
-      <span><b>${esc(r.p.name)}</b><b>الرصيد ${fmtP(r.close)} ‹</b></span>
-      <span>صافي ${fmtP(r.net)} · دفع ${fmtP(r.pay)}</span>
-      <small>دفع ناقص الصافي ${fmtP(r.diff)} · الرصيد ${r.change ? (r.change > 0 ? 'زاد ' : 'قل ') + fmtP(Math.abs(r.change)) : 'ثابت'}</small></button>`).join('');
+      <span><b>${esc(r.p.name)}</b><b>${W(r.close)} ‹</b></span>
+      <span>مسحوبات ${fmtP(r.net)} · مدفوعات ${fmtP(r.pay)}</span>
+      <small>الفرق: ${srGap(r.diff)}</small></button>`).join('');
 }
 function supRepModal(p) {
   const t = todayISO(), start = weekStart(t), month = t.slice(0,8)+'01';
@@ -7131,7 +7135,7 @@ function supRepModal(p) {
     <div class="g2" id="srRange"><label>من<input class="inp" type="date" id="srFrom" value="${month}"></label><label>إلى<input class="inp" type="date" id="srTo" value="${t}"></label></div>
     <p class="hint" id="srDates"></p>
     <div id="srShow">${SR_PARTS.map(([k, l]) => `<button type="button" class="btn line sm" data-k="${k}">${l}</button>`).join('')}</div>
-    <select class="inp" id="srSort" aria-label="ترتيب الموردين">${[['close','أكبر رصيد'],['net','أكبر صافي مسحوبات'],['pay','أكبر مدفوعات'],['change','أكبر زيادة في الرصيد'],['down','أكبر انخفاض في الرصيد']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>
+    <select class="inp" id="srSort" aria-label="ترتيب الموردين">${[['close','أكبر رصيد'],['net','أكبر مسحوبات'],['pay','أكبر مدفوعات'],['diff','اتدفع أقل من المسحوبات'],['change','رصيده زاد أكتر'],['down','رصيده قلّ أكتر']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select>
     <div id="srOut" class="srx"></div>
     <div class="mfoot"><div class="mrow3"><button class="btn green" id="srShare" type="button">مشاركة PDF</button>
       <button class="btn gold" id="srPdf" type="button">معاينة PDF</button><button class="btn line" id="srX" type="button">إغلاق</button></div></div>`, true);

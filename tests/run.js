@@ -903,6 +903,15 @@ const T0 = Date.now();
         const k = x => $(`#srShow [data-k=${x}]`); k('wk').click(); const r = [!$('#srOut .srWk'), !k('wk').classList.contains('on')];
         k('op').click(); r.push(!!$('#srOut .srOp') || /مفيش فواتير ليه/.test($('#srOut').textContent));
         k('wk').click(); k('op').click(); r.push(!!$('#srOut .srWk') || !$('#srOut details'), !$('#srOut .srOp')); return r; }), [true, true, true, true, true]);
+      eq('تقرير المورد بكلام بسيط: مسحوبات ومدفوعات والفرق أحمر لو اتدفع أقل وأسود لو أكتر، والمرتجع بيظهر بس لو فيه مرتجع', await A.evaluate(() => {
+        const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim(), col = el => el && getComputedStyle(el).color;
+        const probe = v => { const i = document.createElement('i'); i.style.color = `var(${v})`; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+        const all = $('#srOut').textContent, r = [/المرتجع/.test(all), /صافي|دفع − /.test(all)];
+        const less = $('#srOut .stm .less') || $('#srOut .less'), more = $('#srOut .more');
+        r.push(col(less) === probe('--red'), !more || col(more) === probe('--ink'));
+        $('#srMode [data-m=range]').click(); $('#srFrom').value = '2001-02-01'; $('#srTo').value = '2001-02-28'; $('#srTo').onchange();
+        r.push(!/مرتجع/.test($('#srOut').textContent), /المسحوبات/.test($('#srOut').textContent));
+        $('#srMode [data-m=all]').click(); return r; }), [true, false, true, true, true, true]);
       eq('تقرير المورد: الفترة بتتغير (الشهر ده مفيهوش حاجة للمورد ده)', await A.evaluate(() => { $('#srMode [data-m=m]').click(); return [!$('#srOut .srIt'), /مفيش فواتير شراء/.test($('#srOut').textContent)]; }), [true, true]);
       eq('مقارنة الموردين وفترة صحيحة ثم منع تصدير فترة معكوسة', await A.evaluate(() => {
         closeModal(); supRepModal();

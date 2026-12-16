@@ -178,12 +178,28 @@ const fs=require('node:fs'), path=require('node:path');
   });
   await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
   assert((await p.innerText('.fxHero strong')).includes('85,580'));
-  assert((await p.innerText('[data-fx="weekly:flow"] >> nth=0')).includes('200'));
-  assert((await p.innerText('[data-fx="weekly:flow"] >> nth=1')).includes('70'));
-  // الجمعية اللي لسه متأكدتش: تحذير أحمر في الكارت بقيمتها وأثرها
-  const alarm=await p.innerText('[data-fx=liquidity] .fxAlarm');
-  assert(alarm.includes('مش متأكدة')&&alarm.includes('50'),alarm);
+  const untouched=await state();
+  for(const [key,amount,names,absent] of [
+    ['sales','49,500',['تاجر تجريبي','مشروع تجريبي'],'مورد تجريبي'],
+    ['pay','200',['تاجر تجريبي'],'مشروع تجريبي'],
+    ['ppay','70',['مورد تجريبي'],'تاجر تجريبي'],
+    ['raw','68,500',['مورد تجريبي','سابك','مبلور'],'حبر']
+  ]){
+    const link=p.locator('[data-fx="weekly:'+key+'"]');
+    assert((await link.innerText()).includes(amount));
+    await link.click();
+    const detail=await p.innerText('.fxDetail');
+    assert(names.every(n=>detail.includes(n))&&!detail.includes(absent),detail);
+    assert((await p.locator('.fxDetail .fxRow b').first().innerText()).includes(amount));
+    assert.equal(await p.locator('.fxDetail .fxRow').count(),key==='sales'||key==='raw'?3:2);
+    await snap('week-'+key);
+    await p.click('.fxDetail [data-fx=close]');
+  }
+  assert.equal(await state(),untouched);
+  assert.equal(await p.locator('[data-fx=liquidity] .fxAlarm').count(),0);
   await p.click('[data-fx=liquidity]');
+  const alarm=await p.innerText('.fxDetail .fxAlarm');
+  assert(alarm.includes('مش متأكدة')&&alarm.includes('50'),alarm);
   await p.click('.fxPlan summary');
   await p.fill('.fxPlan [name=due]',await p.evaluate(()=>todayISO()));
   await p.click('.fxPlan [data-fx^="rule:"]');

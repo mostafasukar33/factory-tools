@@ -54,7 +54,7 @@
 | المرتبات / قبض العمال / تطبيق المرتبات | `payroll.html` (+ `payroll.webmanifest`؛ الأرشيف بالشهر باليوم `weekSplit`/`archiveMonths`) |
 | النحاس / تكلفة لفة السلك (جوه تطبيق حسن) | `payroll.html` (تبويب `#c`، `drawCu`، والحسبة `cuCalc` في `engine`) |
 | الاختبارات | `tests/run.js` (الحسابات/التسليم/السوق)، `tests/payroll.js` (المرتبات) |
-| الخطط | `plans/factory-summary.md` (ملخص المصنع)، `plans/market-app.md`، `plans/payroll-app.md`، `plans/cash-ledger.md` (دفتر الخزنة بالتاريخ) |
+| الخطط | `plans/factory-summary.md` (ملخص المصنع)، `plans/market-app.md`، `plans/payroll-app.md`، `plans/cash-ledger.md` (دفتر الخزنة بالتاريخ)، `plans/partner-customer.md` (شريك في عميل، الشريك الممول) |
 | الشكل / الألوان والخطوط (الحسابات والسوق) | `lib/ui.css` |
 | الفتح السريع والتحديث لوحده (الحسابات والسوق) | `sw.js` + `lib/swup.js` |
 | الأيقونات المرسومة بدل الإيموجي (الحسابات والسوق) | `lib/icons.js` |

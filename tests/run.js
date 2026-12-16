@@ -933,6 +933,23 @@ const T0 = Date.now();
         const names = $$('.srLine b:first-child').map(b => b.textContent);
         return [names.includes('مورد تقرير تجربة'), names.includes('مورد تجربة ساكت')];
       }), [true, false]);
+      {   // الرجوع بالسحب (بطلبه 16/12/2026): المعاينة ← التقرير ← صفحة المورد، خطوة خطوة ومن غير ما يخرج برّه
+        await A.evaluate(() => { closeModal(); go('p/p_sr1'); }); await A.settle(300);
+        await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srMode');
+        await A.click('#srPdf'); await A.waitForSelector('#pvX', {timeout: 30000});
+        await A.evaluate(() => history.back()); await A.waitForFunction(() => !!$('#srMode') && !$('#pvX'));
+        const r1 = await A.evaluate(() => [location.hash, $('#srMode .on').dataset.m]);
+        await A.evaluate(() => history.back()); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+        const r2 = await A.evaluate(() => location.hash);
+        await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srX'); await A.click('#srX'); await A.settle(300);
+        await A.evaluate(() => history.back()); await A.waitForFunction(() => location.hash !== '#p/p_sr1');
+        eq('الرجوع بالسحب: من المعاينة للتقرير، ومن التقرير لصفحة المورد، والقفل بالزرار مبيضيّعش رجوع', [r1, r2], [['#p/p_sr1', 'all'], '#p/p_sr1']);
+        await A.evaluate(() => { go('rep'); }); await A.settle(300);
+        await A.evaluate(() => { supRepModal(); $('#srMode [data-m=all]').click(); $$('.srLine').find(b => b.textContent.includes('مورد تقرير تجربة')).click(); });
+        await A.evaluate(() => history.back()); await A.waitForFunction(() => !!$('.srLine'));
+        await A.evaluate(() => history.back()); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+        eq('الرجوع بالسحب في مقارنة الموردين: من تفاصيل المورد للقايمة، وبعدين تتقفل وتفضل في التقارير', await A.evaluate(() => location.hash), '#rep');
+      }
       await A.evaluate(() => { closeModal(); db = JSON.parse(window.__srKeep); delete window.__srKeep; reindex(); flushSave(); go('home'); }); await A.settle(300);
     }
     sec('٩) قفل الفترة');

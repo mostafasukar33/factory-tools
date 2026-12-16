@@ -2009,6 +2009,14 @@ function modal(html, wide) { $('#modal').className = 'modal' + (wide ? ' wide' :
 /* المؤشر يروح لأول خانة بعد ما النافذة تفتح، إلا لو المستخدم لحق ودخل خانة تانية (على موبايل بطيء كان بيرجّع المؤشر للمبلغ والكلام يتكتب فيه) */
 function focusSoon(sel, ms) { setTimeout(() => { const el = $(sel), a = document.activeElement; if (!el || (a && a !== el && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; el.focus(); }, ms); }
 function closeModal() { $('#mask').classList.remove('on'); $('#modal').innerHTML = ''; }
+/* الرجوع بالسحب جوه النوافذ (بطلبه 16/12/2026): تقرير المورد والمعاينة بيحطوا خطوة في تاريخ الصفحة (نفس العنوان)، فالسحب بيرجع خطوة واحدة
+   (المعاينة ← التقرير ← المورد) بدل ما يخرج من صفحة المورد كلها. mdlPush(اللي يحصل لما يرجع)، وmdlDone() لما تتقفل بزرار */
+const mdlStack = []; let mdlSkip = 0, mdlId = 0;   // كل خطوة {id, fn}، والخطوة في التاريخ {mdl: id}
+function mdlPush(fn) { try { const id = ++mdlId; history.pushState({mdl: id}, ''); mdlStack.push({id, fn}); } catch (e) {} }
+/* إحنا واقفين على صفحة عادية أو على خطوة النافذة المفتوحة دلوقتي؟ (غير كده خطوة قديمة اتقفلت بطريقة تانية: بنعدّيها) */
+const mdlLive = () => { const id = history.state && history.state.mdl; return !id || (mdlStack.length > 0 && mdlStack[mdlStack.length - 1].id === id); };
+function mdlDone() { if (!mdlStack.length) return; mdlStack.pop(); mdlSkip++; history.back(); }
+function mdlClear() { const n = mdlStack.length; if (!n) return; mdlStack.length = 0; mdlSkip++; history.go(-n); }
 function confirmBox(msg, okLabel = 'تأكيد', danger = false) {
   return new Promise(res => {
     modal(`<p>${esc(msg)}</p><div class="g2"><button class="btn ${danger ? 'red' : 'gold'}" id="cOk">${esc(okLabel)}</button><button class="btn line" id="cNo">إلغاء</button></div>`);
@@ -6899,16 +6907,18 @@ function buildReportPages(R) {
   pages.forEach((x, i) => x.querySelector('.pn').textContent = `صفحة ${i + 1} من ${pages.length}`);
   return pages;
 }
-async function exportReport(R, how, fileName) {
+async function exportReport(R, how, fileName, onBack) {   // onBack: يرجّع للنافذة اللي قبل المعاينة (تقرير المورد)
   modal('<p style="text-align:center">جاري تجهيز التقرير…</p>');
   let res;
   try { res = await pagesToPdf(() => buildReportPages(R), `${R.title} - ${R.period}`, fileName); }
-  catch (e) { closeModal(); console.error(e); toast('حصلت مشكلة في تجهيز الـ PDF، جرّب تاني.'); return; }
+  catch (e) { if (onBack) onBack(); else closeModal(); console.error(e); toast('حصلت مشكلة في تجهيز الـ PDF، جرّب تاني.'); return; }
   closeModal();
-  if (how === 'share') return shareFile(res, R.title);
+  if (how === 'share') { if (onBack) onBack(); return shareFile(res, R.title); }
+  const back = () => onBack ? onBack() : closeModal();
+  mdlPush(back);
   modal(`<div class="pvz">${res.imgs.map(u => `<img src="${u}" alt="">`).join('')}</div>${res.pages > res.imgs.length ? `<p class="hint">(المعاينة بتعرض أول ${res.imgs.length} صفحات من ${res.pages})</p>` : ''}
     <div class="stack"><button class="btn green" id="pvShare">ابعت واتساب</button><button class="btn gold" id="pvDl">تنزيل PDF</button><button class="btn line" id="pvX">إغلاق</button></div>`, true);
-  $('#pvX').onclick = closeModal; $('#pvDl').onclick = () => downloadBlob(res.blob, res.name); $('#pvShare').onclick = () => { closeModal(); shareFile(res, R.title); };
+  $('#pvX').onclick = () => { mdlDone(); back(); }; $('#pvDl').onclick = () => downloadBlob(res.blob, res.name); $('#pvShare').onclick = () => { mdlDone(); back(); shareFile(res, R.title); };
   pvZoom($('#modal .pvz'));
 }
 /* ====================== تقرير المورد (بطلبه 13/12/2026) ======================
@@ -7121,7 +7131,7 @@ function supRepR(p, D, show = srShow) {
   const top = `<div class="sbox srs">${a.join('')}</div>${fin}` + (D.percent !== null ? `<p class="pnote">اتدفع ${D.percent}٪ من المسحوبات · الفرق = المدفوعات ناقص المسحوبات، وبالأحمر لو المدفوع أقل</p>` : '');
   const mv = D.ret ? 'المسحوبات بعد المرتجع' : 'المسحوبات', parts = [];
   if (show.has('wk') && D.weeks.length) parts.push({title: 'بالأسبوع (من السبت للجمعة)',
-    cols: [{h: 'الأسبوع', w: 26, c: 'l'}, {h: mv, w: 18, c: 'n'}, {h: 'المدفوعات', w: 18, c: 'n'}, {h: 'الفرق', w: 19, c: 'n'}, {h: 'الرصيد آخر الأسبوع', w: 19, c: 'b'}],
+    cols: [{h: 'الأسبوع', w: 32, c: 'dt'}, {h: mv, w: 16, c: 'n'}, {h: 'المدفوعات', w: 16, c: 'n'}, {h: 'الفرق', w: 18, c: 'n'}, {h: 'الرصيد آخر الأسبوع', w: 18, c: 'b'}],
     rows: D.weeks.map(x => { const end = addDays(x.m, 6), d = x.p - x.g;
       return {cells: [dispDate(D.f && D.f > x.m ? D.f : x.m) + ' – ' + dispDate(D.t && D.t < end ? D.t : end), fmtP(x.g), fmtP(x.p), gap(d), fmtP(Math.abs(x.balance))], cc: [, , , d < 0 ? 'less' : '']}; })});
   if (show.has('it') && D.items.length) parts.push({title: 'الأصناف', cols: [{h: 'الصنف', w: 44, c: 'l'}, {h: 'الكمية', w: 18, c: 'q'}, {h: 'متوسط السعر', w: 16, c: 'n'}, {h: 'القيمة', w: 22, c: 'b'}],
@@ -7149,7 +7159,7 @@ function supComparisonHtml(list, sort) {
       <span>مسحوبات ${fmtP(r.net)} · مدفوعات ${fmtP(r.pay)}</span>
       <small>الفرق: ${srGap(r.diff)}</small></button>`).join('');
 }
-function supRepModal(p) {
+function supRepModal(p, st) {   // st: الرجوع من المعاينة لنفس الفترة والاختيار (من غير خطوة تاريخ جديدة)
   const t = todayISO(), start = weekStart(t), month = t.slice(0,8)+'01';
   const periods = {
     w:['الأسبوع',start,t], prev:['السابق',addDays(start,-7),addDays(start,-1)],
@@ -7157,8 +7167,9 @@ function supRepModal(p) {
     quarter:['٣ شهور',addDays(addDays(month,-1).slice(0,8)+'01',-1).slice(0,8)+'01',t],
     y:['السنة',t.slice(0,4)+'-01-01',t], all:['من الأول','',t], range:['فترة',month,t]
   };
-  let mode = p ? 'all' : 'm', allP = false, D = null, sort = 'close';   /* من صفحة المورد: من الأول (بطلبه 15/12/2026) */
-  const compare = !p;
+  let mode = st ? st.mode : p ? 'all' : 'm', allP = false, D = null, sort = st ? st.sort : 'close';   /* من صفحة المورد: من الأول (بطلبه 15/12/2026) */
+  const compare = st ? st.compare : !p;
+  if (!st) { if (!$('#mask').classList.contains('on')) mdlStack.length = 0; mdlPush(() => closeModal()); }
   modal(`<h3 id="srTitle"></h3>
     <div class="seg" id="srMode">${Object.entries(periods).map(([k,[l]]) => `<button type="button" data-m="${k}">${l}</button>`).join('')}</div>
     <div class="g2" id="srRange"><label>من<input class="inp" type="date" id="srFrom" value="${month}"></label><label>إلى<input class="inp" type="date" id="srTo" value="${t}"></label></div>
@@ -7191,6 +7202,7 @@ function supRepModal(p) {
       out.innerHTML = supComparisonHtml(list,sort);
       $$('#srOut [data-row]').forEach(b => b.onclick = () => {
         p = list[b.dataset.row].p; allP = false; upd(); $('#modal').scrollTop = 0;
+        mdlPush(() => { p = null; upd(); $('#modal').scrollTop = 0; });   // السحب من تفاصيل المورد يرجّع للمقارنة
       });
       return;
     }
@@ -7203,12 +7215,17 @@ function supRepModal(p) {
   $('#srSort').onchange = e => { sort = e.target.value; upd(); };
   $('#srFrom').onchange = $('#srTo').onchange = upd;
   $('#srX').onclick = () => {
+    mdlDone();
     if (compare && p) { p = null; upd(); $('#modal').scrollTop = 0; }
     else closeModal();
   };
-  const run = how => { if (D && p) exportReport(supRepR(p,D),how); };
+  if (st && st.mode === 'range') { $('#srFrom').value = st.f; $('#srTo').value = st.t; }
+  const run = how => { if (!D || !p) return; const S = {mode, sort, compare, f: $('#srFrom').value, t: $('#srTo').value}, pp = p;
+    exportReport(supRepR(p,D), how, undefined, () => supRepModal(pp, S)); };
   $('#srShare').onclick = () => run('share');
   $('#srPdf').onclick = () => run('preview');
+  /* راجع من المعاينة لتفاصيل مورد فتحته من المقارنة: خطوة «ارجع للمقارنة» تبقى بتاعة النافذة الجديدة */
+  if (st && compare && p && mdlStack.length > 1) mdlStack[mdlStack.length - 1].fn = () => { p = null; upd(); $('#modal').scrollTop = 0; };
   upd();
 }
 /* اسم الملف: نضيف، من غير علامات الاتجاه الخفية (اللي كانت بتلخبط الاسم) */
@@ -8042,18 +8059,26 @@ try { history.scrollRestoration = 'manual'; } catch (e) {}
 const scrollMap = {}; let curH = location.hash, scrollHold = false, popNav = false;
 addEventListener('scroll', () => { if (!scrollHold) scrollMap[curH] = window.scrollY; }, {passive: true});
 addEventListener('popstate', () => { popNav = true; document.documentElement.classList.add('popnav'); });
+addEventListener('popstate', () => {   // خطوة نافذة (mdlPush): نفس العنوان فمفيش hashchange، فبنرجّع علامة الرجوع زي ما كانت
+  if (location.hash !== curH) { mdlStack.length = 0; mdlSkip = 0; if (!mdlLive()) history.back(); return; }
+  popNav = false; document.documentElement.classList.remove('popnav');
+  if (mdlSkip) { mdlSkip--; if (!mdlLive()) history.back(); return; }
+  if (!$('#mask').classList.contains('on')) mdlStack.length = 0;   // النافذة اتقفلت من غير زرارها: الخطوات القديمة ملهاش لازمة
+  const top = mdlStack.pop(); if (top) top.fn();
+  if (!mdlLive()) history.back();
+});
 addEventListener('hashchange', () => {
   const want = scrollMap[location.hash] || 0, back = popNav && !isWide();
   if (!popNav) document.documentElement.classList.remove('popnav');   // التنقل العادي بيرجّع الظهور التدريجي
   const newParty = location.hash.startsWith('#p/') && location.hash !== curH;
   if (!isWide()) kbClose();   // الموبايل: الكيبورد يتقفل صح قبل ما الصفحة تتغير (البحث وانت بتفتح عميل)
-  scrollHold = true; curH = location.hash; closeModal(); route();
+  scrollHold = true; curH = location.hash; closeModal(); mdlStack.length = 0; mdlSkip = 0; route();
   if (routeKeep) { if (newParty && $('#p-party')) ppLand(); }   // صفحة الحساب فوق القايمة: القايمة مكانها زي ما هو
   else if (location.hash !== lastHash) window.scrollTo(0, back ? want : 0);
   popNav = false; lastHash = location.hash;
   requestAnimationFrame(() => requestAnimationFrame(() => { scrollHold = false; }));
 });
-$('#mask').addEventListener('click', e => { if (e.target.id === 'mask' && !$('#modal').querySelector('#emOk,#pmOk,#cpOk,#fgGo,#rpOk,#dcOk,#pyOk,#txOk,#evOk,#ecOk,#opOk,#adOk,#ccOk,#bcOk,#apOk,#mvOk,#rtOk,#drGo')) closeModal(); });
+$('#mask').addEventListener('click', e => { if (e.target.id === 'mask' && !$('#modal').querySelector('#emOk,#pmOk,#cpOk,#fgGo,#rpOk,#dcOk,#pyOk,#txOk,#evOk,#ecOk,#opOk,#adOk,#ccOk,#bcOk,#apOk,#mvOk,#rtOk,#drGo')) { closeModal(); mdlClear(); } });
 
 showLock();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});

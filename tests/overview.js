@@ -17,7 +17,7 @@ const fs=require('node:fs'), path=require('node:path');
   await p.goto('https://fixture.invalid/accounts.html');
   const pin=String(100000+Math.floor(Math.random()*900000));
   await p.fill('#suP',pin);await p.fill('#suP2',pin);await p.click('#suGo');
-  await p.waitForSelector('#fxBody:not(.fxOld) .fxStock');
+  await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
   await p.evaluate(()=>{
     ensureVaults();
     const now=todayISO();
@@ -38,16 +38,16 @@ const fs=require('node:fs'), path=require('node:path');
     reindex();Overview.draw();
   });
   const snap=async n=>{if(process.argv[2])await p.screenshot({path:path.join(process.argv[2],n+'.png'),animations:'disabled'})};
-  await p.waitForSelector('#fxBody:not(.fxOld) .fxStock');
+  await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
   await p.evaluate(()=>document.fonts.ready);
   assert.equal(await p.locator('nav #fxHome').count(),1);
-  assert((await p.innerText('#fxBody')).includes('465'));
+  assert((await p.innerText('#fxBody')).includes('0.95 طن'));
   await p.waitForSelector('#toast',{state:'hidden',timeout:12000});
   const state=()=>p.evaluate(()=>JSON.stringify([db.entries,db.txs,db.sets]));
   const before=await state();
   for(const width of [320,375,390,430,1440]){
     await p.setViewportSize({width,height:844});
-    await p.waitForSelector('#fxBody:not(.fxOld) .fxStock');
+    await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(width<1000)assert.equal(await p.locator('nav :is(a,button):visible').count(),6);
     if(width<1000)assert(await p.evaluate(()=>{
@@ -57,6 +57,58 @@ const fs=require('node:fs'), path=require('node:path');
     if(width===390||width===1440)await snap('summary-'+width);
   }
   await p.setViewportSize({width:390,height:844});
+  assert.equal(await p.locator('#fxExtra').evaluate(x=>x.open),false);
+  assert((await p.textContent('#fxExtra')).includes('465'));
+  await p.click('[data-fx=liquidity]');
+  await p.waitForSelector('#fxFloor');
+  await snap('liquidity');
+  await p.click('.fxDetail [data-fx=close]');
+  const result=await p.evaluate(()=>{
+    const sat='2027-01-02', rows=[];
+    for(let i=-10;i<=4;i++){
+      const d=addDays(sat,i*7);
+      for(const [offset,kind,amt] of [[0,'exp',100],[1,'pay',300],[5,'ppay',500],[6,'exp',50]])
+        rows.push({date:addDays(d,offset),kind,amt});
+    }
+    const q=Overview.forecast(rows,sat,1000), fri=Overview.forecast(rows,addDays(sat,-1),500);
+    const key='جمعية|أ', cfg={floor:200,rules:[{key,since:sat,due:sat,end:sat,turn:sat,amount:80,cycle:'week'}]};
+    const plan=(n)=>Overview.forecast([...rows,{date:sat,key,kind:'exp',amt:n},{date:sat,key,kind:'inc',amt:80}],sat,1000-n,cfg);
+    const error=[];
+    for(let i=0;i<28;i++){
+      const t=addDays(sat,i), end=addDays(weekStart(t),6);
+      const a=Overview.forecast(rows.filter(r=>r.date<=t),t,1000);
+      const actual=rows.filter(r=>r.date>t&&r.date<=end&&r.kind!=='pay').reduce((n,r)=>n+r.amt,0);
+      error.push(Math.abs(a.spend+a.need-actual));
+    }
+    const outlier=Overview.forecast([...rows,{date:addDays(sat,-2),kind:'ppay',amt:5000}],sat,100);
+    return [[q.paid,q.collected,q.spend,q.reserve,q.available,q.need,q.balance,q.receipts],
+      [fri.paid,fri.collected,fri.need,fri.spend], [plan(0).held,plan(20).held,plan(80).held,plan(0).available,plan(80).available,plan(0).turns.length],
+      Math.max(...error),outlier.unusual,outlier.balance<0];
+  });
+  assert.deepEqual(result,[[0,0,50,100,850,500,350,300],[500,300,0,0],[80,60,0,670,670,1],0,true,true]);
+  const validation=await p.evaluate(()=>{
+    // Vary the weekly spend and add a single exceptional supplier payment.
+    const rows=[], start='2026-09-05';
+    for(let i=0;i<12;i++){
+      const d=addDays(start,i*7);
+      rows.push({date:d,kind:'pay',amt:10000},{date:addDays(d,3),kind:'exp',amt:1000+100*(i%3)},
+        {date:addDays(d,5),kind:'ppay',amt:i===9?14000:6000});
+    }
+    let total=0,shortfalls=0;
+    for(let i=56;i<84;i++){
+      const date=addDays(start,i), end=addDays(weekStart(date),6);
+      const past=rows.filter(r=>r.date<=date);
+      const remaining=rows.filter(r=>r.date>date&&r.date<=end&&r.kind!=='pay').reduce((s,r)=>s+r.amt,0);
+      const q=Overview.forecast(past,date,9000);
+      total+=Math.abs(q.spend+q.need-remaining);
+      if(remaining>9000)shortfalls++;
+    }
+    return {days:28,meanAbsoluteErrorPiasters:Math.round(total/28),shortfalls};
+  });
+  console.log('Synthetic rolling validation',validation);
+  assert.equal(validation.shortfalls,5);
+  assert(validation.meanAbsoluteErrorPiasters>0);
+  await p.click('#fxExtra>summary');
   await p.click('[data-fx="period:week"]');
   await p.click('[data-fx="intake"]');
   assert.equal(await p.inputValue('#fxPeriod'),'week');
@@ -71,6 +123,32 @@ const fs=require('node:fs'), path=require('node:path');
     await p.click('.fxDetail [data-fx=close]');
   }
   assert.equal(await state(),before);
+  await p.evaluate(()=>{
+    const date=todayISO(), vault=db.vaults[0].id;
+    db.vaults.push({id:MKV,name:'اختبار',open:100000,del:false});
+    for(const [kind,party,amt] of [['pay','aa',20000],['ppay','cc',7000]]){
+      const e={id:newId('e_'),date,kind,party,amt,vault:MKV,hist:[],at:nowS(),upd:1};
+      applyAmounts(e);db.entries.push(e);
+    }
+    for(const [type,amt,props] of [['tr',10000,{to:MKV}],['exp',5000,{note:'جمعية تجريبية'}],['exp',9000,{nv:1}],['exp',1000,{del:true}]]){
+      db.txs.push({id:newId('t_'),date,type,amt,vault,cat:'c_exp1',hist:[],at:nowS(),upd:1,...props});
+    }
+    reindex(); Overview.draw();
+  });
+  await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
+  assert((await p.innerText('.fxHero strong')).includes('85,580'));
+  assert((await p.innerText('[data-fx="weekly:flow"] >> nth=0')).includes('200'));
+  assert((await p.innerText('[data-fx="weekly:flow"] >> nth=1')).includes('70'));
+  await p.click('[data-fx=liquidity]');
+  await p.click('.fxPlan summary');
+  await p.fill('.fxPlan [name=due]',await p.evaluate(()=>todayISO()));
+  await p.click('.fxPlan [data-fx^="rule:"]');
+  assert.equal(await p.evaluate(()=>getSet('fxLiquidity',{}).rules[0].amount),5000);
+  assert((await p.innerText('.fxDetail')).includes('50'));
+  await p.fill('#fxFloor','1200');
+  await p.click('[data-fx=floor]');
+  assert.equal(await p.evaluate(()=>getSet('fxLiquidity',{}).floor),120000);
+  await p.click('.fxDetail [data-fx=close]');
   await p.click('nav button[data-go=home]');
   await p.waitForSelector('#p-home.on');
   await p.click('#fxHome');await p.waitForSelector('#p-overview.on');

@@ -869,7 +869,9 @@ const T0 = Date.now();
           cmp: [cm('7771').best, cm('7771').bestN, cm('7771').diff, cm('كرتونة').best, cm('كرتونة').diff],
           flow: [M.net, M.diff, M.change, M.percent, M.docs.length],
           opens: D.opens.map(x => [x.e.id, x.rem]), credit: D.credit, avgDays: D.avgDays,
-          pdfSum: JSON.stringify(supRepR(P.get('p_sr1'), D).sum.map(x => x[0])),
+          pdfSum: (() => { const R = supRepR(P.get('p_sr1'), D, new Set(['wk', 'mo', 'it', 'py', 'dc', 'op'])), d = document.createElement('div'); d.innerHTML = R.top;
+            return [[...d.querySelectorAll('.sbox span')].map(x => x.textContent), (d.querySelector('.less b')?.textContent || '').startsWith('أقل بـ '), R.parts.map(x => x.title)]; })(),
+          pdfOff: supRepR(P.get('p_sr1'), D, new Set(['py'])).parts.map(x => x.title),
           across: supplierComparison(M.f,M.t).find(r => r.p.id === 'p_sr1').close,
           days: ['2026-12-26','2027-01-01','2027-01-02'].map(weekStart),
           zeros: [supplierFlow([{kind:'ppay',date:'2026-01-01',dr:500}], '', '').percent,
@@ -886,7 +888,9 @@ const T0 = Date.now();
       eq('تقرير المورد: سعره جنب أرخص مورد تاني في نفس الصنف', R.cmp, [5900, 'مورد تقرير تاني', 3.4, 4500, 11.1]);
       eq('صافي الفترة والفرق وتغير الرصيد بعد التسوية', R.flow, [6290000,-2290000,2270000,63.6,2]);
       eq('اللي لسه مدفوعتش (على جنب): الأقدم بيتسدد الأول ومجموعها = الرصيد، ومتوسط الأيام', [R.opens, R.credit, R.avgDays], [[['e_sr1', 3119000], ['e_sr3', 6300000]], 0, 24]);
-      eq('الورقة اللي بتتبعتله زي ما كانت: جبنا كام واتدفع كام بس (من غير صافي ولا فرق)', R.pdfSum, JSON.stringify(['رصيد أول المدة', 'إجمالي المشتريات', 'المرتجعات', 'إجمالي المدفوعات', 'خصومات']));
+      eq('ورقة المورد زي الشاشة: كروت الملخص (والمرتجع لأن فيه مرتجع) والفرق بالأحمر، والجداول المختارة بس من غير كل شهر واللي لسه مدفوعتش', R.pdfSum,
+        [['رصيد أول المدة (ليكم)', 'المشتريات', 'المرتجع', 'المسحوبات بعد المرتجع', 'المدفوعات', 'خصومات', 'الفرق', 'الرصيد المستحق لكم'], true, ['بالأسبوع (من السبت للجمعة)', 'الأصناف', 'الدفعات (2)', 'فواتير الشراء والمرتجع']]);
+      eq('ورقة المورد: الأقسام اللي اتشالت من الشاشة بتتشال من الورقة', R.pdfOff, ['الدفعات (2)']);
       eq('المقارنة تطابق الكشف', R.across, 9419000);
       eq('السبت للجمعة عبر السنة', R.days, ['2026-12-26','2026-12-26','2027-01-02']);
       eq('لا نسبة عند صافي صفر أو سالب', R.zeros, [null,null]);

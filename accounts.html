@@ -447,6 +447,12 @@ nav svg{width:26px;height:26px}
 .pg .sum .f{display:flex;justify-content:space-between;align-items:center;background:#111;color:#DAAE57;padding:10px 14px;border-radius:8px;margin-top:8px;font-size:18px;font-weight:800}
 .pg .sum .f b{font-size:26px;color:#fff;direction:ltr;font-weight:800}
 .pg tr.sub td{background:#F7F2E4 !important;font-weight:800}
+/* ورقة تقرير المورد (بطلبه 16/12/2026): كروت زي الشاشة، والفرق أحمر لو المدفوع أقل */
+.pg .sbox.srs{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}.pg .sbox.srs b{font-size:22px}
+.pg .sbox.srk{grid-template-columns:1fr}.pg .sbox.srk .k{padding:10px}.pg .sbox.srk span{font-size:17px}.pg .sbox.srk b{font-size:32px}
+.pg .sbox .less b,.pg td.less{color:#C62828}
+.pg .pnote{font-size:14.5px;font-weight:700;color:#555;margin:-4px 2px 12px;flex:none}
+.pg .ptl{font-size:18px;font-weight:800;color:#111;border-right:6px solid #DAAE57;padding:2px 10px;margin:14px 0 8px;flex:none}
 .pg table.ivc td{font-size:16px}.pg table.ivc td:first-child{white-space:normal}.pg table.ivc tr:nth-child(even) td{background:#fff}
 .pg tr.grp td{background:#111 !important;color:#DAAE57;text-align:right;font-weight:800;font-size:17px;padding:6px 12px;border-color:#111}
 .pg tr.grp.sub td{background:#EFE6CF !important;color:#111;border-color:#CBBE9B;border-top:2px solid #9C7420}
@@ -6861,21 +6867,31 @@ function buildReportPages(R) {
     box.appendChild(pg); return {pg, inn: pg.querySelector('.in')};
   };
   const over = (inn, el) => el.getBoundingClientRect().bottom > inn.getBoundingClientRect().bottom - 16;
-  const mkTable = () => { const t = document.createElement('table'); if (R.ivc) t.className = 'ivc'; t.innerHTML = `<colgroup>${R.cols.map(c => `<col style="width:${c.w}%">`).join('')}</colgroup><thead><tr>${R.cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody></tbody>`; return t; };
-  let pg = shell(true), tbl = mkTable(); pg.inn.appendChild(tbl);
-  const N = R.cols.length;
-  R.rows.forEach(r => {
-    const tr = document.createElement('tr'); tr.className = r.cls || '';
-    if (r.grp !== undefined) { tr.className = 'grp' + (r.sub ? ' sub' : ''); tr.innerHTML = `<td colspan="${N}">${esc(r.grp)}</td>`; }   // عنوان قسم أو شحنة
-    else if (r.foot) tr.innerHTML = `<td class="l" colspan="${N - 1}">${esc(r.foot[0])}</td><td class="n">${esc(r.foot[1])}</td>`;   // بيان ومبلغ
-    else tr.innerHTML = r.cells.map((x, i) => `<td class="${R.cols[i].c === 'b' ? 'b' : R.cols[i].c}">${esc(x)}</td>`).join('');
-    tbl.tBodies[0].appendChild(tr);
-    if (over(pg.inn, tr) && tbl.tBodies[0].rows.length > 1) {
-      const prev = tr.previousElementSibling, mv = prev && prev.classList.contains('grp') ? [prev, tr] : [tr];   // العنوان ميفضلش لوحده آخر الصفحة
-      mv.forEach(x => x.remove()); pg = shell(false); tbl = mkTable(); pg.inn.appendChild(tbl); mv.forEach(x => tbl.tBodies[0].appendChild(x));
-    }
+  let pg = shell(true), tbl;
+  /* كروت الملخص فوق (R.top) وأكتر من جدول كل واحد بعنوانه (R.parts): ورقة تقرير المورد بس (بطلبه 16/12/2026). باقي التقارير زي ما هي */
+  if (R.top) { const tp = document.createElement('div'); tp.innerHTML = R.top; [...tp.children].forEach(x => pg.inn.appendChild(x)); }
+  const parts = R.parts || [{cols: R.cols, rows: R.rows}];
+  parts.forEach(P0 => {
+    const cols = P0.cols, N = cols.length;
+    const mkT = () => { const t = document.createElement('table'); if (R.ivc) t.className = 'ivc'; t.innerHTML = `<colgroup>${cols.map(c => `<col style="width:${c.w}%">`).join('')}</colgroup><thead><tr>${cols.map(c => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody></tbody>`; return t; };
+    let ttl = null;
+    if (P0.title) { ttl = document.createElement('div'); ttl.className = 'ptl'; ttl.textContent = P0.title; pg.inn.appendChild(ttl); }
+    tbl = mkT(); pg.inn.appendChild(tbl);
+    if (ttl && over(pg.inn, tbl)) { ttl.remove(); tbl.remove(); pg = shell(false); pg.inn.appendChild(ttl); pg.inn.appendChild(tbl); }   // العنوان مع أول الجدول
+    P0.rows.forEach(r => {
+      const tr = document.createElement('tr'); tr.className = r.cls || '';
+      if (r.grp !== undefined) { tr.className = 'grp' + (r.sub ? ' sub' : ''); tr.innerHTML = `<td colspan="${N}">${esc(r.grp)}</td>`; }   // عنوان قسم أو شحنة
+      else if (r.foot) tr.innerHTML = `<td class="l" colspan="${N - 1}">${esc(r.foot[0])}</td><td class="n">${esc(r.foot[1])}</td>`;   // بيان ومبلغ
+      else tr.innerHTML = r.cells.map((x, i) => `<td class="${cols[i].c === 'b' ? 'b' : cols[i].c}${r.cc && r.cc[i] ? ' ' + r.cc[i] : ''}">${esc(x)}</td>`).join('');
+      tbl.tBodies[0].appendChild(tr);
+      if (over(pg.inn, tr) && tbl.tBodies[0].rows.length > 1) {
+        const prev = tr.previousElementSibling, mv = prev && prev.classList.contains('grp') ? [prev, tr] : [tr];   // العنوان ميفضلش لوحده آخر الصفحة
+        mv.forEach(x => x.remove()); pg = shell(false); tbl = mkT(); pg.inn.appendChild(tbl); mv.forEach(x => tbl.tBodies[0].appendChild(x));
+      }
+    });
+    if (!P0.rows.length) { const tr = document.createElement('tr'); tr.innerHTML = `<td colspan="${N}">مفيش حاجة في التقرير ده</td>`; tbl.tBodies[0].appendChild(tr); }
   });
-  if (!R.rows.length) { const tr = document.createElement('tr'); tr.innerHTML = `<td colspan="${R.cols.length}">مفيش حاجة في التقرير ده</td>`; tbl.tBodies[0].appendChild(tr); }
+  if (!R.fin) { const pages = [...box.children]; pages.forEach((x, i) => x.querySelector('.pn').textContent = `صفحة ${i + 1} من ${pages.length}`); return pages; }
   const sum = document.createElement('div'); sum.className = 'sum';
   sum.innerHTML = R.sum.map(([a, b, st]) => `<div class="l ${st || ''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('') + `<div class="f"><span>${esc(R.fin[0])}</span><b>${esc(R.fin[1])} <small style="font-size:15px;color:#DAAE57">${CUR}</small></b></div>`;
   pg.inn.appendChild(sum); if (over(pg.inn, sum)) { sum.remove(); pg = shell(false); pg.inn.appendChild(sum); }
@@ -7092,17 +7108,30 @@ function supRepHtml(p, D, allPays, show = srShow) {
     + (D.credit ? `<p class="hint">دفعتله زيادة ${fmtP(D.credit)} (ليك عنده).</p>` : ''));
   return h;
 }
-/* الورقة اللي بتتبعت للمورد: نفس صفحات التقارير (buildReportPages)، زي ما كانت (بطلبه 15/12/2026): جبنا منه كام واتدفعله كام والأصناف والدفعات بس.
-   من غير المقارنة بالموردين ولا "كل شهر" ولا الأسابيع ولا الفواتير اللي لسه مدفوعتش */
-function supRepR(p, D) {
-  const rows = [];
-  D.items.forEach(o => rows.push({cells: [o.name, supQty(o), o.avg !== null ? fmtP(o.avg) : '', fmtP(o.v)], cls: o.v < 0 ? 'ret' : ''}));
-  if (D.pays.length) { rows.push({grp: `الدفعات (${D.pays.length})`}); D.pays.forEach(x => rows.push({foot: [`${dispDate(x.e.date)} — ${x.a < 0 ? 'شيك مرتجع' : 'دفعة'}`, fmtP(x.a)]})); }
-  const sum = [...(D.f || D.open ? [[D.f ? 'رصيد أول الفترة' : 'رصيد أول المدة', fmtP(D.open)]] : []), ['إجمالي المشتريات', fmtP(D.pur)], ...(D.ret ? [['المرتجعات', fmtP(D.ret)]] : []),
-    ['إجمالي المدفوعات', fmtP(D.pay)], ...(D.adj ? [[D.adj < 0 ? 'خصومات' : 'تسويات', fmtP(Math.abs(D.adj))]] : [])];
-  return {title: `ملخص الحساب — ${p.name}`, period: supRange(D.f, D.t), rows, sum,
-    cols: [{h: 'الصنف', w: 44, c: 'l'}, {h: 'الكمية', w: 18, c: 'q'}, {h: 'متوسط السعر', w: 16, c: 'n'}, {h: 'القيمة', w: 22, c: 'b'}],
-    fin: [!D.close ? 'الرصيد' : D.close > 0 ? 'الرصيد المستحق لكم' : 'الرصيد المستحق عليكم', fmtP(Math.abs(D.close))]};
+/* الورقة اللي بتتبعت للمورد (بطلبه 16/12/2026، زي الشاشة): كروت الملخص فوق (والفرق: أحمر لو اتدفع أقل)، وبعدها الجداول اللي مختارها في الشاشة
+   (بالأسبوع، الأصناف، الدفعات، الفواتير). ممنوع فيها: المقارنة بالموردين التانيين، و«كل شهر»، و«اللي لسه مدفوعتش» */
+function supRepR(p, D, show = srShow) {
+  const box = (l, v, c) => `<div${c ? ` class="${c}"` : ''}><span>${esc(l)}</span><b>${esc(v)}</b></div>`;
+  const gap = d => d < 0 ? 'أقل بـ ' + fmtP(-d) : d > 0 ? 'أكتر بـ ' + fmtP(d) : 'زي بعض';
+  const W = b => b > 0 ? 'ليكم' : 'عليكم';
+  const a = [...(D.f || D.open ? [box((D.f ? 'رصيد أول الفترة' : 'رصيد أول المدة') + (D.open ? ' (' + W(D.open) + ')' : ''), fmtP(Math.abs(D.open)))] : []),
+    ...(D.ret ? [box('المشتريات', fmtP(D.pur)), box('المرتجع', fmtP(D.ret)), box('المسحوبات بعد المرتجع', fmtP(D.net))] : [box('المسحوبات', fmtP(D.net))]),
+    box('المدفوعات', fmtP(D.pay)), ...(D.adj ? [box(D.adj < 0 ? 'خصومات' : 'تسويات', fmtP(Math.abs(D.adj)))] : []), box('الفرق', gap(D.diff), D.diff < 0 ? 'less' : '')];
+  const fin = `<div class="sbox srk">${box(!D.close ? 'الحساب' : D.close > 0 ? 'الرصيد المستحق لكم' : 'الرصيد المستحق عليكم', D.close ? fmtP(Math.abs(D.close)) + ' ' + CUR : 'خالص', 'k')}</div>`;
+  const top = `<div class="sbox srs">${a.join('')}</div>${fin}` + (D.percent !== null ? `<p class="pnote">اتدفع ${D.percent}٪ من المسحوبات · الفرق = المدفوعات ناقص المسحوبات، وبالأحمر لو المدفوع أقل</p>` : '');
+  const mv = D.ret ? 'المسحوبات بعد المرتجع' : 'المسحوبات', parts = [];
+  if (show.has('wk') && D.weeks.length) parts.push({title: 'بالأسبوع (من السبت للجمعة)',
+    cols: [{h: 'الأسبوع', w: 26, c: 'l'}, {h: mv, w: 18, c: 'n'}, {h: 'المدفوعات', w: 18, c: 'n'}, {h: 'الفرق', w: 19, c: 'n'}, {h: 'الرصيد آخر الأسبوع', w: 19, c: 'b'}],
+    rows: D.weeks.map(x => { const end = addDays(x.m, 6), d = x.p - x.g;
+      return {cells: [dispDate(D.f && D.f > x.m ? D.f : x.m) + ' – ' + dispDate(D.t && D.t < end ? D.t : end), fmtP(x.g), fmtP(x.p), gap(d), fmtP(Math.abs(x.balance))], cc: [, , , d < 0 ? 'less' : '']}; })});
+  if (show.has('it') && D.items.length) parts.push({title: 'الأصناف', cols: [{h: 'الصنف', w: 44, c: 'l'}, {h: 'الكمية', w: 18, c: 'q'}, {h: 'متوسط السعر', w: 16, c: 'n'}, {h: 'القيمة', w: 22, c: 'b'}],
+    rows: D.items.map(o => ({cells: [o.name, supQty(o), o.avg !== null ? fmtP(o.avg) : '', fmtP(o.v)], cls: o.v < 0 ? 'ret' : ''}))});
+  if (show.has('py') && D.pays.length) parts.push({title: `الدفعات (${D.pays.length})`, cols: [{h: 'التاريخ', w: 30, c: 'dt'}, {h: 'البيان', w: 40, c: 'l'}, {h: 'المبلغ', w: 30, c: 'b'}],
+    rows: D.pays.map(x => ({cells: [dispDate(x.e.date), x.a < 0 ? 'شيك مرتجع' : 'دفعة', fmtP(x.a)], cls: x.a < 0 ? 'bnc' : ''}))});
+  if (show.has('dc') && D.docs.length) parts.push({title: D.ret ? 'فواتير الشراء والمرتجع' : 'فواتير الشراء', cols: [{h: 'التاريخ', w: 30, c: 'dt'}, {h: 'البيان', w: 40, c: 'l'}, {h: 'القيمة', w: 30, c: 'b'}],
+    rows: D.docs.map(x => ({cells: [dispDate(x.date), x.label === 'شراء' ? 'فاتورة شراء' : 'مرتجع', fmtP(x.amount)], cls: x.amount < 0 ? 'ret' : ''}))});
+  return {title: `ملخص الحساب — ${p.name}`, period: supRange(D.f, D.t), top, parts, rows: [], sum: [], fin: null,
+    cols: [{h: '', w: 100, c: 'l'}], close: D.close};
 }
 const SR_PAYS = 20;
 function supComparisonHtml(list, sort) {

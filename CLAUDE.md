@@ -41,6 +41,7 @@
 | حركة السوق / تطبيق الشريك | `market.html` (+ `market.webmanifest`) |
 | دفتر الخزنة بالتاريخ (جوه الخزنة) | `accounts.html` (`cashView`، دوال `ldg*`) |
 | اسأل Claude / الشات / ملف الحسابات لـ Claude | `lib/claude.js` (زرار الشات فوق `#bCl` وفي قايمة اللاب `#nCl`، `loadClaude` في `accounts.html`) |
+| دقة توقع السيولة / توزيع دفعات الموردين / ربحية العملاء (ملخص المصنع ← عرض التفاصيل والتقارير) | `lib/overview.js` دوال `weeklyChecks` و`allocation` و`profitability`، الاختبار `tests/overview.js`. التوزيع مؤقت بدون حفظ أو تسجيل. المقارنة بأثر رجعي بقواعد الالتزامات الحالية. |
 | ملخص المصنع / الرئيسية الجديدة / السيولة لحد الجمعة / الجمعيات والأقساط / تكلفة الكيلو / المخزون التقديري / إعدادات المصنع (جوه الحسابات، مكان تكلفة الأصناف والخامات اللي اتشالوا) | `lib/factory.js` (الحسبة) + `lib/overview.js` (الشاشة، `Overview.draw`/`show`/`margin`/`estimate`) + `lib/overview.css`؛ السيولة `Overview.forecast`/`cashDetail` والإعداد `fxLiquidity`؛ اختباراتهم `tests/factory.js` و`tests/overview.js`، والخطط `plans/factory-summary.md` و`plans/supplier-liquidity.md` |
 | عرض السعر للعميل جوه الحسابات (بيتقلب فاتورة بدوسة) | `accounts.html` (سجل `qt`، `qtModal`/`qtBox`/`qtSave`، `docModal(p, 'qt')`، والورقة `s.qt` في `buildStmtPages1`) |
 | تقرير المورد / تفاصيل المورد (جوه الحسابات، زرار في صفحة المورد) | `accounts.html` (`supRep`/`supItems`/`supRepHtml`/`supRepModal`، الورقة `supRepR`، الزراير `#ppSr`/`#ppSr2`) |

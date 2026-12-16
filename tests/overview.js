@@ -160,9 +160,60 @@ const fs=require('node:fs'), path=require('node:path');
     await p.click('#p-overview .fxLinks [data-fx="'+key+'"]');
     await p.waitForSelector('.fxDetail');
     if(key==='quote'){await p.fill('#fxN2','400');assert((await p.innerText('#fxPrice')).includes('فرق الطلب'))}
+    if(key==='profitability'){
+      assert((await p.innerText('.fxDetail')).includes('تاجر تجريبي'));
+      await p.locator('.fxDetail summary').first().click();
+      await snap('profitability');
+    }
     if(key==='cost')await snap('cost');
     await p.click('.fxDetail [data-fx=close]');
   }
+  await p.evaluate(()=>{
+    const sample=db.entries.find(e=>e.party==='aa'&&e.kind==='inv');
+    const ret={...sample,id:'check_return',kind:'rinv',lines:[{...sample.lines[0],qty:10}],disc:5000};
+    applyAmounts(ret);
+    db.entries.push(ret,{...sample,id:'check_missing',party:'bb',mkNL:true,lines:[]});
+    reindex();Overview.show('profitability');
+  });
+  const customers=p.locator('.fxDetail details');
+  assert((await customers.last().innerText()).includes('تكلفة ناقصة'));
+  await customers.first().locator('summary').click();
+  assert((await customers.first().innerText()).includes('33,800'));
+  await p.click('.fxDetail [data-fx=close]');
+  await p.evaluate(()=>{db.entries=db.entries.filter(e=>!e.id.startsWith('check_'));reindex()});
+  assert.deepEqual(await p.evaluate(()=>{
+    const t='2027-01-16';
+    const rows=[{kind:'pay',date:'2027-01-02',amt:200},{kind:'pay',date:'2027-01-09',amt:900}];
+    const [w]=Overview.weeklyChecks(rows,t,{});
+    return [w.expected.pay,w.actual.pay,Overview.distribute([200,100],150),
+      Overview.distribute([1,1,1],2).reduce((a,b)=>a+b),Overview.distribute([20],-1),Overview.distribute([20],40)];
+  }),[200,900,[100,50],2,[0],[20]]);
+  await p.evaluate(()=>{
+    const e={id:'test_prior',date:addDays(weekStart(todayISO()),-21),kind:'ppay',party:'cc',amt:30000,vault:db.vaults[0].id,hist:[],at:nowS(),upd:1};
+    applyAmounts(e);db.entries.push(e);reindex();Overview.show('allocation');
+  });
+  const plan=p.locator('.fxDetail input[data-due]').first();
+  assert.equal(await plan.inputValue(),'100');
+  assert((await p.innerText('.fxDetail')).includes('صافي مسحوبات الأسبوع'));
+  await snap('allocation');
+  await plan.fill('٩٩٩٩٩٩');
+  assert.equal(await plan.getAttribute('aria-invalid'),'true');
+  await plan.fill('١٢٫٥');
+  assert.equal(await plan.getAttribute('aria-invalid'),'false');
+  assert((await p.innerText('#fxPlan')).includes('12.5'));
+  await p.click('.fxDetail [data-fx=split]');
+  assert.equal(await plan.inputValue(),'١٢٫٥');
+  await p.uncheck('.fxDetail [data-pin]');
+  await p.click('.fxDetail [data-fx=maximum]');
+  assert.equal(await plan.inputValue(),'68800');
+  await p.click('.fxDetail [data-fx=allocation]');
+  assert.equal(await plan.inputValue(),'100');
+  await p.click('.fxDetail [data-fx=close]');
+  await p.evaluate(()=>Overview.show('accuracy'));
+  assert((await p.innerText('.fxDetail')).includes('الفعلي'));
+  await snap('accuracy');
+  await p.click('.fxDetail [data-fx=close]');
+  await p.evaluate(()=>{db.entries=db.entries.filter(e=>e.id!=='test_prior');reindex()});
   assert.equal(await state(),before);
   await p.evaluate(()=>{
     const date=todayISO(), vault=db.vaults[0].id;

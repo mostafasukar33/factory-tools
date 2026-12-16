@@ -2006,14 +2006,41 @@ function toastUndo(msg, fn, ms = 4000) {
   $('#tUndo').onclick = () => { clearTimeout(toastT); t.style.display = 'none'; t.classList.remove('act'); fn(); };
 }
 function modal(html, wide) {
-  const box = $('#modal'), mask = $('#mask'), opening = !mask.classList.contains('on');
+  const box = $('#modal'), mask = $('#mask'), opening = !mask.classList.contains('on'), on = mdlOn(), act = () => box.querySelector('button,input,select,summary');
+  /* الرجوع بالسحب لقبلها مباشرة في أي شاشة (بطلبه 16/12/2026): نافذة جديدة مكان نافذة فيها زراير = خطوة بترجّع اللي قبلها بعناصرها.
+     تحديث نفس النافذة (نفس الخانات أو نفس العنوان) مش خطوة جديدة، واللي حط خطوته بنفسه في نفس اللحظة (mdlFresh) مبيتكررلوش */
+  const prev = on && !opening && !mdlFresh && act() && !mdlSame(box, html) ? mdlParent() : null, v = dataVer;
   box.className = 'modal' + (wide ? ' wide' : '');
   box.innerHTML = html;
   mask.classList.add('on');
-  // النافذة العادية على الموبايل خطوة واحدة. تحديث نفس النافذة مش خطوة جديدة.
-  if (opening && !mdlStack.length && db && !isWide() && !$('#lock').classList.contains('on') && box.querySelector('button,input,select,summary')) {
-    mdlPush(() => { if ($('#cNo')) $('#cNo').click(); else closeModal(); });
-  }
+  if (!on || !act()) return;
+  if (opening && !mdlStack.length) {
+    // نافذة اتقفلت واتفتحت غيرها في نفس الدوسة: نستخدم خطوتها اللي لسه في التاريخ بدل خطوة جديدة (كانت بتسيب خطوات قديمة بترجّع لوحدها)
+    if (mdlPend && history.state?.mdl === mdlPend) { mdlStack.push({id: mdlPend, fn: mdlFirst}); mdlPend = 0; }
+    else mdlPush(mdlFirst);
+  } else if (prev) mdlPush(() => dataVer === v ? prev() : closeModal());   // اتحفظ حاجة من ساعتها: منرجّعش فورم اتحفظت (متتحفظش مرتين)
+}
+const mdlOn = () => !!db && !isWide() && !$('#lock').classList.contains('on');
+function mdlSame(box, html) {
+  const a = [...box.querySelectorAll('[id]')].map(e => e.id), b = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  if (a.length && b.length) return a[0] === b[0] || b.filter(x => a.includes(x)).length * 2 > b.length;
+  const h = (box.querySelector('h2,h3')?.textContent || '').trim(), m = html.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/);
+  return !!h && !!m && m[1].replace(/<[^>]+>/g, '').trim() === h;
+}
+/* أول خطوة لأي نافذة. الفاتورة (أو عرض السعر) اللي فيها كلام ومتحفظتش: السحب مبيقفلهاش، بيسأل والكلام زي ما هو (بطلبه 16/12/2026).
+   بتتقفل من غير سؤال بزرار «رجوع» بس، والقفل بيحفظها مسودة زي ما هو (draftKeep) */
+function mdlFirst() {
+  if ($('#dcOk') && docDraftFn && docDraftFn()) return dcLeave();
+  if ($('#cNo')) $('#cNo').click(); else closeModal();
+}
+function dcLeave() {
+  dcHeld = docDraftFn();
+  const back = mdlParent(), stay = () => { back(); mdlPush(mdlFirst); };
+  mdlPush(stay);   // السحب تاني من السؤال = يرجع للفاتورة
+  modal(`<h3>الفاتورة لسه متحفظتش</h3><p>اللي كتبته موجود. ترجع تكمّلها ولا تخرج وتسيبها؟</p>
+    <div class="stack"><button class="btn gold" id="dlStay" type="button">ارجع للفاتورة</button><button class="btn line" id="dlGo" type="button">اخرج وامسح اللي كتبته</button></div>`);
+  $('#dlStay').onclick = () => { const t = mdlStack.at(-1); if (t) t.fn = mdlFirst; back(); };
+  $('#dlGo').onclick = () => { delete db.cfg.draft; closeModal(); };
 }
 /* المؤشر يروح لأول خانة بعد ما النافذة تفتح، إلا لو المستخدم لحق ودخل خانة تانية (على موبايل بطيء كان بيرجّع المؤشر للمبلغ والكلام يتكتب فيه) */
 function focusSoon(sel, ms) { setTimeout(() => { const el = $(sel), a = document.activeElement; if (!el || (a && a !== el && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; el.focus(); }, ms); }
@@ -2023,8 +2050,9 @@ function closeModal() {
   const page = location.hash, n = mdlStack.length;
   if (!n) return;
   mdlStack.length = 0;
-  const id = history.state?.mdl;
+  const id = history.state?.mdl; mdlPend = id || 0;
   queueMicrotask(() => {
+    const reused = mdlPend !== id; mdlPend = 0; if (reused) return;
     if (id && history.state?.mdl === id && location.hash === page && !mdlStack.length) {
       mdlSkip++; history.go(-n);
     }
@@ -2032,11 +2060,12 @@ function closeModal() {
 }
 /* الرجوع بالسحب جوه النوافذ (بطلبه 16/12/2026): تقرير المورد والمعاينة بيحطوا خطوة في تاريخ الصفحة (نفس العنوان)، فالسحب بيرجع خطوة واحدة
    (المعاينة ← التقرير ← المورد) بدل ما يخرج من صفحة المورد كلها. mdlPush(اللي يحصل لما يرجع)، وmdlDone() لما تتقفل بزرار */
-const mdlStack = []; let mdlSkip = 0, mdlId = 0;   // كل خطوة {id, fn}، والخطوة في التاريخ {mdl: id}
+const mdlStack = []; let mdlSkip = 0, mdlId = 0, mdlPend = 0, mdlFresh = false;   // mdlPend: خطوة اتقفلت ولسه هترجع، mdlFresh: خطوة اتحطت في نفس اللحظة   // كل خطوة {id, fn}، والخطوة في التاريخ {mdl: id}
 function mdlPush(fn) {
   try {
     const id = ++mdlId;
     history.pushState({mdl: id}, '');
+    mdlFresh = true; queueMicrotask(() => { mdlFresh = false; });
     const step = {id, fn}; mdlStack.push(step); return step;
   } catch (e) { return null; }
 }
@@ -2374,10 +2403,10 @@ async function forgotFlow() {
 /* الفاتورة اللي بتتكتب والبرنامج بيستخبى أو بيتقفل لوحده (بطلبه 1/11/2026: "الفاتورة بتضيع لو قعدت في الواتساب"):
    اللي اتكتب بيتحفظ جوه الحسابات المتشفرة على الجهاز ده بس (db.cfg.draft، مش بيروح الشيت ولا النسخة)، وبعد الفتح بكلمة السر بيسأل "تكمّلها؟".
    بيتحفظ بس لو فيه حاجة اتكتبت فعلاً (docDraftFn في docModal)، وبيتشال لو النافذة اتقفلت عادي أو اتحفظت */
-let docDraftFn = null, draftAsk = false;
+let docDraftFn = null, draftAsk = false, dcHeld = null;
 function draftKeep() {
   if (!db) return;
-  const d = $('#mask').classList.contains('on') && $('#dcOk') && docDraftFn ? docDraftFn() : null;
+  const d = !$('#mask').classList.contains('on') ? null : $('#dcOk') && docDraftFn ? docDraftFn() : $('#dlStay') ? dcHeld : null;   // سؤال «لسه متحفظتش» ظاهر: الفاتورة نفسها مستخبية تحته
   if (d) db.cfg.draft = d; else if (!draftAsk) delete db.cfg.draft;
 }
 function draftOffer(n = 0) {
@@ -8108,7 +8137,7 @@ addEventListener('hashchange', () => {
   popNav = false; lastHash = location.hash;
   requestAnimationFrame(() => requestAnimationFrame(() => { scrollHold = false; }));
 });
-$('#mask').addEventListener('click', e => { if (e.target.id === 'mask' && !$('#modal').querySelector('#emOk,#pmOk,#cpOk,#fgGo,#rpOk,#dcOk,#pyOk,#txOk,#evOk,#ecOk,#opOk,#adOk,#ccOk,#bcOk,#apOk,#mvOk,#rtOk,#drGo')) { mdlReturn(); } });
+$('#mask').addEventListener('click', e => { if (e.target.id === 'mask' && !$('#modal').querySelector('#emOk,#pmOk,#cpOk,#fgGo,#rpOk,#dcOk,#pyOk,#txOk,#evOk,#ecOk,#opOk,#adOk,#ccOk,#bcOk,#apOk,#mvOk,#rtOk,#drGo,#dlStay')) { mdlReturn(); } });
 
 showLock();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});

@@ -975,6 +975,33 @@ const T0 = Date.now();
         eq('الرجوع للمقارنة يرجّع فترتها الأصلية', await A.evaluate(() => $('#srMode .on').dataset.m), 'all');
         await A.evaluate(() => history.back()); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
         eq('الرجوع بالسحب في مقارنة الموردين: من تفاصيل المورد للقايمة، وبعدين تتقفل وتفضل في التقارير', await A.evaluate(() => location.hash), '#rep');
+        // نافذة اتقفلت واتفتحت غيرها في نفس الدوسة: مفيش خطوات قديمة بترجّع لوحدها (كانت بتخرّج من الحساب اللي لسه اتفتح)
+        await A.evaluate(() => { for (let i = 0; i < 3; i++) { confirmBox('تجربة ' + i); closeModal(); } confirmBox('تجربة أخيرة'); });
+        await A.evaluate(() => history.back()); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+        const st0 = await A.evaluate(() => [history.state?.mdl || 0, mdlStack.length]);
+        await A.evaluate(() => go('p/p_sr1')); await A.settle(300); await A.evaluate(() => new Promise(r => setTimeout(r, 200)));
+        eq('قفل وفتح في نفس الدوسة: خطوة واحدة اتشالت بسحبة واحدة، والحساب اللي اتفتح بعدها بيفضل مفتوح', [...st0, await A.evaluate(() => location.hash)], [0, 0, '#p/p_sr1']);
+        // أي نافذة فوق نافذة: السحب بيرجع للي قبلها مباشرة بنفس عناصرها
+        eq('السحب من نافذة فوق نافذة بيرجع للي قبلها بنفس اللي اتكتب، والسحب التاني بيقفل', await A.evaluate(async () => {
+          const back = () => new Promise(r => { addEventListener('popstate', () => setTimeout(r, 30), {once: true}); history.back(); });
+          txModal('exp'); $('#txN').value = 'كلام تجربة'; const el = $('#txN');
+          await new Promise(r => setTimeout(r, 0));
+          modal('<h3>نافذة تانية</h3><button class="btn" id="tw2">تمام</button>');
+          await back(); const r = [$('#txN') === el, $('#txN')?.value, $('#mask').classList.contains('on')];
+          await back(); r.push($('#mask').classList.contains('on'), location.hash); return r;
+        }), [true, 'كلام تجربة', true, false, '#p/p_sr1']);
+        // الفاتورة اللي فيها كلام: السحب بيسأل ومبيمسحش، والقفل وقت السؤال بيحفظها مسودة
+        eq('فاتورة فيها كلام: السحب بيسأل، والسحب التاني بيرجعها زي ما هي، والقفل وقت السؤال بيحفظها، و«اخرج» بس اللي بيمسح', await A.evaluate(async () => {
+          const back = () => new Promise(r => { addEventListener('popstate', () => setTimeout(r, 30), {once: true}); history.back(); });
+          docModal(P.get('p_sr1'), 'pur'); const n = $('#dcLines .li [data-f=name]'); n.value = 'صنف سحب تجربة';
+          await back(); const r = [!!$('#dlStay'), !$('#dcOk')];
+          draftKeep(); r.push(db.cfg.draft?.lines?.[0]?.name);
+          await back(); r.push(!!$('#dcOk'), $('#dcLines .li [data-f=name]') === n, n.value);
+          await back(); r.push(!!$('#dlStay'));
+          $('#dlStay').click(); r.push(!!$('#dcOk'));
+          await back(); $('#dlGo').click(); draftKeep(); r.push($('#mask').classList.contains('on'), !db.cfg.draft, location.hash);
+          return r;
+        }), [true, true, 'صنف سحب تجربة', true, true, 'صنف سحب تجربة', true, true, false, true, '#p/p_sr1']);
       }
       await A.evaluate(() => { closeModal(); db = JSON.parse(window.__srKeep); delete window.__srKeep; reindex(); flushSave(); go('home'); }); await A.settle(300);
     }

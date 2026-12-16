@@ -936,17 +936,43 @@ const T0 = Date.now();
       {   // الرجوع بالسحب (بطلبه 16/12/2026): المعاينة ← التقرير ← صفحة المورد، خطوة خطوة ومن غير ما يخرج برّه
         await A.evaluate(() => { closeModal(); go('p/p_sr1'); }); await A.settle(300);
         await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srMode');
-        await A.click('#srPdf'); await A.waitForSelector('#pvX', {timeout: 30000});
-        await A.evaluate(() => history.back()); await A.waitForFunction(() => !!$('#srMode') && !$('#pvX'));
+        await A.click('#srMode [data-m=w]');
+        await A.evaluate(() => {
+          const box = $('#modal');
+          if ($('#srOut details')) $('#srOut details').open = true;
+          box.scrollTop = 60;
+          window.__srBefore = {mode: $('#srMode'), y: box.scrollTop, open: !!$('#srOut details[open]')};
+        });
+        await A.evaluate(() => $('#srPdf').click()); await A.waitForSelector('#pvX', {timeout: 30000});
+        await A.goBack(); await A.waitForFunction(() => !!$('#srMode') && !$('#pvX'));
         const r1 = await A.evaluate(() => [location.hash, $('#srMode .on').dataset.m]);
+        eq('بعد المعاينة نفس الاختيارات ونفس مكان التمرير', await A.evaluate(() => {
+          const before = window.__srBefore; delete window.__srBefore;
+          return [before.mode === $('#srMode'), Math.abs(before.y - $('#modal').scrollTop) < 2, before.open === !!$('#srOut details[open]')];
+        }), [true, true, true]);
+        // الرجوع قبل اكتمال تجهيز الملف لازم يلغي عرض النتيجة المتأخرة.
+        await A.click('#srMode [data-m=y]');
+        eq('خطوة المعاينة اتسجلت فوراً قبل تجهيز الملف', await A.evaluate(() => {
+          const old = history.state?.mdl;
+          window.__pendingPdf = pdfWindow('preview','تجربة','التقرير',() => new Promise(resolve => { window.__finishPdf = resolve; }));
+          return !!history.state?.mdl && history.state.mdl !== old;
+        }), true);
+        await A.goBack(); await A.waitForSelector('#srMode');
+        eq('المعاينة الملغية متفتحش لوحدها والسنة لسه مختارة', await A.evaluate(async () => {
+          window.__finishPdf({imgs:[],pages:0}); await window.__pendingPdf;
+          delete window.__finishPdf; delete window.__pendingPdf;
+          return [$('#srMode .on')?.dataset.m, !!$('#pvX')];
+        }), ['y', false]);
         await A.evaluate(() => history.back()); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
         const r2 = await A.evaluate(() => location.hash);
         await A.click(await A.evaluate(() => isWide() ? '#ppSr' : '#ppSr2')); await A.waitForSelector('#srX'); await A.click('#srX'); await A.settle(300);
         await A.evaluate(() => history.back()); await A.waitForFunction(() => location.hash !== '#p/p_sr1');
-        eq('الرجوع بالسحب: من المعاينة للتقرير، ومن التقرير لصفحة المورد، والقفل بالزرار مبيضيّعش رجوع', [r1, r2], [['#p/p_sr1', 'all'], '#p/p_sr1']);
+        eq('الرجوع بالسحب: من المعاينة للتقرير، ومن التقرير لصفحة المورد، والقفل بالزرار مبيضيّعش رجوع', [r1, r2], [['#p/p_sr1', 'w'], '#p/p_sr1']);
         await A.evaluate(() => { go('rep'); }); await A.settle(300);
         await A.evaluate(() => { supRepModal(); $('#srMode [data-m=all]').click(); $$('.srLine').find(b => b.textContent.includes('مورد تقرير تجربة')).click(); });
+        await A.click('#srMode [data-m=m]');
         await A.evaluate(() => history.back()); await A.waitForFunction(() => !!$('.srLine'));
+        eq('الرجوع للمقارنة يرجّع فترتها الأصلية', await A.evaluate(() => $('#srMode .on').dataset.m), 'all');
         await A.evaluate(() => history.back()); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
         eq('الرجوع بالسحب في مقارنة الموردين: من تفاصيل المورد للقايمة، وبعدين تتقفل وتفضل في التقارير', await A.evaluate(() => location.hash), '#rep');
       }

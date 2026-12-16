@@ -86,6 +86,47 @@ const fs=require('node:fs'), path=require('node:path');
       Math.max(...error),outlier.unusual,outlier.balance<0];
   });
   assert.deepEqual(result,[[0,0,50,100,850,500,350,300],[500,300,0,0],[80,60,0,670,670,1],0,true,true]);
+  /* مراجعة 16/12/2026: الجمعية اللي لسه متأكدتش، والأسامي المكتوبة بأكتر من شكل، والبيع الكاش في الاحتياطي */
+  const fixes=await p.evaluate(()=>{
+    const sat='2027-01-02', wed=addDays(sat,4), base=[];
+    for(let i=-9;i<=0;i++){const d=addDays(sat,i*7);base.push({date:addDays(d,1),kind:'pay',amt:300},{date:addDays(d,2),kind:'exp',amt:100},{date:addDays(d,5),kind:'ppay',amt:500})}
+    // جمعية أسبوعية كل جمعة، مكتوبة مرة «قسط جمعية أم أحمد» ومرة «جمعيه ام  احمد»
+    const jm=[];for(let i=-6;i<=-1;i++)jm.push({date:addDays(sat,i*7+6),kind:'exp',amt:70,key:'جمعية|'+Overview.nameKey(i%2?'قسط جمعية أم أحمد':'جمعيه ام  احمد'),label:'جمعية أم أحمد'});
+    const k=jm[0].key, rule={key:k,name:'جمعية أم أحمد',amount:70,cycle:'week',due:addDays(sat,6),since:wed};
+    const a=Overview.forecast([...base,...jm],wed,1000);
+    const early=Overview.forecast([...base,...jm,{date:wed,kind:'exp',amt:70,key:k}],wed,930);
+    const b=Overview.forecast([...base,...jm],wed,1000,{rules:[rule]});
+    const back=Overview.forecast([...base,...jm],wed,1000,{rules:[{...rule,due:addDays(sat,-1)}]});
+    const other={key:'جمعية|الحاج',name:'جمعية الحاج',amount:70,cycle:'week',due:addDays(sat,-1),since:wed};
+    const lost=Overview.forecast([...base,...jm],wed,1000,{rules:[other]});
+    const linked=Overview.forecast([...base,...jm],wed,1000,{rules:[{...other,alias:[{key:k,name:'جمعية أم أحمد'}]}]});
+    const r2=[];for(let i=-9;i<=0;i++){const d=addDays(sat,i*7);r2.push({date:d,kind:'exp',amt:400},{date:addDays(d,1),kind:'cs',amt:300},{date:addDays(d,2),kind:'exp',amt:200},{date:addDays(d,3),kind:'pay',amt:500})}
+    const cs=Overview.forecast(r2,wed,1000), noCs=Overview.forecast(r2.map(x=>x.kind==='cs'?{...x,kind:'inc'}:x),wed,1000);
+    return {
+      names:['قسط جمعية أم أحمد','جمعيه ام  احمد','دفع الجمعية: أمّ أحمد','جمعية ام محمد','جمعية الحاج','جمعية الحاج محمد','جمعية ٢','جمعية 2'].map(Overview.nameKey),
+      unsure:[a.guess,a.unsure.length,a.suggestions.length,a.spend,a.available],
+      early:[early.guess,early.suggestions[0].cycle,early.available],
+      confirmed:[b.guess,b.held,b.suggestions.length,b.available],
+      back:[back.held,back.late.length],
+      lost:[lost.late.length,lost.late[0]?.amt,lost.held,lost.guess],
+      linked:[linked.late.length,linked.held,linked.guess,linked.suggestions.length],
+      cash:[cs.reserve,noCs.reserve,cs.collected,cs.receipts]
+    };
+  });
+  // الأسامي: نفس الجمعية بأكتر من كتابة = اسم واحد، والجمعيات المختلفة (حتى لو اسم جوه اسم) بتفضل مختلفة
+  assert.deepEqual(fixes.names,['اماحمد','اماحمد','اماحمد','اممحمد','الحاج','الحاجمحمد','2','2']);
+  // مش متأكدة: قسط الجمعة محجوز مؤقت مرة واحدة (مش في متوسط الصرف كمان)، ولو اتدفعت بدري متتحجزش وتفضل أسبوعية
+  assert.deepEqual(fixes.unsure,[70,1,1,0,930]);
+  assert.deepEqual(fixes.early,[0,'week',930]);
+  // بعد التأكيد: نفس المتاح بالظبط، محجوزة من الخطة بس من غير المؤقت (مفيش خصم مرتين)
+  assert.deepEqual(fixes.confirmed,[0,70,0,930]);
+  // أول قسط في الخطة ميعاده عدّى واتدفع: ميتحجزش تاني
+  assert.deepEqual(fixes.back,[70,0]);
+  // اسم مختلف = قسط متأخر بيبان، والربط بإيده بيحسب الدفعة وبيشيل الحجز المكرر
+  assert.deepEqual(fixes.lost,[1,70,140,70]);
+  assert.deepEqual(fixes.linked,[0,70,0,0]);
+  // البيع الكاش الفعلي بيصغّر الاحتياطي، ومبيدخلش «التحصيل» ولا التحصيل المتوقع
+  assert.deepEqual(fixes.cash,[400,600,500,0]);
   const validation=await p.evaluate(()=>{
     // Vary the weekly spend and add a single exceptional supplier payment.
     const rows=[], start='2026-09-05';
@@ -139,16 +180,50 @@ const fs=require('node:fs'), path=require('node:path');
   assert((await p.innerText('.fxHero strong')).includes('85,580'));
   assert((await p.innerText('[data-fx="weekly:flow"] >> nth=0')).includes('200'));
   assert((await p.innerText('[data-fx="weekly:flow"] >> nth=1')).includes('70'));
+  // الجمعية اللي لسه متأكدتش: تحذير أحمر في الكارت بقيمتها وأثرها
+  const alarm=await p.innerText('[data-fx=liquidity] .fxAlarm');
+  assert(alarm.includes('مش متأكدة')&&alarm.includes('50'),alarm);
   await p.click('[data-fx=liquidity]');
   await p.click('.fxPlan summary');
   await p.fill('.fxPlan [name=due]',await p.evaluate(()=>todayISO()));
   await p.click('.fxPlan [data-fx^="rule:"]');
   assert.equal(await p.evaluate(()=>getSet('fxLiquidity',{}).rules[0].amount),5000);
-  assert((await p.innerText('.fxDetail')).includes('50'));
+  // قسط النهارده اتدفع قبل التأكيد: ميتحجزش تاني، والتحذير راح
+  assert.deepEqual(await p.evaluate(()=>{const {q}=Overview.liquidity();return [q.held,q.guess,q.suggestions.length]}),[0,0,0]);
+  assert.equal(await p.locator('.fxDetail .fxAlarm').count(),0);
   await p.fill('#fxFloor','1200');
   await p.click('[data-fx=floor]');
   assert.equal(await p.evaluate(()=>getSet('fxLiquidity',{}).floor),120000);
   await p.click('.fxDetail [data-fx=close]');
+  await p.waitForFunction(()=>!document.querySelector('#mask.on'));
+  // الرسم التاني لوحده بيستنى الصباع يسيب الشاشة (قاعدة التهنيجة 31/10/2026) ومبيترسمش وهو ماسك
+  assert.equal(await p.evaluate(()=>{touchN=1;dataVer++;Overview.tick();return $('#p-overview').dataset.version===String(dataVer)}),false);
+  await p.evaluate(()=>{touchN=0});
+  await p.waitForFunction(()=>$('#p-overview').dataset.version===String(dataVer));
+  // الفائض كبير وأخضر والعجز كبير وأحمر
+  const css=(prop,v)=>p.evaluate(([prop,v])=>{const s=document.createElement('b');s.style[prop]='var('+v+')';$('#p-overview').append(s);const c=getComputedStyle(s)[prop];s.remove();return c},[prop,v]);
+  await p.evaluate(()=>{
+    for(let w=1;w<=3;w++){const e={id:newId('e_'),date:addDays(weekStart(todayISO()),5-7*w),kind:'ppay',party:'cc',amt:5000,vault:db.vaults[0].id,hist:[],at:nowS(),upd:1};applyAmounts(e);db.entries.push(e)}
+    reindex();Overview.draw();
+  });
+  await p.waitForSelector('#fxBody:not(.fxOld) .fxGap.pos');
+  assert.equal(await p.$eval('.fxGap.pos b',b=>getComputedStyle(b).color),await css('color','--green'));
+  assert.equal(await p.$eval('.fxGap.pos b',b=>getComputedStyle(b).fontSize),await css('fontSize','--f4'));
+  await p.evaluate(()=>{
+    const e={id:newId('e_'),date:addDays(weekStart(todayISO()),-2),kind:'ppay',party:'cc',amt:5e8,vault:db.vaults[0].id,hist:[],at:nowS(),upd:1};
+    applyAmounts(e);db.entries.push(e);reindex();Overview.draw();
+  });
+  await p.waitForSelector('#fxBody:not(.fxOld) .fxGap.neg');
+  assert.equal(await p.$eval('.fxGap.neg b',b=>getComputedStyle(b).color),await css('color','--red'));
+  assert((await p.innerText('.fxGap.neg')).includes('عجز متوقع'));
+  // فحص البيانات: تحصيل ودفعات الأسبوع في السيولة = جمع الدفعات نفسها، والقسط المتأخر بيتقال في الفحص الأسبوعي
+  assert.deepEqual(await p.evaluate(async()=>{const r=await docRun(true);return [r.bad.filter(x=>x.k.startsWith('liq:')).length,r.warn.filter(x=>x.k.startsWith('liq:')).length]}),[0,0]);
+  const late=await p.evaluate(async()=>{
+    const c=getSet('fxLiquidity',{});
+    putSet('fxLiquidity',{...c,rules:[...c.rules,{key:'جمعية|غايبه',name:'جمعية غايبة',amount:3000,cycle:'week',due:addDays(todayISO(),-7),since:todayISO()}]});
+    const r=await docRun(true);return r.warn.filter(x=>x.k.startsWith('liq:late')).map(x=>x.t);
+  });
+  assert.equal(late.length,1);assert(late[0].includes('جمعية غايبة'),late[0]);
   await p.click('nav button[data-go=home]');
   await p.waitForSelector('#p-home.on');
   await p.click('#fxHome');await p.waitForSelector('#p-overview.on');

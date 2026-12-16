@@ -41,7 +41,7 @@
 | حركة السوق / تطبيق الشريك | `market.html` (+ `market.webmanifest`) |
 | دفتر الخزنة بالتاريخ (جوه الخزنة) | `accounts.html` (`cashView`، دوال `ldg*`) |
 | اسأل Claude / الشات / ملف الحسابات لـ Claude | `lib/claude.js` (زرار الشات فوق `#bCl` وفي قايمة اللاب `#nCl`، `loadClaude` في `accounts.html`) |
-| ملخص المصنع / الرئيسية الجديدة / تكلفة الكيلو / المخزون التقديري / إعدادات المصنع (جوه الحسابات، مكان تكلفة الأصناف والخامات اللي اتشالوا) | `lib/factory.js` (الحسبة) + `lib/overview.js` (الشاشة، `Overview.draw`/`show`/`margin`/`estimate`) + `lib/overview.css`؛ اختباراتهم `tests/factory.js` و`tests/overview.js`، والخطة `plans/factory-summary.md` |
+| ملخص المصنع / الرئيسية الجديدة / السيولة لحد الجمعة / الجمعيات والأقساط / تكلفة الكيلو / المخزون التقديري / إعدادات المصنع (جوه الحسابات، مكان تكلفة الأصناف والخامات اللي اتشالوا) | `lib/factory.js` (الحسبة) + `lib/overview.js` (الشاشة، `Overview.draw`/`show`/`margin`/`estimate`) + `lib/overview.css`؛ السيولة `Overview.forecast`/`cashDetail` والإعداد `fxLiquidity`؛ اختباراتهم `tests/factory.js` و`tests/overview.js`، والخطط `plans/factory-summary.md` و`plans/supplier-liquidity.md` |
 | عرض السعر للعميل جوه الحسابات (بيتقلب فاتورة بدوسة) | `accounts.html` (سجل `qt`، `qtModal`/`qtBox`/`qtSave`، `docModal(p, 'qt')`، والورقة `s.qt` في `buildStmtPages1`) |
 | تقرير المورد / تفاصيل المورد (جوه الحسابات، زرار في صفحة المورد) | `accounts.html` (`supRep`/`supItems`/`supRepHtml`/`supRepModal`، الورقة `supRepR`، الزراير `#ppSr`/`#ppSr2`) |
 | مقارنة الموردين / المسحوبات والدفعات بالأسبوع (جوه التقارير، المرحلة الأولى من `plans/supplier-liquidity.md`) | `accounts.html` (`supplierFlow`/`supplierComparison`/`supComparisonHtml`، و`supRepModal()` من غير مورد) |

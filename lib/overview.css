@@ -123,3 +123,8 @@
 #fxBody>.fxPanel h3{margin-bottom:4px}
 #fxBody>.fxPanel .fxNote{margin:3px 0}
 #fxBody>.fxPanel button.fxLine{min-height:44px}
+/* السيولة لحد الجمعة: العجز كبير وأحمر والفائض كبير وأخضر، والتحذير (جمعية مش متأكدة أو قسط متأخر) بالأحمر (بطلبه 16/12/2026) */
+.fxGap b{font-size:var(--f4);font-weight:900;max-width:60%}
+.fxGap.neg span,.fxGap.neg b{color:var(--red)}
+.fxGap.pos span,.fxGap.pos b{color:var(--green)}
+#p-overview .fxAlarm,.fxDetail .fxAlarm{color:var(--red);font-weight:700}

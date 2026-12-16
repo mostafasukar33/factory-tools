@@ -60,6 +60,9 @@ const srv = http.createServer((q, r) => {
       }
     }
     for (let i = 0; i < S.txs; i++) db.txs.push({id: 't_sp' + i, type: i % 4 ? 'exp' : 'inc', amt: 1000 + i % 900, vault: vs[i % 3], cat: i % 4 ? exp[i % exp.length] : 'c_inc2', date: ds(Math.floor(i * days / S.txs)), at: Date.UTC(2023, 0, 1) + i * 1e5, upd: 1, del: false});
+    /* السيولة لحد الجمعة بأتقل حالة: جمعية متأكدة من 300 يوم (الحسبة بتقرا حركات الخزنة من أول قسط) وأقساطها كل أسبوع */
+    for (let d = days - 300; d < days; d += 7) db.txs.push({id: 't_spj' + d, type: 'exp', amt: 50000, vault: 'v_main', cat: exp[0], note: 'قسط جمعية سرعة', date: ds(d), at: Date.UTC(2023, 0, 1) + d * 864e5, upd: 1, del: false});
+    db.sets.push({id: 'fxLiquidity', val: {rules: [{key: 'جمعية|سرعه', name: 'جمعية سرعة', amount: 50000, cycle: 'week', due: ds(days - 300), since: ds(days - 300)}]}, upd: 1, del: false});
     reindex(); await flushSave();
     await drLoad();
     return {mb: +(JSON.stringify(db).length / 1e6).toFixed(1), n: db.entries.length + db.txs.length};
@@ -86,6 +89,11 @@ const srv = http.createServer((q, r) => {
     history.replaceState(null, '', '#overview'); route();
     await new Promise(done=>requestAnimationFrame(done));
     if (!document.querySelector('#fxBody:not(.fxOld) [data-fx=liquidity]')) throw Error('الملخص ناقص');
+  }`);
+  await measure('نافذة السيولة لحد الجمعة (فيها جمعية متأكدة من 300 يوم)', `async () => {
+    document.querySelector('[data-fx=liquidity]').click();
+    if (!document.querySelector('#fxFloor')) throw Error('النافذة مفتحتش');
+    closeModal();
   }`);
   await measure('قايمة العملا', pg('home'));
   await measure('كشف حساب عميل كبير', pg('p/' + big));

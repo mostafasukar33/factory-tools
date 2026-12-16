@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../fonts/fonts.css">
+<!-- صور تخيلية لخطة "شريك في عميل" (plans/partner-customer.md). أرقام وأسماء مثال بس. -->
+<style>
+:root{--ink:#1C1A15;--sub:#6B6557;--gold:#D9AE57;--gold-d:#8C6A1D;--green:#17803D;--red:#C2352A;--tr:#2463A6;
+--gold-l:#FAF3E1;--green-l:#E7F4EB;--red-l:#FCEBE9;--tr-l:#E8EFF8;--bg:#F4F3EF;--card:#fff;--line:#E5E1D6;--row:#F2EFE7;--field:#D6CFBD;
+--bar:#15130F;--on-bar:#EDE6D3;--f1:13px;--f2:15px;--f3:17px;--f4:22px;--f5:32px}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Cairo',sans-serif;background:#cfcabd;color:var(--ink);display:flex;gap:30px;padding:30px;align-items:flex-start;flex-wrap:wrap}
+.scr{width:390px;background:var(--bg);position:relative;overflow:hidden;padding-bottom:14px}
+.m{direction:ltr;unicode-bidi:isolate;font-weight:800;white-space:nowrap}
+.top{background:var(--bar);color:var(--on-bar);padding:10px 14px;display:flex;align-items:center;gap:10px;min-height:56px}
+.top .bk{font-weight:700;font-size:var(--f2);color:var(--gold)}
+.top h1{font-size:var(--f3);margin:0;font-weight:800;line-height:1.25}
+.top small{display:block;color:#B9B19C;font-size:var(--f1);font-weight:600}
+.pad{padding:10px 12px}
+.lbl{font-size:var(--f1);font-weight:800;color:var(--sub);margin:14px 4px 6px;display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--row);font-size:var(--f2);gap:10px}
+.row:last-child{border-bottom:0}
+.row span{color:var(--ink);font-weight:600}
+.row span small{display:block;color:var(--sub);font-size:var(--f1);font-weight:600;line-height:1.3}
+.row .m{font-size:var(--f3);min-width:92px;text-align:left}
+.row.sub{background:var(--row)}
+.row.sub span{font-weight:800}
+.row.fin{background:var(--gold-l)}
+.row.fin span{font-weight:800;color:var(--gold-d)}
+.row.fin .m{color:var(--gold-d)}
+.neg{color:var(--red)}.pos{color:var(--green)}.mut{color:var(--sub)!important;font-weight:700!important}
+.dark{background:var(--bar);color:var(--on-bar);border-radius:14px;padding:14px 16px}
+.dark .t{font-size:var(--f1);color:#B9B19C;font-weight:700}
+.dark .big{font-size:var(--f5);color:var(--gold);line-height:1.2}
+.dark .three{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:10px;border-top:1px solid #34302566;padding-top:8px}
+.dark .three div{font-size:var(--f1);color:#B9B19C;font-weight:700}
+.dark .three b{display:block;font-size:var(--f3);color:var(--on-bar)}
+.alert{background:var(--red-l);border:1px solid #E9B4AE;color:var(--red);border-radius:12px;padding:9px 12px;font-weight:700;font-size:var(--f2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.alert .btn{background:var(--red);color:#fff;border-color:var(--red)}
+.btn{border:1.5px solid var(--ink);background:#fff;border-radius:10px;height:38px;padding:0 12px;font-weight:800;font-size:var(--f2);font-family:inherit;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn.line{border-color:var(--field)}
+.strip{display:flex;gap:5px;margin-top:10px;justify-content:space-between}
+.strip .btn{height:36px;font-size:var(--f1);padding:0 8px}
+.inv{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--row);gap:8px}
+.inv:last-child{border-bottom:0}
+.inv .a b{font-size:var(--f2);display:block}
+.inv .a small{font-size:var(--f1);color:var(--sub);font-weight:600}
+.inv .z{text-align:left}
+.inv .z > .m{font-size:var(--f3);display:block}
+.inv .z small .m{font-size:inherit}
+.inv .z small{font-size:var(--f1);color:var(--sub);font-weight:700}
+.pend{background:var(--gold-l)}
+.tag{font-size:var(--f1);font-weight:800;color:var(--gold-d);background:#fff;border:1px solid var(--gold);border-radius:20px;padding:1px 9px}
+/* نافذة */
+.dim{background:#8d877a;height:70px;opacity:.9}
+.sheet{background:var(--card);border-radius:18px 18px 0 0;margin-top:-14px;position:relative;padding:14px 14px 6px}
+.sheet h3{margin:0 0 2px;font-size:var(--f3);font-weight:800}
+.sheet .h3s{color:var(--sub);font-size:var(--f1);font-weight:700;margin-bottom:10px}
+.fld{margin-bottom:9px}
+.fld label{display:block;font-size:var(--f1);font-weight:800;color:var(--sub);margin-bottom:3px}
+.inp{height:46px;border:1.5px solid var(--field);border-radius:10px;background:#fff;padding:0 12px;font-size:var(--f3);font-weight:800;display:flex;align-items:center;justify-content:space-between;font-family:inherit}
+.inp.t{font-weight:600}
+.inp.pre{border-color:var(--gold);background:var(--gold-l)}
+.inp .u{font-size:var(--f1);color:var(--sub);font-weight:700}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:var(--f1);color:var(--gold-d);font-weight:700;margin:-3px 2px 9px}
+.lnk{color:var(--tr);font-weight:800;font-size:var(--f1)}
+.items{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.items .row{padding:8px 12px}
+.stack{display:flex;gap:8px;margin-top:10px}
+.stack .btn{height:48px;flex:1;justify-content:center;font-size:var(--f3)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.split div{border-radius:10px;padding:8px 10px;font-size:var(--f1);font-weight:800;color:var(--sub)}
+.split b{display:block;font-size:var(--f4)}
+.split .p{background:var(--tr-l)}.split .p b{color:var(--tr)}
+.split .f{background:var(--gold-l)}.split .f b{color:var(--gold-d)}
+.note{font-size:var(--f1);color:var(--sub);font-weight:600;margin-top:8px;line-height:1.6}
+/* صفحة الشريك */
+.ptop{background:var(--bar);padding:12px 14px 14px;color:var(--on-bar);border-bottom:3px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:44px;height:44px;border-radius:10px;background:#fff}
+.brand h1{margin:0;font-size:var(--f3);font-weight:800;line-height:1.2}
+.brand small{display:block;color:var(--gold);font-size:var(--f1);font-weight:700}
+.upd{margin-inline-start:auto;font-size:var(--f1);color:#B9B19C;font-weight:700;text-align:left;line-height:1.35}
+.upd i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ccf6a;margin-inline-end:4px}
+.who{margin-top:12px;font-size:var(--f1);color:#B9B19C;font-weight:700}
+.who b{display:block;color:var(--on-bar);font-size:var(--f4);font-weight:800}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:-2px;box-shadow:0 1px 2px #1b150a0a,0 6px 18px #1b150a0f}
+.hero .t{font-size:var(--f1);color:var(--sub);font-weight:800}
+.hero .big{font-size:var(--f5);color:var(--ink);line-height:1.15}
+.hero .big small{font-size:var(--f2);color:var(--sub)}
+.hero .three{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:10px;border-top:1px solid var(--row);padding-top:8px;gap:4px}
+.hero .three div{font-size:var(--f1);color:var(--sub);font-weight:700}
+.hero .three b{display:block;font-size:var(--f3)}
+.bar2{height:8px;background:var(--row);border-radius:8px;margin:4px 14px 12px;overflow:hidden}
+.bar2 i{display:block;height:100%;width:49%;background:var(--green);border-radius:8px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--row);border-radius:11px;padding:3px;margin-top:14px}
+.seg b{text-align:center;font-size:var(--f1);font-weight:800;padding:7px 0;border-radius:9px;color:var(--sub);white-space:nowrap}
+.seg b.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.tl{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;padding:9px 14px;border-bottom:1px solid var(--row);align-items:center}
+.tl:last-child{border-bottom:0}
+.tl .d{font-size:var(--f1);font-weight:800;color:var(--sub);text-align:center;line-height:1.2}
+.tl .x b{font-size:var(--f2);display:block;line-height:1.35}
+.tl .x small{font-size:var(--f1);color:var(--sub);font-weight:600;display:block;line-height:1.35}
+.tl .v{text-align:left}
+.tl .v .m{font-size:var(--f3);display:block}
+.tl .v small{font-size:var(--f1);color:var(--sub);font-weight:700}
+.tl.info{background:#FAFAF7}
+.tl.info .x b{color:var(--sub)}
+.pdf{display:flex;justify-content:center;margin-top:14px}
+.pdf .btn{height:46px;width:100%;justify-content:center;font-size:var(--f2)}
+.it{padding:10px 14px;border-bottom:1px solid var(--row)}
+.it:last-child{border-bottom:0}
+.it .n{display:flex;justify-content:space-between;font-weight:800;font-size:var(--f2)}
+.it .q{font-size:var(--f1);color:var(--sub);font-weight:700;margin:2px 0 6px}
+.it .c3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;font-size:var(--f1);color:var(--sub);font-weight:700}
+.it .c3 b{display:block;font-size:var(--f2);color:var(--ink)}
+.cap{position:absolute;top:0;left:0;right:0}
+.title{width:100%;font-size:26px;font-weight:900;margin:10px 0 -10px;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<!-- ================= عند مصطفى (الحسابات) ================= -->
+
+<!-- 1) صفحة الشريك جوه الحسابات -->
+<div class="scr" id="s1">
+  <div class="top"><span class="bk">→</span><div><h1>شريك المثال</h1><small>شراكة بالتكلفة · نصف صافي الربح</small></div></div>
+  <div class="pad">
+    <div class="alert"><span>⚠ فاتورة 16/12 لم تُسعَّر بعد</span><span class="btn">سعّرها</span></div>
+    <div class="dark" style="margin-top:10px">
+      <div class="t">رصيده لدينا</div>
+      <div class="big m" style="text-align:right">207,600</div>
+      <div class="three"><div>التمويل<b class="m">200,000</b></div><div>حصته من الربح<b class="m">12,600</b></div><div>المسحوب<b class="m">5,000</b></div></div>
+    </div>
+    <div class="strip"><span class="btn line">+ تمويل</span><span class="btn line">+ مصروف</span><span class="btn line">+ سحب</span><span class="btn line">📲 الرابط</span><span class="btn line">📄 PDF</span></div>
+
+    <div class="lbl"><span>حساب الأرباح (من 1/12/2026)</span></div>
+    <div class="card">
+      <div class="row"><span>مجمل ربح الفواتير<small>3 فواتير · 2,400 كجم</small></span><b class="m">38,800</b></div>
+      <div class="row"><span>(−) نقل الفواتير</span><b class="m neg">3,600</b></div>
+      <div class="row"><span>(−) مصروفات أخرى<small>مصروف للموقع (تحميل وعمالة)</small></span><b class="m neg">10,000</b></div>
+      <div class="row sub"><span>= صافي الربح</span><b class="m">25,200</b></div>
+      <div class="row"><span>حصة الشريك (النصف)</span><b class="m" style="color:var(--tr)">12,600</b></div>
+      <div class="row fin"><span>حصة المصنع (النصف)</span><b class="m">12,600</b></div>
+    </div>
+
+    <div class="lbl"><span>شركة المثال للمقاولات</span></div>
+    <div class="card">
+      <div class="row"><span>إجمالي الفواتير</span><b class="m">369,000</b></div>
+      <div class="row"><span>المحصّل</span><b class="m pos">180,000</b></div>
+      <div class="row sub"><span>المتبقي على العميل</span><b class="m">189,000</b></div>
+    </div>
+
+    <div class="lbl"><span>الفواتير</span><span>صافي الربح · حصة الشريك</span></div>
+    <div class="card">
+      <div class="inv pend"><div class="a"><b>16/12/2026</b><small>400 كجم · 52,000</small></div><div class="z"><span class="tag">لم تُسعَّر</span></div></div>
+      <div class="inv"><div class="a"><b>14/12/2026</b><small>600 كجم · 81,000</small></div><div class="z"><b class="m">11,400</b><small>للشريك <span class="m">5,700</span></small></div></div>
+      <div class="inv"><div class="a"><b>8/12/2026</b><small>800 كجم · 104,000 · نقل 1,600</small></div><div class="z"><b class="m">8,800</b><small>للشريك <span class="m">4,400</span></small></div></div>
+      <div class="inv"><div class="a"><b>3/12/2026</b><small>1,000 كجم · 132,000 · نقل 2,000</small></div><div class="z"><b class="m">15,000</b><small>للشريك <span class="m">7,500</span></small></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2) نافذة تسعير الفاتورة -->
+<div class="scr" id="s2">
+  <div class="dim"></div>
+  <div class="sheet">
+    <h3>تسعير فاتورة 16/12/2026</h3>
+    <div class="h3s">شركة المثال للمقاولات · شريك المثال</div>
+    <div class="items">
+      <div class="row"><span>خرطوم 16 مم<small>100 لفة × 4 كجم = 400 كجم</small></span><b class="m">52,000</b></div>
+    </div>
+    <div class="g2">
+      <div class="fld"><label>سعر كيلو الخامة</label><div class="inp pre"><span class="m">101</span><span class="u">ج/كجم</span></div></div>
+      <div class="fld"><label>المصنعية للكيلو</label><div class="inp pre"><span class="m">15</span><span class="u">ج/كجم</span></div></div>
+    </div>
+    <div class="hint">✓ مأخوذة من آخر فاتورة (14/12)، عدّلها إن اختلفت<br><span class="lnk">سعر مختلف لكل صنف</span></div>
+    <div class="fld"><label>نقل أو مصروفات هذه الفاتورة (إن وُجدت)</label><div class="inp"><span class="m">1,000</span><span class="u">ج</span></div></div>
+    <div class="card" style="margin-top:4px">
+      <div class="row"><span>البيع</span><b class="m">52,000</b></div>
+      <div class="row"><span>(−) التكلفة<small>400 كجم × 116</small></span><b class="m neg">46,400</b></div>
+      <div class="row"><span>= مجمل الربح</span><b class="m">5,600</b></div>
+      <div class="row"><span>(−) النقل</span><b class="m neg">1,000</b></div>
+      <div class="row sub"><span>= صافي الربح</span><b class="m">4,600</b></div>
+    </div>
+    <div class="split"><div class="p">حصة الشريك<b class="m" style="text-align:right">2,300</b></div><div class="f">حصة المصنع<b class="m" style="text-align:right">2,300</b></div></div>
+    <div class="stack"><span class="btn gold">تأكيد</span><span class="btn line" style="flex:.6">لاحقاً</span></div>
+  </div>
+</div>
+
+<!-- 3) نافذة مصروف على الشراكة -->
+<div class="scr" id="s3">
+  <div class="dim"></div>
+  <div class="sheet">
+    <h3>مصروف على الشراكة</h3>
+    <div class="h3s">شريك المثال · يُخصم من صافي الربح قبل التوزيع</div>
+    <div class="fld"><label>المبلغ</label><div class="inp"><span class="m">10,000</span><span class="u">ج</span></div></div>
+    <div class="fld"><label>البيان</label><div class="inp t">مصروف للموقع (تحميل وعمالة)</div></div>
+    <div class="g2">
+      <div class="fld"><label>التاريخ</label><div class="inp t">10/12/2026</div></div>
+      <div class="fld"><label>من خزنة</label><div class="inp t">خزنتي <span class="u">▾</span></div></div>
+    </div>
+    <div class="fld"><label>يخص فاتورة؟ (اختياري)</label><div class="inp t">لا · مصروف عام على العميل <span class="u">▾</span></div></div>
+    <div class="split"><div class="p">على الشريك<b class="m neg" style="text-align:right">5,000</b></div><div class="f">على المصنع<b class="m neg" style="text-align:right">5,000</b></div></div>
+    <div class="note">• يُسجَّل في الخزنة مصروفاً عادياً، ويظهر للشريك في كشفه بالبيان والتاريخ.<br>• إن اخترت فاتورة يُخصم من صافي ربحها (مثل النقل).</div>
+    <div class="stack"><span class="btn gold">حفظ</span></div>
+  </div>
+</div>
+
+<!-- ================= عند الشريك (اللينك) ================= -->
+
+<!-- 4) الرئيسية -->
+<div class="scr" id="s4">
+  <div class="ptop">
+    <div class="brand"><img src="../../../icons/logo.jpg"><div><h1>Flash On</h1><small>كشف الشراكة</small></div>
+      <div class="upd"><i></i>محدَّث<br>اليوم 4:35 م</div></div>
+    <div class="who">مرحباً،<b>شريك المثال</b>شراكة في عميل: شركة المثال للمقاولات · منذ 1/12/2026</div>
+  </div>
+  <div class="pad">
+    <div class="hero">
+      <div class="t">رصيدك لدى المصنع</div>
+      <div class="big"><span class="m">207,600</span> <small>ج.م</small></div>
+      <div class="three"><div>التمويل<b class="m">200,000</b></div><div>حصتك من الربح<b class="m pos">+12,600</b></div><div>المسحوب<b class="m neg">−5,000</b></div></div>
+    </div>
+
+    <div class="lbl"><span>كيف حُسبت أرباحك</span></div>
+    <div class="card">
+      <div class="row"><span>مجمل ربح الفواتير<small>البيع − (الخامة + المصنعية)</small></span><b class="m">38,800</b></div>
+      <div class="row"><span>(−) نقل الفواتير</span><b class="m neg">3,600</b></div>
+      <div class="row"><span>(−) مصروفات أخرى</span><b class="m neg">10,000</b></div>
+      <div class="row sub"><span>= صافي الربح</span><b class="m">25,200</b></div>
+      <div class="row fin"><span>حصتك (النصف)</span><b class="m">12,600</b></div>
+    </div>
+
+    <div class="lbl"><span>حساب العميل</span></div>
+    <div class="card">
+      <div class="row"><span>إجمالي الفواتير</span><b class="m">369,000</b></div>
+      <div class="bar2"><i></i></div>
+      <div class="row"><span>المحصّل</span><b class="m pos">180,000</b></div>
+      <div class="row sub"><span>المتبقي على العميل</span><b class="m">189,000</b></div>
+    </div>
+
+    <div class="seg"><b>الحركة</b><b class="on">الفواتير</b><b>المصروفات</b><b>الدفعات</b></div>
+    <div class="card" style="margin-top:8px">
+      <div class="inv pend"><div class="a"><b>16/12/2026</b><small>400 كجم · 52,000</small></div><div class="z"><span class="tag">قيد التسعير</span></div></div>
+      <div class="inv"><div class="a"><b>14/12/2026</b><small>600 كجم · 81,000</small></div><div class="z"><b class="m">11,400</b><small>حصتك <span class="m">5,700</span></small></div></div>
+      <div class="inv"><div class="a"><b>8/12/2026</b><small>800 كجم · 104,000</small></div><div class="z"><b class="m">8,800</b><small>حصتك <span class="m">4,400</span></small></div></div>
+      <div class="inv"><div class="a"><b>3/12/2026</b><small>1,000 كجم · 132,000</small></div><div class="z"><b class="m">15,000</b><small>حصتك <span class="m">7,500</span></small></div></div>
+    </div>
+    <div class="pdf"><span class="btn line">📄 تحميل الكشف PDF</span></div>
+  </div>
+</div>
+
+<!-- 5) تفاصيل فاتورة -->
+<div class="scr" id="s5">
+  <div class="top"><span class="bk">→</span><div><h1>فاتورة 3/12/2026</h1><small>شركة المثال للمقاولات · 1,000 كجم</small></div></div>
+  <div class="pad">
+    <div class="lbl"><span>الأصناف</span></div>
+    <div class="card">
+      <div class="it"><div class="n"><span>خرطوم 16 مم</span><span class="m">78,000</span></div>
+        <div class="q">150 لفة × 4 كجم = 600 كجم · 520 للفة (130 للكيلو)</div>
+        <div class="c3"><div>البيع<b class="m">78,000</b></div><div>التكلفة<b class="m">69,000</b></div><div>الربح<b class="m pos">9,000</b></div></div></div>
+      <div class="it"><div class="n"><span>خرطوم 20 مم</span><span class="m">54,000</span></div>
+        <div class="q">100 لفة × 4 كجم = 400 كجم · 540 للفة (135 للكيلو)</div>
+        <div class="c3"><div>البيع<b class="m">54,000</b></div><div>التكلفة<b class="m">46,000</b></div><div>الربح<b class="m pos">8,000</b></div></div></div>
+    </div>
+
+    <div class="lbl"><span>تكلفة الكيلو في هذه الفاتورة</span></div>
+    <div class="card">
+      <div class="row"><span>سعر كيلو الخامة</span><b class="m">100</b></div>
+      <div class="row"><span>(+) المصنعية للكيلو</span><b class="m">15</b></div>
+      <div class="row sub"><span>= تكلفة الكيلو</span><b class="m">115</b></div>
+    </div>
+
+    <div class="lbl"><span>النتيجة</span></div>
+    <div class="card">
+      <div class="row"><span>البيع</span><b class="m">132,000</b></div>
+      <div class="row"><span>(−) التكلفة<small>1,000 كجم × 115</small></span><b class="m neg">115,000</b></div>
+      <div class="row"><span>= مجمل الربح</span><b class="m">17,000</b></div>
+      <div class="row"><span>(−) نقل الفاتورة</span><b class="m neg">2,000</b></div>
+      <div class="row sub"><span>= صافي الربح</span><b class="m">15,000</b></div>
+    </div>
+    <div class="split"><div class="p">حصتك (النصف)<b class="m" style="text-align:right">7,500</b></div><div class="f">حصة المصنع (النصف)<b class="m" style="text-align:right">7,500</b></div></div>
+  </div>
+</div>
+
+<!-- 6) كشف الحركة بالترتيب -->
+<div class="scr" id="s6">
+  <div class="ptop" style="padding-bottom:12px">
+    <div class="brand"><img src="../../../icons/logo.jpg"><div><h1>Flash On</h1><small>كشف الشراكة · الحركة</small></div>
+      <div class="upd"><i></i>محدَّث<br>اليوم 4:35 م</div></div>
+  </div>
+  <div class="pad">
+    <div class="seg" style="margin-top:2px"><b class="on">الحركة</b><b>الفواتير</b><b>المصروفات</b><b>الدفعات</b></div>
+    <div class="lbl"><span>كل ما حدث بالترتيب</span><span>الأثر · رصيدك</span></div>
+    <div class="card">
+      <div class="tl"><div class="d">1/12</div><div class="x"><b>تمويل نقدي</b><small>دخل خزنة المصنع</small></div><div class="v"><b class="m pos">+200,000</b><small class="m">200,000</small></div></div>
+      <div class="tl"><div class="d">3/12</div><div class="x"><b>فاتورة · صافي ربح 15,000</b><small>مجمل 17,000 − نقل 2,000</small></div><div class="v"><b class="m pos">+7,500</b><small class="m">207,500</small></div></div>
+      <div class="tl info"><div class="d">5/12</div><div class="x"><b>دفعة من العميل 100,000</b><small>للعلم · لا تغيّر رصيدك</small></div><div class="v"><b class="m mut">—</b></div></div>
+      <div class="tl"><div class="d">8/12</div><div class="x"><b>فاتورة · صافي ربح 8,800</b><small>مجمل 10,400 − نقل 1,600</small></div><div class="v"><b class="m pos">+4,400</b><small class="m">211,900</small></div></div>
+      <div class="tl"><div class="d">10/12</div><div class="x"><b>مصروف للموقع 10,000</b><small>تحميل وعمالة · يُقسم مناصفة</small></div><div class="v"><b class="m neg">−5,000</b><small class="m">206,900</small></div></div>
+      <div class="tl info"><div class="d">12/12</div><div class="x"><b>دفعة من العميل 80,000</b><small>للعلم · لا تغيّر رصيدك</small></div><div class="v"><b class="m mut">—</b></div></div>
+      <div class="tl"><div class="d">14/12</div><div class="x"><b>فاتورة · صافي ربح 11,400</b><small>بدون نقل</small></div><div class="v"><b class="m pos">+5,700</b><small class="m">212,600</small></div></div>
+      <div class="tl"><div class="d">15/12</div><div class="x"><b>سحب نقدي</b><small>من حصتك في الربح</small></div><div class="v"><b class="m neg">−5,000</b><small class="m">207,600</small></div></div>
+      <div class="tl info"><div class="d">16/12</div><div class="x"><b>فاتورة 52,000</b><small>قيد التسعير · تُضاف بعد تحديد التكلفة</small></div><div class="v"><span class="tag">قيد التسعير</span></div></div>
+      <div class="row fin"><span>رصيدك الحالي لدى المصنع</span><b class="m">207,600</b></div>
+    </div>
+
+    <div class="lbl"><span>المصروفات المخصومة من الربح</span></div>
+    <div class="card">
+      <div class="row"><span>نقل الفواتير<small>3/12 · 2,000 — 8/12 · 1,600</small></span><b class="m">3,600</b></div>
+      <div class="row"><span>مصروفات أخرى<small>10/12 · مصروف للموقع</small></span><b class="m">10,000</b></div>
+      <div class="row sub"><span>الإجمالي</span><b class="m">13,600</b></div>
+      <div class="row fin"><span>نصيبك منها (النصف)</span><b class="m">6,800</b></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

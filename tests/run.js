@@ -3798,10 +3798,23 @@ const T0 = Date.now();
       eq('قبل التجربة: رصيد العميل عند أحمد زي الحسابات', await balM(), await balA());
       const o1 = await invM(2250000);
       await bg(M, 'sync()'); await bg(A, 'mkSync()'); await A.settle(150);
-      await A.evaluate(([o, p]) => { mkInvPut(db.mkt.ops[o], p); saveDB(); }, [o1, pid1]);
-      await bg(A, 'mkSync()'); await A.settle(150);
-      const lost = drop('st_' + o1);
+      // السحب التلقائي عند أحمد ممكن يسبق الحذف. ضيّع التأكيد في نفس دورة كتابة الشيت
+      // بعد تجهيز الرد الناجح وقبل ما أي جهاز يقدر يقراه، وسيب رصيد العميل يوصل.
+      const sheet = sheets.mkt, post = sheet.post;
+      let lost = false;
+      try {
+        sheet.post = function(body) {
+          const response = post.call(this, body);
+          if (!lost) lost = drop('st_' + o1);
+          return response;
+        };
+        await A.evaluate(([o, p]) => { mkInvPut(db.mkt.ops[o], p); saveDB(); }, [o1, pid1]);
+        await bg(A, 'mkSync()'); await A.settle(150);
+      } finally { sheet.post = post; }
+      await M.waitForFunction(() => !syncing);
       await bg(M, 'sync()'); await M.settle(150);
+      eq('وصل الرصيد الأساسي من غير تأكيد النقل والفاتورة مستنية عند أحمد',
+        await M.evaluate(([id,o]) => [S.cust[id].bal, opState(S.ops[o])], [pid1,o1]), [await balA(), 'wait']);
       eq('سطر "اتنقلت" ضاع من الشيت: أحمد بيحسب الفاتورة مرتين (اللي كان بيحصل)', [lost, await balM() - await balA()], [true, 2250000]);
       await sync3();
       eq('قبل دقيقتين: الحسابات مستنية (الشيت ممكن لسه مكتبهوش)', [inSheet('st_' + o1), await A.evaluate(o => !!db.mkt.vf.q['st_' + o], o1)], [false, true]);

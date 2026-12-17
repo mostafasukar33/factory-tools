@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../fonts/fonts.css">
+<!-- النسخة التانية من صور "شريك في عميل" (17/12/2026، plans/partner-customer.md). أرقام وأسماء مثال بس، والأرقام متسلسلة وصح بالقرش.
+     الإيموجي بيتحول لأيقونات الحسابات المرسومة من lib/icons.js زي البرنامج بالظبط. -->
+<style>
+:root{--ink:#1C1A15;--sub:#6B6557;--gold:#D9AE57;--gold-d:#8C6A1D;--green:#17803D;--red:#C2352A;--tr:#2463A6;
+--pt:#6D4AA8;--pt-l:#F1ECF8;
+--gold-l:#FAF3E1;--green-l:#E7F4EB;--red-l:#FCEBE9;--tr-l:#E8EFF8;--bg:#F4F3EF;--card:#fff;--line:#E5E1D6;--row:#F2EFE7;--field:#D6CFBD;
+--bar:#15130F;--on-bar:#EDE6D3;--dim:#B9B19C;--shadow:0 1px 2px #1b150a0d;--shadow2:0 1px 2px #1b150a0a,0 6px 18px #1b150a0f;
+--f1:13px;--f2:15px;--f3:17px;--f4:22px;--f5:32px}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Cairo',sans-serif;background:#cfcabd;color:var(--ink);display:flex;gap:30px;padding:30px;align-items:flex-start;flex-wrap:wrap}
+.scr{width:390px;background:var(--bg);position:relative;overflow:hidden;padding-bottom:18px}
+.m{direction:ltr;unicode-bidi:isolate;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.g{color:var(--green)}.r{color:var(--red)}.pt{color:var(--pt)}.gd{color:var(--gold-d)}.sb{color:var(--sub)}
+
+/* ===== شريط الشريك الغامق ===== */
+.band{background:var(--bar);color:var(--on-bar);padding:12px 16px 14px;border-bottom:3px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:cover}
+.brand b{display:block;font-size:var(--f3);font-weight:800;line-height:1.2}
+.brand small{display:block;font-size:var(--f1);color:var(--gold);font-weight:700}
+.live{margin-inline-start:auto;font-size:var(--f1);color:var(--dim);font-weight:700;text-align:left;line-height:1.4}
+.dotg{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4FC777;margin-inline-end:6px}
+.hi{margin-top:14px;font-size:var(--f1);color:var(--dim);font-weight:700}
+.hi b{display:block;font-size:var(--f4);color:var(--on-bar);font-weight:800;line-height:1.3}
+.hi span{display:block;font-weight:600}
+.hero{margin-top:14px}
+.hero small{display:block;font-size:var(--f1);color:var(--dim);font-weight:700}
+.big{font-size:var(--f5);font-weight:900;color:var(--gold);line-height:1.2}
+.big em{font-style:normal;font-size:var(--f2);color:var(--dim);font-weight:700;margin-inline-start:4px}
+.bk2{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border-top:1px solid #ffffff1c;padding-top:10px}
+.bk2>div+div{border-inline-start:1px solid #ffffff1c;padding-inline-start:14px}
+.bk2 small{display:block;font-size:var(--f1);color:var(--dim);font-weight:700}
+.bk2 b{display:block;font-size:var(--f4);line-height:1.3}
+.bk2 i{display:block;font-style:normal;font-size:var(--f1);color:var(--dim);font-weight:600}
+.band .g{color:#4FC777}
+
+/* ===== شريط الأرقام الصغيرة ===== */
+.kp{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-bottom:1px solid var(--line)}
+.kp>div{padding:10px 12px 9px}
+.kp>div+div{border-inline-start:1px solid var(--line)}
+.kp small{display:block;font-size:var(--f1);color:var(--sub);font-weight:700;line-height:1.35}
+.kp b{display:block;font-size:var(--f4);line-height:1.3}
+.kp i{display:block;font-style:normal;font-size:var(--f1);color:var(--sub);font-weight:600}
+
+/* ===== القوايم ===== */
+.lbl{font-size:var(--f1);font-weight:800;color:var(--sub);margin:16px 16px 6px;display:flex;justify-content:space-between;gap:8px}
+.lbl span{font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 12px;box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--row);font-size:var(--f2);gap:10px}
+.row:last-child{border-bottom:0}
+.row>span{font-weight:600}
+.row>span small{display:block;color:var(--sub);font-size:var(--f1);font-weight:600;line-height:1.35}
+.row>.m{font-size:var(--f3);min-width:96px;text-align:left}
+.row.sub{background:var(--row)}.row.sub>span{font-weight:800}
+.row.fin{background:var(--green-l)}.row.fin>span{font-weight:800;color:var(--green)}.row.fin>.m{color:var(--green)}
+.row.fpt{background:var(--pt-l)}.row.fpt>span{font-weight:800;color:var(--pt)}.row.fpt>.m{color:var(--pt)}
+.row.fgd{background:var(--gold-l)}.row.fgd>span{font-weight:800;color:var(--gold-d)}.row.fgd>.m{color:var(--gold-d)}
+
+/* شريط توزيع الربح (رفيع، 3 أجزاء بفاصل 2 بكسل) */
+.split{padding:12px 14px 11px;border-bottom:1px solid var(--row)}
+.split .cap{font-size:var(--f1);color:var(--sub);font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between}
+.split .cap b{color:var(--ink)}
+.segbar{display:flex;gap:2px;height:8px}
+.segbar i{border-radius:4px}
+.legend{display:flex;justify-content:space-between;margin-top:9px;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.legend>span b{display:block;font-size:var(--f2);color:var(--ink);padding-inline-start:15px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+
+/* العداد (المحصّل) */
+.due{display:flex;justify-content:space-between;align-items:flex-end;padding:11px 14px 0}
+.due small{font-size:var(--f2);font-weight:700}
+.due b{font-size:var(--f4);min-width:96px;text-align:left}
+.meter{height:8px;border-radius:4px;background:var(--green-l);overflow:hidden;margin:9px 14px 6px}
+.meter i{display:block;height:100%;background:var(--green);border-radius:4px}
+.mrow{display:flex;justify-content:space-between;padding:0 14px;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.note{font-size:var(--f1);color:var(--sub);font-weight:600;padding:8px 14px 11px;border-top:1px solid var(--row);margin-top:10px;line-height:1.5}
+
+/* التبويبات */
+.seg{display:flex;background:#E9E5DA;border-radius:12px;padding:4px;margin:16px 12px 8px;gap:4px}
+.seg b{flex:1;text-align:center;font-size:var(--f2);font-weight:700;color:var(--sub);padding:6px 0;border-radius:9px;white-space:nowrap}
+.seg b.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+/* الفواتير */
+.inv{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--row);gap:10px}
+.inv:last-child{border-bottom:0}
+.inv .d b{display:block;font-size:var(--f2);font-weight:800;line-height:1.35}
+.inv .d small{display:block;font-size:var(--f1);color:var(--sub);font-weight:600;line-height:1.4}
+.inv .v{text-align:left;min-width:96px}
+.inv .v b{display:block;font-size:var(--f3);line-height:1.35}
+.inv .v small{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}
+.inv.pend{background:var(--gold-l)}
+.chip{display:inline-block;font-size:var(--f1);font-weight:700;border-radius:999px;padding:0 9px;line-height:21px;margin-top:4px}
+.chip.ok{background:var(--green-l);color:var(--green)}
+.chip.part{background:var(--gold-l);color:var(--gold-d)}
+.chip.no{background:var(--row);color:var(--sub)}
+.badge{display:inline-block;font-size:var(--f1);font-weight:800;border-radius:999px;padding:2px 11px;border:1.5px solid var(--gold);color:var(--gold-d);background:#fff;white-space:nowrap}
+
+/* أزرار */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;font-weight:800;font-size:var(--f2);padding:10px;color:var(--ink);white-space:nowrap}
+.btn.sm{padding:4px 12px;font-size:var(--f1);border-radius:999px;display:inline-flex}
+.btn.gold{background:var(--gold);border-color:var(--gold)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.foot{margin:14px 12px 0}
+.fine{font-size:var(--f1);color:var(--sub);text-align:center;font-weight:600;margin:10px 16px 0;line-height:1.55}
+
+/* حركة الكشف */
+.tl{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--row)}
+.tl:last-child{border-bottom:0}
+.ico{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:var(--f3);font-style:normal}
+.ico.gn{background:var(--green-l);color:var(--green)}.ico.yl{background:var(--gold-l);color:var(--gold-d)}
+.ico.gr{background:var(--row);color:var(--sub)}.ico.rd{background:var(--red-l);color:var(--red)}
+.tl .tx{flex:1;min-width:0}
+.tl .tx b{display:block;font-size:var(--f2);font-weight:800;line-height:1.35}
+.tl .tx small{display:block;font-size:var(--f1);color:var(--sub);font-weight:600;line-height:1.4}
+.tl .v{text-align:left;min-width:96px}
+.tl .v b{display:block;font-size:var(--f3);line-height:1.3}
+.tl .v small{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}
+.tl.info{background:#FAF9F6}
+.tl.pend{background:var(--gold-l)}
+.tl.edge{background:var(--row)}
+.tl.edge .tx b{font-weight:800}
+
+/* ===== عندك في الحسابات ===== */
+.top{background:var(--bar);color:var(--on-bar);padding:10px 14px;display:flex;align-items:center;gap:10px;min-height:56px}
+.top .bk{font-weight:700;font-size:var(--f3);color:var(--gold)}
+.top h1{font-size:var(--f3);margin:0;font-weight:800;line-height:1.25}
+.top small{display:block;color:var(--dim);font-size:var(--f1);font-weight:600}
+.top .ic{margin-inline-start:auto;font-size:var(--f4);color:var(--dim)}
+.pad{padding:10px 12px 0}
+.alert{background:var(--red-l);border:1px solid #E9B4AE;color:var(--red);border-radius:12px;padding:8px 10px 8px 8px;font-weight:700;font-size:var(--f2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.oh{background:var(--bar);color:var(--on-bar);border-radius:14px;margin:10px 12px 0;display:grid;grid-template-columns:1fr 1fr;box-shadow:var(--shadow2)}
+.oh>div{padding:12px 14px 13px}
+.oh>div+div{border-inline-start:1px solid #ffffff1c}
+.oh small{display:block;font-size:var(--f1);color:var(--dim);font-weight:700}
+.oh b{display:block;font-size:var(--f5);line-height:1.25}
+.oh i{display:block;font-style:normal;font-size:var(--f1);color:var(--dim);font-weight:600;line-height:1.5}
+.oh i .m{color:var(--on-bar);font-weight:700}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 12px 0}
+.acts b{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;font-size:var(--f2);font-weight:800;white-space:nowrap;box-shadow:var(--shadow)}
+.acts b.hl{border-color:var(--gold);background:var(--gold-l)}
+.lst{margin:9px 16px 0;font-size:var(--f1);color:var(--sub);font-weight:700;display:flex;align-items:center}
+
+/* ===== النوافذ ===== */
+.dimv{height:66px;background:#8f897b}
+.sh{background:var(--card);border-radius:22px 22px 0 0;margin-top:-14px;position:relative;padding:8px 16px 4px}
+.handle{width:40px;height:4px;border-radius:2px;background:var(--field);margin:4px auto 10px}
+.sh h2{font-size:var(--f4);margin:0;font-weight:800;line-height:1.3;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sh .who{font-size:var(--f1);color:var(--sub);font-weight:700;margin-top:2px}
+.sh .card{margin:12px 0 0}
+.fl{font-size:var(--f1);font-weight:800;color:var(--sub);margin:12px 2px 5px}
+.in{border:1.5px solid var(--field);border-radius:12px;padding:8px 12px;font-size:var(--f3);font-weight:800;display:flex;justify-content:space-between;align-items:center;background:var(--card);min-height:44px}
+.in.hot{border-color:var(--gold);background:var(--gold-l)}
+.in.t{font-weight:700;font-size:var(--f2)}
+.in em{font-style:normal;font-size:var(--f1);color:var(--sub);font-weight:700}
+.hint{font-size:var(--f1);font-weight:700;color:var(--gold-d);margin:5px 2px 0;line-height:1.45}
+.hint.sb{color:var(--sub)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sugg{display:flex;align-items:center;gap:8px;background:var(--tr-l);border:1px solid #C9D8EC;border-radius:12px;padding:7px 8px 7px 10px;font-size:var(--f1);font-weight:700;color:var(--tr);line-height:1.4}
+.sugg .btn{margin-inline-start:auto;background:var(--tr);border-color:var(--tr);color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{border-radius:12px;padding:9px 12px}
+.tile small{display:block;font-size:var(--f1);font-weight:800;color:var(--sub)}
+.tile b{display:block;font-size:var(--f4)}
+.tile.p{background:var(--pt-l)}.tile.p b{color:var(--pt)}
+.tile.f{background:var(--gold-l)}.tile.f b{color:var(--gold-d)}
+.cta{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin:14px 0 10px}
+.cta b{border-radius:12px;text-align:center;padding:10px;font-size:var(--f3);font-weight:800}
+.cta .go{background:var(--gold)}
+.cta .later{border:1.5px solid var(--field)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--row);gap:10px}
+.item:last-child{border-bottom:0}
+.item b{display:block;font-size:var(--f2);font-weight:800}
+.item small{display:block;font-size:var(--f1);color:var(--sub);font-weight:600}
+.item .m{font-size:var(--f3);min-width:96px;text-align:left}
+.cust{display:flex;align-items:center;gap:10px;border:1.5px solid var(--field);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.cust b{display:block;font-size:var(--f2);font-weight:800}
+.cust small{display:block;font-size:var(--f1);color:var(--sub);font-weight:600}
+.cust .e{margin-inline-start:auto;color:var(--sub);font-size:var(--f3)}
+.add{border:1.5px dashed var(--field);border-radius:12px;padding:8px;text-align:center;font-size:var(--f2);font-weight:800;color:var(--tr)}
+.seg.sm{margin:0}
+.seg.sm b{font-size:var(--f1);padding:7px 0}
+.lk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.lk b{border:1.5px solid var(--line);border-radius:12px;text-align:center;padding:8px 2px;font-size:var(--f1);font-weight:800;white-space:nowrap}
+.lk b.wa{border-color:var(--gold);background:var(--gold-l)}
+.lk b.stop{color:var(--red);border-color:#E9B4AE}
+.sep{height:1px;background:var(--line);margin:16px 0 0}
+</style>
+</head>
+<body>
+
+<!-- ================= عند الشريك (اللينك) ================= -->
+
+<!-- 1) الرئيسية -->
+<section class="scr" id="p1">
+  <header class="band">
+    <div class="brand"><img src="../../../icons/logo.jpg" alt=""><div><b>Flash On</b><small>كشف الشراكة</small></div>
+      <div class="live"><i class="dotg"></i>محدَّث<br>اليوم 4:35 م</div></div>
+    <div class="hi">مرحباً،<b>شريك المثال</b><span>شراكة في: شركة المثال للمقاولات · منذ 1/12/2026</span></div>
+    <div class="hero"><small>رصيدك لدى المصنع</small><div class="big"><span class="m">207,600</span><em>ج.م</em></div></div>
+    <div class="bk2">
+      <div><small>رأس المال</small><b class="m">200,000</b><i>محفوظ ويُرد عند التصفية</i></div>
+      <div><small>أرباح لم تُسحب</small><b class="m g">7,600</b><i>بعد سحب 5,000</i></div>
+    </div>
+  </header>
+
+  <div class="kp">
+    <div><small>أرباحك حتى الآن</small><b class="m g">12,600</b><i>3 فواتير</i></div>
+    <div><small>العائد على تمويلك</small><b class="m">6.3%</b><i>منذ 1/12</i></div>
+    <div><small>ربحك في الكيلو</small><b><span class="m">5.25</span> <span style="font-size:var(--f1);color:var(--sub)">ج</span></b><i>من 2,400 كجم</i></div>
+  </div>
+
+  <div class="lbl">كيف حُسبت أرباحك <span>3 فواتير مسعّرة · 2,400 كجم</span></div>
+  <div class="card">
+    <div class="split">
+      <div class="cap"><span>توزيع مجمل الربح</span><b class="m">38,800</b></div>
+      <div class="segbar"><i style="flex:12600;background:var(--green)"></i><i style="flex:12600;background:var(--gold)"></i><i style="flex:13600;background:var(--red)"></i></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--green)"></i>حصتك<b class="m">12,600</b></span>
+        <span><i class="sw" style="background:var(--gold)"></i>حصة المصنع<b class="m">12,600</b></span>
+        <span><i class="sw" style="background:var(--red)"></i>نقل ومصروفات<b class="m">13,600</b></span>
+      </div>
+    </div>
+    <div class="row"><span>المبيعات</span><b class="m">317,000</b></div>
+    <div class="row"><span>(−) الخامة<small>متوسط 100.92 ج للكيلو</small></span><b class="m r">242,200</b></div>
+    <div class="row"><span>(−) المصنعية<small>15 ج للكيلو</small></span><b class="m r">36,000</b></div>
+    <div class="row sub"><span>= مجمل الربح</span><b class="m">38,800</b></div>
+    <div class="row"><span>(−) النقل</span><b class="m r">3,600</b></div>
+    <div class="row"><span>(−) مصروفات أخرى<small>مصروف للموقع 10/12</small></span><b class="m r">10,000</b></div>
+    <div class="row sub"><span>= صافي الربح</span><b class="m">25,200</b></div>
+    <div class="row fin"><span>حصتك (<span class="ltr">50%</span>)</span><b class="m">12,600</b></div>
+  </div>
+
+  <div class="lbl">حساب العميل <span>شركة المثال للمقاولات</span></div>
+  <div class="card">
+    <div class="due"><small>المتبقي على العميل</small><b class="m">189,000</b></div>
+    <div class="meter"><i style="width:48.8%"></i></div>
+    <div class="mrow"><span>تم تحصيل <b class="m g">180,000</b></span><span>من <b class="m" style="color:var(--ink)">369,000</b></span></div>
+    <div class="note">آخر دفعة 12/12 · أقدم فاتورة مفتوحة 8/12 (منذ 9 أيام)</div>
+  </div>
+
+  <div class="seg"><b>الحركة</b><b class="on">الفواتير</b><b>المصروفات</b><b>الدفعات</b></div>
+  <div class="card">
+    <div class="inv pend"><div class="d"><b>16/12/2026</b><small>400 كجم · 52,000</small><span class="chip no">غير مسددة</span></div><span class="badge">قيد التسعير</span></div>
+    <div class="inv"><div class="d"><b>14/12/2026</b><small>600 كجم · 81,000</small><span class="chip no">غير مسددة</span></div><div class="v"><b class="m g">+5,700</b><small>صافي <span class="m">11,400</span></small></div></div>
+    <div class="inv"><div class="d"><b>8/12/2026</b><small>800 كجم · 104,000 · نقل 1,600</small><span class="chip part">مسدد جزئياً</span></div><div class="v"><b class="m g">+4,400</b><small>صافي <span class="m">8,800</span></small></div></div>
+    <div class="inv"><div class="d"><b>3/12/2026</b><small>1,000 كجم · 132,000 · نقل 2,000</small><span class="chip ok">مسددة</span></div><div class="v"><b class="m g">+7,500</b><small>صافي <span class="m">15,000</span></small></div></div>
+  </div>
+
+  <div class="foot"><div class="btn">📄 تحميل الكشف PDF</div></div>
+  <div class="fine">كل الأرقام من دفاتر مصنع فلاش أون مباشرة، وتتحدث تلقائياً.</div>
+</section>
+
+<!-- 2) تفاصيل فاتورة -->
+<section class="scr" id="p2">
+  <div class="dimv"></div>
+  <div class="sh">
+    <div class="handle"></div>
+    <h2>فاتورة 8/12/2026 <span class="chip part" style="margin:0">مسدد جزئياً</span></h2>
+    <div class="who">شركة المثال للمقاولات</div>
+    <div class="card">
+      <div class="item"><div><b>خرطوم 16 مم</b><small>150 لفة × 4 كجم = 600 كجم</small></div><span class="m">78,000</span></div>
+      <div class="item"><div><b>خرطوم 20 مم</b><small>40 لفة × 5 كجم = 200 كجم</small></div><span class="m">26,000</span></div>
+      <div class="item" style="background:var(--row)"><div><b>الإجمالي · 800 كجم</b></div><span class="m">104,000</span></div>
+    </div>
+    <div class="g2" style="margin-top:12px">
+      <div><div class="fl" style="margin-top:0">سعر كيلو الخامة</div><div class="in"><span class="m">102</span><em>ج/كجم</em></div></div>
+      <div><div class="fl" style="margin-top:0">المصنعية للكيلو</div><div class="in"><span class="m">15</span><em>ج/كجم</em></div></div>
+    </div>
+    <div class="hint">سعر الخامة حسب آخر شراء خامة للمصنع بتاريخ 6/12</div>
+    <div class="card">
+      <div class="row"><span>البيع</span><b class="m">104,000</b></div>
+      <div class="row"><span>(−) الخامة<small>800 كجم × 102</small></span><b class="m r">81,600</b></div>
+      <div class="row"><span>(−) المصنعية<small>800 كجم × 15</small></span><b class="m r">12,000</b></div>
+      <div class="row sub"><span>= مجمل الربح</span><b class="m">10,400</b></div>
+      <div class="row"><span>(−) النقل</span><b class="m r">1,600</b></div>
+      <div class="row sub"><span>= صافي الربح</span><b class="m">8,800</b></div>
+      <div class="row fin"><span>حصتك (<span class="ltr">50%</span>)</span><b class="m">4,400</b></div>
+    </div>
+    <div class="fl">السداد</div>
+    <div class="card" style="margin-top:0">
+      <div class="due"><small>المتبقي من الفاتورة</small><b class="m">56,000</b></div>
+      <div class="meter"><i style="width:46.15%"></i></div>
+      <div class="mrow" style="padding-bottom:11px"><span>تم تحصيل <b class="m g">48,000</b> (دفعة 12/12)</span><span>من <b class="m" style="color:var(--ink)">104,000</b></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3) كشف الحساب بالترتيب -->
+<section class="scr" id="p3">
+  <header class="band" style="padding-bottom:12px">
+    <div class="brand"><img src="../../../icons/logo.jpg" alt=""><div><b>Flash On</b><small>كشف الشراكة · كشف حسابك</small></div>
+      <div class="live"><i class="dotg"></i>محدَّث<br>اليوم 4:35 م</div></div>
+  </header>
+  <div class="seg"><b class="on">الحركة</b><b>الفواتير</b><b>المصروفات</b><b>الدفعات</b></div>
+  <div class="lbl" style="margin-top:6px">كل ما حدث بالترتيب <span>الأثر · رصيدك بعدها</span></div>
+  <div class="card">
+    <div class="tl edge"><i class="ico gr">📅</i><div class="tx"><b>رصيد أول المدة</b><small>1/12/2026 · بداية الشراكة</small></div><div class="v"><b class="m">0</b></div></div>
+    <div class="tl"><i class="ico gn">💰</i><div class="tx"><b>تمويل نقدي</b><small>1/12 · أُضيف إلى رأس المال</small></div><div class="v"><b class="m g">+200,000</b><small class="m">200,000</small></div></div>
+    <div class="tl"><i class="ico yl">🧾</i><div class="tx"><b>فاتورة · صافي ربح 15,000</b><small>3/12 · 1,000 كجم · حصتك <span class="ltr">50%</span></small></div><div class="v"><b class="m g">+7,500</b><small class="m">207,500</small></div></div>
+    <div class="tl info"><i class="ico gr">📥</i><div class="tx"><b>دفعة من العميل 100,000</b><small>5/12 · للعلم، لا تغيّر رصيدك</small></div><div class="v"><b class="sb">—</b></div></div>
+    <div class="tl"><i class="ico yl">🧾</i><div class="tx"><b>فاتورة · صافي ربح 8,800</b><small>8/12 · 800 كجم · بعد نقل 1,600</small></div><div class="v"><b class="m g">+4,400</b><small class="m">211,900</small></div></div>
+    <div class="tl"><i class="ico rd">💸</i><div class="tx"><b>مصروف للموقع 10,000</b><small>10/12 · تحميل وعمالة · عليك نصفه</small></div><div class="v"><b class="m r">−5,000</b><small class="m">206,900</small></div></div>
+    <div class="tl info"><i class="ico gr">📥</i><div class="tx"><b>دفعة من العميل 80,000</b><small>12/12 · للعلم، لا تغيّر رصيدك</small></div><div class="v"><b class="sb">—</b></div></div>
+    <div class="tl"><i class="ico yl">🧾</i><div class="tx"><b>فاتورة · صافي ربح 11,400</b><small>14/12 · 600 كجم · بدون نقل</small></div><div class="v"><b class="m g">+5,700</b><small class="m">212,600</small></div></div>
+    <div class="tl"><i class="ico rd">📤</i><div class="tx"><b>سحب نقدي</b><small>15/12 · من أرباحك</small></div><div class="v"><b class="m r">−5,000</b><small class="m">207,600</small></div></div>
+    <div class="tl pend"><i class="ico yl">⏳</i><div class="tx"><b>فاتورة 52,000 · 400 كجم</b><small>16/12 · تُضاف بعد تحديد التكلفة</small></div><div class="v"><span class="badge">قيد التسعير</span></div></div>
+    <div class="row fgd" style="padding:11px 14px"><span>رصيدك الحالي لدى المصنع</span><b class="m">207,600</b></div>
+  </div>
+  <div class="foot"><div class="btn">📄 تحميل الكشف PDF</div></div>
+</section>
+
+<!-- ================= عندك في الحسابات ================= -->
+
+<!-- 4) صفحة الشريك عندك -->
+<section class="scr" id="o1">
+  <div class="top"><span class="bk">→</span><div><h1>شريك المثال</h1><small>شراكة بالتكلفة · <span class="ltr">50%</span> من صافي الربح</small></div><span class="ic">⚙</span></div>
+  <div class="pad"><div class="alert"><span>⚠ فاتورة 16/12 (400 كجم) لم تُسعَّر بعد</span><span class="btn sm red">سعّرها</span></div></div>
+  <div class="oh">
+    <div><small>المستحق للشريك</small><b class="m">207,600</b><i>رأس المال <span class="m">200,000</span><br>أرباح لم تُسحب <span class="m">7,600</span></i></div>
+    <div><small>دخل المصنع من الشراكة</small><b class="m" style="color:var(--gold)">48,600</b><i>المصنعية <span class="m">36,000</span><br>نصف الربح <span class="m">12,600</span></i></div>
+  </div>
+  <div class="acts">
+    <b>💰 + تمويل</b><b>📤 + سحب</b><b>💸 + مصروف</b>
+    <b class="hl">📲 الرابط</b><b>👁 معاينة</b><b>📄 PDF</b>
+  </div>
+  <div class="lst"><i class="dotg"></i>الرابط مفعّل · فتحه الشريك اليوم 2:10 م</div>
+
+  <div class="lbl">الشراكة حتى اليوم <span>3 فواتير مسعّرة · 2,400 كجم</span></div>
+  <div class="card">
+    <div class="row"><span>المبيعات</span><b class="m">317,000</b></div>
+    <div class="row"><span>(−) الخامة<small>متوسط 100.92 ج للكيلو</small></span><b class="m r">242,200</b></div>
+    <div class="row"><span>(−) المصنعية<small>15 ج للكيلو · للمصنع</small></span><b class="m r">36,000</b></div>
+    <div class="row"><span>(−) النقل والمصروفات</span><b class="m r">13,600</b></div>
+    <div class="row sub"><span>= صافي الربح</span><b class="m">25,200</b></div>
+    <div class="row fpt"><span>نصيب الشريك (<span class="ltr">50%</span>)</span><b class="m">12,600</b></div>
+    <div class="row fgd"><span>نصيب المصنع (<span class="ltr">50%</span>)</span><b class="m">12,600</b></div>
+  </div>
+
+  <div class="lbl">شركة المثال للمقاولات <span>من 1/12/2026</span></div>
+  <div class="card">
+    <div class="due"><small>المتبقي على العميل</small><b class="m">189,000</b></div>
+    <div class="meter"><i style="width:48.8%"></i></div>
+    <div class="mrow" style="padding-bottom:11px"><span>تم تحصيل <b class="m g">180,000</b></span><span>من <b class="m" style="color:var(--ink)">369,000</b></span></div>
+  </div>
+
+  <div class="seg"><b>الحركة</b><b class="on">الفواتير</b><b>المصروفات</b><b>الدفعات</b></div>
+  <div class="card">
+    <div class="inv pend"><div class="d"><b>16/12/2026</b><small>400 كجم · 52,000</small></div><span class="btn sm gold">سعّرها</span></div>
+    <div class="inv"><div class="d"><b>14/12/2026</b><small>600 كجم · 81,000 · خامة 101</small></div><div class="v"><b class="m">11,400</b><small>للشريك <span class="m pt">5,700</span></small></div></div>
+    <div class="inv"><div class="d"><b>8/12/2026</b><small>800 كجم · 104,000 · نقل 1,600</small></div><div class="v"><b class="m">8,800</b><small>للشريك <span class="m pt">4,400</span></small></div></div>
+    <div class="inv"><div class="d"><b>3/12/2026</b><small>1,000 كجم · 132,000 · نقل 2,000</small></div><div class="v"><b class="m">15,000</b><small>للشريك <span class="m pt">7,500</span></small></div></div>
+  </div>
+</section>
+
+<!-- 5) تسعير الفاتورة (الخامة لوحدها من آخر شراء، والنقل من الخزنة) -->
+<section class="scr" id="o2">
+  <div class="dimv"></div>
+  <div class="sh">
+    <div class="handle"></div>
+    <h2>تسعير فاتورة 16/12/2026</h2>
+    <div class="who">شركة المثال للمقاولات · شريك المثال</div>
+    <div class="card">
+      <div class="item"><div><b>خرطوم 16 مم</b><small>100 لفة × 4 كجم = 400 كجم</small></div><span class="m">52,000</span></div>
+    </div>
+    <div class="g2" style="margin-top:12px">
+      <div><div class="fl" style="margin-top:0">سعر كيلو الخامة</div><div class="in hot"><span class="m">103</span><em>ج/كجم</em></div></div>
+      <div><div class="fl" style="margin-top:0">المصنعية للكيلو</div><div class="in hot"><span class="m">15</span><em>ج/كجم</em></div></div>
+    </div>
+    <div class="hint">✓ الخامة من آخر شراء خامة 15/12 · والمصنعية المتفق عليها</div>
+    <div class="hint sb">آخر فاتورة للعميل كانت بخامة 101 · <span style="color:var(--tr)">سعر مختلف لكل صنف</span></div>
+    <div class="fl">النقل</div>
+    <div class="sugg">🚚 <span>في الخزنة نقل <b class="m">1,000</b> يوم 16/12</span><span class="btn sm">✓ مخصوم</span></div>
+    <div class="card">
+      <div class="row"><span>البيع</span><b class="m">52,000</b></div>
+      <div class="row"><span>(−) التكلفة<small>400 كجم × (103 + 15)</small></span><b class="m r">47,200</b></div>
+      <div class="row"><span>(−) النقل</span><b class="m r">1,000</b></div>
+      <div class="row sub"><span>= صافي الربح</span><b class="m">3,800</b></div>
+    </div>
+    <div class="tiles">
+      <div class="tile p"><small>حصة الشريك</small><b class="m">1,900</b></div>
+      <div class="tile f"><small>حصة المصنع</small><b class="m">1,900</b></div>
+    </div>
+    <div class="cta"><b class="go">تأكيد</b><b class="later">لاحقاً</b></div>
+  </div>
+</section>
+
+<!-- 6) إعداد الشراكة والرابط -->
+<section class="scr" id="o3">
+  <div class="dimv"></div>
+  <div class="sh">
+    <div class="handle"></div>
+    <h2>إعداد الشراكة</h2>
+    <div class="fl">اسم الشريك</div>
+    <div class="in t">شريك المثال</div>
+    <div class="fl">العملاء المشتركون</div>
+    <div class="cust"><div><b>شركة المثال للمقاولات</b><small>من 1/12/2026 · 4 فواتير</small></div><span class="e">✏</span></div>
+    <div class="add">+ إضافة عميل آخر للشراكة</div>
+    <div class="g2">
+      <div><div class="fl">نسبة الشريك من الربح</div><div class="in"><span class="m">50</span><em>%</em></div></div>
+      <div><div class="fl">المصنعية للكيلو</div><div class="in"><span class="m">15</span><em>ج/كجم</em></div></div>
+    </div>
+    <div class="fl">سعر الخامة في كل فاتورة</div>
+    <div class="seg sm"><b class="on">من آخر شراء خامة</b><b>أكتبه بنفسي</b></div>
+    <div class="sep"></div>
+    <div class="fl" style="margin-top:14px">رابط الشريك</div>
+    <div class="lst" style="margin:0 2px"><i class="dotg"></i>مفعّل · آخر فتح اليوم 2:10 م</div>
+    <div class="lk"><b class="wa">📲 واتساب</b><b>🔗 نسخ</b><b class="stop">⛔ إيقاف</b></div>
+    <div class="hint sb">الرابط يعرض عملاء الشريك فقط، والأرقام مشفّرة ولا يقرؤها غير من معه الرابط. الإيقاف يبطّل الرابط القديم فوراً.</div>
+    <div class="cta" style="grid-template-columns:1fr"><b class="go">حفظ</b></div>
+  </div>
+</section>
+
+<script src="../../../lib/icons.js"></script>
+</body>
+</html>

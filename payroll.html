@@ -210,7 +210,7 @@ html[data-theme=dark] .seg button.on{background:#2A303C}
 .tbl tfoot td.net{font-size:16px}
 .pay{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:9px;height:32px;padding:0 10px;font-weight:800;font-size:13px}
 html[data-theme=dark] .pay{color:#06140d}
-.paid{color:var(--green);font-size:11.5px;font-weight:800;line-height:1.3;direction:rtl;display:block}
+.paid{color:var(--green);font-size:11.5px;font-weight:800;line-height:1.3;direction:rtl;display:block;background:none;border:1px dashed var(--green);border-radius:9px;padding:3px 6px;font-family:inherit;cursor:pointer}
 .big{width:100%;height:52px;border:0;border-radius:13px;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
 .big:active{transform:scale(.98)}
 .big:disabled{opacity:.6}
@@ -1205,10 +1205,10 @@ function drawWeek() {
     ${friCard(I, thu, c)}
     <div class="lbl"><span>العمال (${ids.length})</span><span>دوس على أي عامل تشوف تفاصيله</span></div>
     ${ids.length ? `<table class="tbl"><thead><tr><th>الاسم</th><th>السلف</th><th>الصافي</th><th></th></tr></thead><tbody>
-      ${ids.map(id => { const r = c.rows[id], p = I.pd.get(thu + '|' + id); return `<tr data-w="${esc(id)}"><td><b>${esc(r.name)}</b>${dots(r)}<small>${subTxt(r)}</small></td><td class="${ded(r) ? 'bk' : ''}">${nz(ded(r))}</td><td class="net ${r.net ? '' : 'z'}">${r.net ? fmt(r.net) : (r.carryOut ? '<small class="bk">عليه ' + fmt(r.carryOut) + '</small>' : '—')}</td>${`<td>${r.net > 0 || p ? (p ? `<span class="paid">✓ قبض<br>${esc(p.by)}${p.amt !== r.net ? `<br><span class="bk">⚠ كان ${fmt(p.amt)}</span>` : ''}</span>` : `<button class="pay" type="button" data-pay="${esc(id)}">قبض</button>`) : ''}</td>`}</tr>`; }).join('')}</tbody>
+      ${ids.map(id => { const r = c.rows[id], p = I.pd.get(thu + '|' + id); return `<tr data-w="${esc(id)}"><td><b>${esc(r.name)}</b>${dots(r)}<small>${subTxt(r)}</small></td><td class="${ded(r) ? 'bk' : ''}">${nz(ded(r))}</td><td class="net ${r.net ? '' : 'z'}">${r.net ? fmt(r.net) : (r.carryOut ? '<small class="bk">عليه ' + fmt(r.carryOut) + '</small>' : '—')}</td>${`<td>${r.net > 0 || p ? (p ? `<button class="paid" type="button" data-unpay="${esc(id)}">✓ قبض<br>${esc(p.by)}${p.amt !== r.net ? `<br><span class="bk">⚠ كان ${fmt(p.amt)}</span>` : ''}</button>` : `<button class="pay" type="button" data-pay="${esc(id)}">قبض</button>`) : ''}</td>`}</tr>`; }).join('')}</tbody>
       <tfoot><tr><td>الإجمالي</td><td class="${sumD ? 'bk' : ''}">${nz(sumD)}</td><td class="net">${fmt(c.total)}</td><td></td></tr></tfoot></table>`
       : '<div class="list"><div class="empty">مفيش عمال في الأسبوع ده</div></div>'}
-    ${c.closed ? '' : `<p class="hint">دوس "قبض" قدام العامل لما تسلّمه مرتبه، والمبلغ بينزل من العهدة في المصاريف. دوسة تانية بتلغيه.</p>
+    ${c.closed ? '' : `<p class="hint">دوس "قبض" قدام العامل لما تسلّمه مرتبه، والمبلغ بينزل من العهدة في المصاريف. ولو دوست بالغلط دوس على "✓ قبض" تلغيه.</p>
     <button class="big b-dark" id="nextW" type="button"${toPay && paidN === toPay ? '' : ' disabled'}>ابدأ الأسبوع الجديد (من السبت ${dm(addDays(thu, 2))}) ←</button>
     <p class="hint">${toPay && paidN === toPay ? 'الكل قبض. الأسبوع ده هيروح الأرشيف وتقدر تفتحه وتعدّل فيه بعد كده.' : toPay ? `لسه ${toPay - paidN === 1 ? 'عامل' : toPay - paidN + ' عمال'} مقبضوش. الزرار بيشتغل لما الكل يقبض.` : 'مفيش مرتبات في الأسبوع ده لسه.'}</p>`}`;
   $('#wPrev').onclick = () => nav('w/' + addDays(thu, -7), true);
@@ -1223,8 +1223,14 @@ function drawWeek() {
   };
   bindAlerts();
   $$('#main .ub button[data-fd]').forEach(b => b.onclick = () => setFriCame(b.dataset.fd, thu, +b.dataset.u));
-  $$('#main tbody tr[data-w]').forEach(tr => tr.onclick = e => { if (e.target.closest('[data-pay]')) return; workerSheet(tr.dataset.w, thu); });
+  $$('#main tbody tr[data-w]').forEach(tr => tr.onclick = e => { if (e.target.closest('[data-pay],[data-unpay]')) return; workerSheet(tr.dataset.w, thu); });
   $$('#main [data-pay]').forEach(b => b.onclick = () => payOut(b.dataset.pay, thu));
+  $$('#main [data-unpay]').forEach(b => b.onclick = () => {
+    const I2 = idx(), p2 = I2.pd.get(thu + '|' + b.dataset.unpay), r2 = calcWeek(I2, thu).rows[b.dataset.unpay];
+    /* المبلغ اتغير بعد القبض: التفاصيل فيها "سلّم/رجّع الفرق" و"لسه مقبضش" */
+    if (p2 && r2 && p2.amt !== r2.net) return workerSheet(b.dataset.unpay, thu);
+    payOut(b.dataset.unpay, thu);
+  });
   if ($('#nextW')) $('#nextW').onclick = async () => {
     const I2 = idx(), c2 = calcWeek(I2, thu), left = Object.keys(c2.rows).filter(id => c2.rows[id].net > 0 && !I2.pd.has(thu + '|' + id));
     if (left.length) return toast('لسه فيه عمال مقبضوش');
@@ -1279,10 +1285,22 @@ async function payOut(wid, thu) {
     put('pd', {id: p.id, del: true});
     log(`${myName()} لغى قبض ${r.name} (أسبوع الخميس ${dm(thu)})`, {w: wid, thu});
   } else {
+    if (!(await ask(`سلّمت ${r.name} مرتبه ${fmt(r.net)}؟`, '💵 أيوه، سلّمته'))) return;
     put('pd', {id: 'pd_' + thu + '_' + wid, w: wid, thu, amt: r.net, date: today()});
     log(`${myName()} سلّم ${r.name} مرتبه ${fmt(r.net)} (أسبوع الخميس ${dm(thu)})`, {w: wid, thu});
   }
   commit(); closeModal(); render();
+}
+/* المبلغ اتغير بعد القبض (يوم أو سلفة اتسجلت بعده): تسليم الفرق أو رجوعه بيعدّل مبلغ القبض نفسه، فالعهدة بتتظبط لوحدها */
+async function payDiff(wid, thu) {
+  const I = idx(), r = calcWeek(I, thu).rows[wid], p = I.pd.get(thu + '|' + wid);
+  if (!r || !p || p.amt === r.net) return;
+  const net = Math.max(r.net, 0), d = net - p.amt;
+  if (!(await ask(d > 0 ? `تسلّم ${r.name} الفرق ${fmt(d)}؟ (قبض ${fmt(p.amt)} والصافي دلوقتي ${fmt(net)})` : `${r.name} رجّع ${fmt(-d)}؟ (قبض ${fmt(p.amt)} والصافي دلوقتي ${fmt(net)})`, d > 0 ? '💵 أيوه، سلّمته الفرق' : 'أيوه، رجّعهم'))) return workerSheet(wid, thu);
+  if (net > 0) put('pd', {id: p.id, amt: net});
+  else put('pd', {id: p.id, del: true});
+  log(`${myName()} ${d > 0 ? 'سلّم ' + r.name + ' فرق ' + fmt(d) : 'استلم من ' + r.name + ' ' + fmt(-d) + ' رجعوا'} — القبض بقى ${fmt(net)} (أسبوع الخميس ${dm(thu)})`, {w: wid, thu});
+  commit(); render(); workerSheet(wid, thu);
 }
 /* الحسبة كلها في مكان واحد وبالترتيب: المرتب − سلف الأسبوع − قسط السلف القديمة − اللي عليه = الصافي */
 function calcBlock(r, ds, wid, closed) {
@@ -1324,7 +1342,7 @@ function workerSheet(wid, thu) {
 </div>
     ${bons.length ? `<div class="hd2"><span>الحافز</span><button class="mini-b" id="wsBon" type="button">＋ حافز</button></div><div class="days">${bons.map(bon).join('')}</div>` : ''}
     ${bons.length ? '' : '<button class="lnk" id="wsBon" type="button">＋ حافز</button>'}
-    ${!open && (r.net > 0 || p) ? (p && p.amt !== r.net ? `<div class="note">⚠ العامل ده اتعلّم إنه قبض ${fmt(p.amt)} والصافي دلوقتي ${fmt(r.net)} بعد التعديل.</div>` : '') + (p ? `<div class="info">✓ قبض ${fmt(p.amt)} · ${byTxt(p)}</div><button class="lnk" id="wsPay" type="button">لسه مقبضش؟</button>` : `<button class="big b-ok" id="wsPay" type="button">💵 قبض ${fmt(r.net)}</button>`) : ''}
+    ${r.net > 0 || p ? (p && p.amt !== r.net ? `<div class="note">⚠ العامل ده اتعلّم إنه قبض ${fmt(p.amt)} والصافي دلوقتي ${fmt(Math.max(r.net, 0))} بعد التعديل.</div><button class="big ${Math.max(r.net, 0) > p.amt ? 'b-ok' : 'b-home'}" id="wsDiff" type="button">${Math.max(r.net, 0) > p.amt ? '💵 سلّمه الفرق ' + fmt(Math.max(r.net, 0) - p.amt) : '↩ رجّع الفرق ' + fmt(p.amt - Math.max(r.net, 0))}</button>` : '') + (p ? `<div class="info">✓ قبض ${fmt(p.amt)} · ${byTxt(p)}</div><button class="lnk" id="wsPay" type="button">لسه مقبضش؟</button>` : `<button class="big b-ok" id="wsPay" type="button">💵 قبض ${fmt(r.net)}</button>`) : ''}
     <button class="lnk" id="wsStmt" type="button">📋 كشف العامل الكامل (كل حاجة بالتفصيل)</button>
     <button class="lnk" id="wsEdit" type="button">✏️ بيانات العامل (الأجر، وقّفه…)</button>
     <button class="lnk" id="wsX" type="button">إغلاق</button>`);
@@ -1340,6 +1358,7 @@ function workerSheet(wid, thu) {
   if ($('#wsAdv')) $('#wsAdv').onclick = () => advModal(null, defDayIn(thu), wid);
   if ($('#wsBon')) $('#wsBon').onclick = () => bonModal(null, thu, wid);
   if ($('#wsPay')) $('#wsPay').onclick = () => payOut(wid, thu);
+  if ($('#wsDiff')) $('#wsDiff').onclick = () => payDiff(wid, thu);
   $$('#modal [data-adv]').forEach(x => x.onclick = () => advModal(S.recs[x.dataset.adv]));
   $$('#modal [data-bon]').forEach(x => x.onclick = () => bonModal(S.recs[x.dataset.bon], thu));
 }

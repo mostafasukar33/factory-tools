@@ -262,9 +262,33 @@ const rowsOf = gas => (gas.sheets['الحركات'] ? gas.sheets['الحركات
     const nets = await A.evaluate(() => { const c = calcWeek(idx(), '2026-10-15'); return Object.values(c.rows).map(r => [r.name, r.net]); });
     eq('الصافي لكل عامل', nets, [['عامل تجربة أ', 137500], ['عامل تجربة ب', 150000], ['عامل تجربة ج', 10000]]);
     eq('إجمالي "هيخرج من المصنع"', await A.textContent('.panel .p1 b'), '2,975');
+    /* القبض في أسبوع مفتوح: بيسأل قبل ما يتسجل، و"✓ قبض" بتلغيه بدوسة */
+    await A.click('#main [data-pay]'); await A.waitForSelector('#aN'); await A.click('#aN'); await closed(A);
+    eq('قبض: "لأ" في السؤال مبيسجلش حاجة', await A.evaluate(() => idx().pd.size), 0);
+    await A.click('#main [data-pay]'); await A.click('#aY');
+    await A.waitForSelector('#main [data-unpay]');
+    eq('أسبوع مفتوح: القبض اتسجل وبقى زرار يتلغي', await A.evaluate(() => idx().pd.size), 1);
+    await A.click('#main [data-unpay]'); await A.click('#aY');
+    await A.waitForFunction(() => idx().pd.size === 0);
+    eq('أسبوع مفتوح: إلغاء القبض رجّع زرار قبض', [(await A.$$('#main [data-pay]')).length, await A.$('#main [data-unpay]')], [3, null]);
+    await A.click('#main tr[data-w]:nth-child(3)'); await A.waitForSelector('#wsPay');
+    eq('تفاصيل العامل في أسبوع مفتوح: زرار القبض موجود', (await A.textContent('#wsPay')).includes('قبض'), true);
+    await A.click('#wsX'); await closed(A);
     await A.evaluate(() => { lockWeek('2026-10-15', false); commit(); nav('w/2026-10-15', true); });
     eq('بعد القفل: زرار قبض لكل عامل', (await A.$$('#main [data-pay]')).length, 3);
-    await A.click('#main [data-pay]');
+    await A.click('#main [data-pay]'); await A.click('#aY'); await A.waitForSelector('#main tr[data-w]:nth-child(1) .paid');
+    /* الصافي اتغير بعد القبض: "⚠ كان" بيفتح التفاصيل وفيها "سلّمه الفرق" */
+    await A.evaluate(() => { const id = [...idx().W.keys()][0]; put('bon', {id: 'b_tdiff', w: id, thu: '2026-10-15', amt: 5000}); touched('2026-10-15'); commit(); render(); });
+    await A.click('#main [data-unpay]'); await A.waitForSelector('#wsDiff');
+    eq('فرق بعد القبض: زرار سلّمه الفرق 50', (await A.textContent('#wsDiff')).includes('50'), true);
+    await A.click('#wsDiff'); await A.click('#aY'); await A.waitForSelector('#wsPay');
+    eq('بعد تسليم الفرق: القبض = الصافي الجديد', await A.evaluate(() => { const id = [...idx().W.keys()][0]; return idx().pd.get('2026-10-15|' + id).amt === calcWeek(idx(), '2026-10-15').rows[id].net; }), true);
+    await A.click('#wsX'); await closed(A);
+    await A.evaluate(() => { put('bon', {id: 'b_tdiff', del: true}); touched('2026-10-15'); commit(); render(); });
+    await A.click('#main [data-unpay]'); await A.waitForSelector('#wsDiff');
+    await A.click('#wsDiff'); await A.click('#aY'); await A.waitForSelector('#wsPay');
+    eq('بعد رجوع الفرق: القبض رجع زي الصافي', await A.evaluate(() => { const id = [...idx().W.keys()][0]; return idx().pd.get('2026-10-15|' + id).amt; }), 137500);
+    await A.click('#wsX'); await closed(A);
     eq('القبض اتعلّم باسم اللي سلّم', (await A.textContent('#main tr[data-w]:nth-child(1) .paid')).includes('مشرف تجربة 1'), true);
     await settle_(A); await settle_(B); await B.evaluate(() => nav('a', true));
     eq('الأرشيف عند الشريك: الأسبوع مقفول وقبض 1 من 3', [await B.textContent('#main .row .m b'), (await B.textContent('#main .row .a small')).trim()], ['أسبوع الخميس 15‏/‏10 · الحالي', 'قبض 1 من 3']);
@@ -423,7 +447,7 @@ const rowsOf = gas => (gas.sheets['الحركات'] ? gas.sheets['الحركات
 
     await D.evaluate(() => nav('w', true));
     eq('"ابدأ الأسبوع الجديد" مقفول لحد ما الكل يقبض', [await D.$eval('#nextW', b => b.disabled), (await D.textContent('#nextW')).includes('السبت 24')], [true, true]);
-    for (let i = 0; i < 3; i++) { await D.click('#main [data-pay]'); await D.waitForFunction(n => document.querySelectorAll('#main [data-pay]').length === n, 2 - i); }
+    for (let i = 0; i < 3; i++) { await D.click('#main [data-pay]'); await D.click('#aY'); await D.waitForFunction(n => document.querySelectorAll('#main [data-pay]').length === n, 2 - i); }
     eq('بعد ما الكل قبض: الزرار اشتغل', await D.$eval('#nextW', b => b.disabled), false);
     await D.click('#nextW'); await D.waitForSelector('#aY'); await D.click('#aY');
     await D.waitForFunction(() => idx().lk.has('2026-10-22'));

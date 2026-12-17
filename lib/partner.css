@@ -1,0 +1,66 @@
+/* شريك في عميل (lib/partner.js، plans/partner-customer.md): صفحة الشريك عند مصطفى ونافذة التسعير.
+   بيتحمّل مع lib/partner.js بس. الألوان متغيرات lib/ui.css والخط --f1..--f5 بس (الشريك بنفسجي --pt) */
+.ptnSub{margin:-2px 2px 10px;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.ptnHero{display:grid;grid-template-columns:1fr 1fr;background:var(--bar);color:var(--on-bar);border-radius:14px;border-bottom:4px solid var(--gold);box-shadow:var(--shadow2);margin-bottom:10px}
+.ptnHero>div{padding:12px 14px 13px;min-width:0}
+.ptnHero>div+div{border-inline-start:1px solid color-mix(in srgb,var(--on-bar) 14%,transparent)}
+.ptnHero small{display:block;font-size:var(--f1);font-weight:700;color:color-mix(in srgb,var(--on-bar) 70%,transparent)}
+.ptnHero b{display:block;font-size:var(--f5);font-weight:800;line-height:1.25;direction:ltr;text-align:right;unicode-bidi:isolate;white-space:nowrap}
+.ptnHero b.g{color:var(--gold)}
+.ptnHero i{display:block;font-style:normal;font-size:var(--f1);font-weight:600;line-height:1.55;color:color-mix(in srgb,var(--on-bar) 70%,transparent)}
+.ptnHero i bdi{color:var(--on-bar);font-weight:800}
+.ptnActs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.ptnActs .btn{grid-column:span 2;min-height:44px;font-size:var(--f2);padding:4px 6px;white-space:nowrap;border-radius:12px}
+.ptnActs .btn.w{grid-column:span 3}
+.ptnBk{padding:2px 14px}
+.ptnBk .bl{padding:8px 0;font-size:var(--f2)}
+.ptnBk .bl:last-child{border-bottom:0}
+.ptnBk .bl span small{display:block;font-size:var(--f1);font-weight:600;color:var(--sub);line-height:1.35}
+.ptnBk .bl b{font-size:var(--f3);font-variant-numeric:tabular-nums;min-width:96px;text-align:left}
+.ptnBk .bl b.neg{color:var(--red)}
+.ptnBk .bl.sub{background:var(--row);margin:0 -14px;padding:8px 14px}
+.ptnBk .bl.ptp{background:var(--pt-l);color:var(--pt);margin:0 -14px;padding:8px 14px}
+.ptnBk .bl.ptf{background:var(--gold-l);color:var(--gold-d);margin:0 -14px;padding:8px 14px}
+.ptnCust{padding:12px 14px;margin-bottom:12px}
+.ptnDue{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-weight:800;font-size:var(--f2)}
+.ptnDue b{font-size:var(--f4);direction:ltr;unicode-bidi:isolate}
+.ptnMeter{height:8px;border-radius:4px;background:var(--green-l);overflow:hidden;margin:9px 0 6px}
+.ptnMeter i{display:block;height:100%;background:var(--green);border-radius:4px}
+.ptnMr{display:flex;justify-content:space-between;gap:8px;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.ptnMr b{color:var(--ink);direction:ltr;unicode-bidi:isolate}.ptnMr b.g{color:var(--green)}
+.ptnOld{font-size:var(--f1);font-weight:700;color:var(--sub);margin-top:4px}
+.cmt td.am small{display:block;font-size:var(--f1);font-weight:700;color:var(--sub);margin-top:1px}
+.cmt td.am small bdi{color:var(--pt)}
+.cmt td.am.pos{color:var(--green)}.cmt td.am.neg{color:var(--red)}
+.cmt tr.ptnPend td{background:var(--gold-l)}
+.cmt tr.ptnRev td{background:var(--red-l)}
+.ptnGo{display:inline-block;font-size:var(--f2);font-weight:800;border-radius:10px;padding:4px 12px;background:var(--gold);color:var(--bar)}
+.ptnRev .ptnGo{background:var(--red);color:var(--card)}
+/* نافذة التسعير */
+.ptnLines{padding:0 12px;margin-bottom:10px}
+.ptnIt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ptnIt:last-child{border-bottom:0}
+.ptnIt>div{min-width:0;flex:1}
+.ptnIt b{display:block;font-size:var(--f2);font-weight:800}
+.ptnIt small{display:block;font-size:var(--f1);font-weight:600;color:var(--sub)}
+.ptnIt>bdi{font-size:var(--f2);font-weight:800;white-space:nowrap}
+.ptnIt .inp{margin-top:5px;min-height:38px;font-size:var(--f2)}
+.ptnIt .ptnW{display:flex;align-items:center;gap:6px;margin-top:5px}
+.ptnIt .ptnW .inp{margin:0;max-width:130px}
+.ptnIt .ptnW span{font-size:var(--f1);font-weight:700;color:var(--sub)}
+.ptnIn .inp{background:var(--gold-l);border-color:var(--gold)}
+.hint.ptnOk{color:var(--gold-d);font-weight:700}
+.ptnSug{display:flex;align-items:center;gap:8px;background:var(--tr-l);border:1px solid color-mix(in srgb,var(--tr) 30%,transparent);border-radius:12px;padding:7px 10px;margin:6px 0;font-size:var(--f1);font-weight:700;color:var(--tr);cursor:pointer}
+.ptnSug span{flex:1}
+.ptnSug b{border-radius:10px;padding:3px 10px;border:1.5px solid var(--tr);white-space:nowrap}
+.ptnSug.on b{background:var(--tr);color:var(--card)}
+.ptnTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.ptnTiles>div{border-radius:12px;padding:9px 12px}
+.ptnTiles small{display:block;font-size:var(--f1);font-weight:800;color:var(--sub)}
+.ptnTiles b{display:block;font-size:var(--f4);font-weight:800;direction:ltr;text-align:right;unicode-bidi:isolate}
+.ptnTiles .p{background:var(--pt-l)}.ptnTiles .p b{color:var(--pt)}
+.ptnTiles .f{background:var(--gold-l)}.ptnTiles .f b{color:var(--gold-d)}
+.ptnPr{display:grid;grid-template-columns:1fr 150px auto;gap:6px;align-items:center;margin-bottom:6px}
+.ptnPr .btn{width:auto}
+.ptnSkip{display:block;text-align:center;margin-top:10px;font-size:var(--f1);font-weight:700;color:var(--sub);text-decoration:underline;cursor:pointer}
+@media (min-width:1000px){.ptnActs{grid-template-columns:repeat(5,1fr)}.ptnActs .btn,.ptnActs .btn.w{grid-column:auto}}

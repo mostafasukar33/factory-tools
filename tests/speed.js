@@ -63,6 +63,16 @@ const srv = http.createServer((q, r) => {
     /* السيولة لحد الجمعة بأتقل حالة: جمعية متأكدة من 300 يوم (الحسبة بتقرا حركات الخزنة من أول قسط) وأقساطها كل أسبوع */
     for (let d = days - 300; d < days; d += 7) db.txs.push({id: 't_spj' + d, type: 'exp', amt: 50000, vault: 'v_main', cat: exp[0], note: 'قسط جمعية سرعة', date: ds(d), at: Date.UTC(2023, 0, 1) + d * 864e5, upd: 1, del: false});
     db.sets.push({id: 'fxLiquidity', val: {rules: [{key: 'جمعية|سرعه', name: 'جمعية سرعة', amount: 50000, cycle: 'week', due: ds(days - 300), since: ds(days - 300)}]}, upd: 1, del: false});
+    /* شريك بالتكلفة (lib/partner.js) في أكبر 5 عملا من أول 2023، وكل فواتيرهم متسعّرة: متابعته بتشتغل بعد كل حفظ */
+    await ptnLoad();
+    const cnt = new Map(); db.entries.forEach(e => { if (e.kind === 'inv') cnt.set(e.party, (cnt.get(e.party) || 0) + 1); });
+    const kp = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]), cfg = Factory.config(null);
+    db.ivps.push({id: 'ip_spk', name: 'شريك سرعة', mode: 'k', parties: kp.map(p => ({party: p, from: '2023-01-01'})), party: kp[0], from: '2023-01-01', pct: 50, mfg: 1500, msrc: 'buy', note: '', at: 1, upd: 1, del: false, hist: []});
+    for (const e of db.entries) if (e.kind === 'inv' && kp.includes(e.party)) {
+      const o = {mat: 10000, mfg: 1500, fr: 0, bp: 5000, lm: [], lw: [], uc: e.lines.map(l => Math.round(l.price * .8))}, c = Partner.calc(e, 'mkt', o, cfg, {});
+      db.ivrs.push({id: 'ir_spk' + e.id, iv: 'ip_spk', k: 'cost', src: e.id, note: '', at: e.at, upd: e.upd, del: false, hist: [], mat: 10000, mfg: 1500, bp: 5000, frTx: [],
+        date: e.date, kg: c.kg, sale: c.sale, matT: c.matT, mfgT: c.mfgT, ucT: c.ucT, fr: c.fr, net: c.net, amt: c.amt, ls: c.ls, sig: Partner.sigOf(e)});
+    }
     reindex(); await flushSave();
     await drLoad();
     return {mb: +(JSON.stringify(db).length / 1e6).toFixed(1), n: db.entries.length + db.txs.length};
@@ -102,6 +112,8 @@ const srv = http.createServer((q, r) => {
   await measure('الإعدادات', pg('set'));
   await measure('تقرير الخامات بالمورد (سنة)', `async () => { repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; history.replaceState(null, '', '#rep'); route(); repKind = 'home'; repMatKind = 'name'; }`);
   await measure('مكسب الفاتورة من ملخص المصنع (أول مرة من غير كاش)', `async () => { dataVer++; Overview.margin('mkt', todayISO(), [{name: 'خرطوم تجربة', unit: 'لفة', qty: 5, price: 50000}], 0); }`);
+  await measure('متابعة الشريك بالتكلفة بعد كل حفظ', 'async () => { if (Partner.sync()) throw Error("المتابعة غيّرت حاجة من غير أي تعديل"); }');
+  await measure('صفحة الشريك بالتكلفة', `async () => { history.replaceState(null, '', '#jrd/iv/ip_spk'); route(); await Promise.resolve(); if (!document.querySelector('#ptList .cth')) throw Error('صفحة الشريك مفتحتش'); }`);
 
   /* فتح البرنامج: من بعد كلمة السر لحد ما القايمة تظهر (فيها فك التشفير، وده ثابت ومقصود علشان الأمان) */
   let open = Infinity; global.__step = 'الفتح';

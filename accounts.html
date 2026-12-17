@@ -2169,6 +2169,7 @@ function saveDB(now) {
   saveT = setTimeout(flushSave, 250);
   schedSync();
   docSoon();
+  ptnSoon();   // الشريك بالتكلفة: التسعير بيتابع الفواتير لوحده (مفيش حاجة لو مفيش شريك بالتكلفة)
 }
 function flushSave() {
   clearTimeout(saveT); saveT = null;
@@ -2441,7 +2442,7 @@ function landingHash() {
 function unlocked() {
   kbClose();   // الآيفون: خانة كلمة السر كانت بتتشال والكيبورد عليها، فالشاشة تفضل مزحومة والشريط اللي تحت يقف في النص
   $('#lock').classList.remove('on'); $('#lockBox').innerHTML = '';
-  lastAct = Date.now(); kashName(); forgetCashBook(); docSoon(); idbDel('askmiss').catch(() => {});   // بقايا الشات القديم اللي اتشال (قايمة "مفهمتهاش")
+  lastAct = Date.now(); kashName(); forgetCashBook(); docSoon(); ptnSoon(); idbDel('askmiss').catch(() => {});   // بقايا الشات القديم اللي اتشال (قايمة "مفهمتهاش")
   if (db.vaults.length && ensurePayCats()) saveDB();   // بنود الخزنة الثابتة (تحصيل من عميل / دفعات للموردين) زي ما كانت بتتعمل وقت الفتح
   /* الرئيسية عند الدخول العادي، والروابط المباشرة تفضل زي ما هي */
   try { if (!location.hash) location.hash = typeof Overview==='undefined' ? landingHash() : '#overview'; } catch (e) {}
@@ -3269,8 +3270,9 @@ function docModal(p, kind, e, opts = {}) {
     }
     if (qt) return qtSave(p, e, {date, lines: ls, disc, note});
     doc.desc = docDesc(doc);
+    let saved = e;
     if (isNew) {
-      const ne = addEntry(Object.assign({party: p.id}, opts.mk ? {id: 'e_mk_' + opts.mk.id} : {}, doc)); applyAmounts(ne);
+      const ne = saved = addEntry(Object.assign({party: p.id}, opts.mk ? {id: 'e_mk_' + opts.mk.id} : {}, doc)); applyAmounts(ne);
       if (opts.q && !opts.q.del) { opts.q.inv = ne.id; opts.q.invAt = nowS(); touch(opts.q); }   // العرض اتقلب فاتورة: بيختفي من "عروض مستنية"
       if (opts.mk) mkSetSt(opts.mk.id, {done: true, dv: opts.mk.upd, back: '', bv: 0, pid: p.id});
       /* خانة "دفع دلوقتي" اتشالت من الفاتورة بطلبه 15/10/2026: الفاتورة للبنود بس، والدفعة من زرارها */
@@ -3285,6 +3287,7 @@ function docModal(p, kind, e, opts = {}) {
     delete db.cfg.draft;   // اتحفظت: مفيش "تكمّلها؟" بعد كده
     saveDB(); closeModal(); route();
     if (opts.mk) { renderMkHome(); mkSync(); }
+    ptnAsk(saved);   // عميل شريك بالتكلفة: نافذة التسعير على طول
   };
   if (!isNew && !qt) $('#dcDel').onclick = () => cancelEntry(e);
 }
@@ -4064,8 +4067,8 @@ function viewOf(kind, r) {
   if (kind === 'vault') return ['', cell(r.name), 'خزنة', 'رصيد افتتاحي', (r.open || 0) / 100, ''];
   if (kind === 'cat') return ['', cell(r.name), r.type === 'exp' ? 'بند مصروف' : 'بند إيراد', '', '', ''];
   if (kind === 'set') return ['', r.id, 'إعداد', cell(JSON.stringify(r.val)), '', ''];
-  if (kind === 'ivp') return ['', cell(r.name), 'مساهم', r.mode === 'c' ? 'من حساب عميل' : 'ربح شهري', '', ''];
-  if (kind === 'ivr') { const v = IDX.ivp.get(r.iv), a = ivSign(r); return [r.date, cell(v ? v.name : '؟'), 'مساهم: ' + ({cap: 'رأس مال', prof: 'ربح', ship: 'شحنة', exp: 'مصروف', draw: 'سحب'}[r.k] || ''), cell(r.note || ''), a > 0 ? a / 100 : '', a < 0 ? -a / 100 : '']; }
+  if (kind === 'ivp') return ['', cell(r.name), 'مساهم', r.mode === 'c' ? 'من حساب عميل' : r.mode === 'k' ? 'شريك بالتكلفة' : 'ربح شهري', '', ''];
+  if (kind === 'ivr') { const v = IDX.ivp.get(r.iv), a = ivSign(r); return [r.date, cell(v ? v.name : '؟'), 'مساهم: ' + ({cap: 'رأس مال', prof: 'ربح', ship: 'شحنة', exp: 'مصروف', draw: 'سحب', cost: 'تسعير فاتورة', adj: 'خصم/تسوية عميل'}[r.k] || ''), cell(r.note || ''), a > 0 ? a / 100 : '', a < 0 ? -a / 100 : '']; }
   if (kind === 'stk') return [r.date, 'الجرد', 'جرد', 'المخزون', (r.stock || 0) / 100, ''];
   if (kind === 'tx') return [r.date, cell(r.type === 'tr' ? vName(r.vault) + ' ← ' + vName(r.to) : vName(r.vault)), 'خزنة: ' + TXT[r.type], cell((r.type === 'tr' ? '' : cName(r.cat)) + (r.note ? ' — ' + r.note : '')), r.type === 'inc' ? r.amt / 100 : '', r.type === 'inc' ? '' : r.amt / 100];
   const p = P.get(r.party);
@@ -4221,7 +4224,7 @@ async function sheetSync(manual) {
   } finally {
     syncing = false; shRun = false; syT = null;
     if (syncAgain && db === d0 && !syncErr) { syncAgain = false; setTimeout(() => syncNow(), 300); }
-    if (db === d0) { renderSyncBox(); if (st.got) { if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); whenStill(() => { if (db === d0 && !$('#mask').classList.contains('on')) route(); }); } }
+    if (db === d0) { renderSyncBox(); if (st.got) { if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); ptnSoon(); whenStill(() => { if (db === d0 && !$('#mask').classList.contains('on')) route(); }); } }
   }
 }
 /* شغل الشيت نفسه من غير الشاشة: بيتشغّل من sheetSync ومن نسخة الشيت كل ساعة (sheetBk، sb من غير تسجيل وقت).
@@ -4423,7 +4426,7 @@ async function srvSync(manual) {
       if (clash.length) noteClash(clash);
       if (!fail && syncAgain) { syncAgain = false; setTimeout(() => syncNow(), 300); }
       renderSyncBox();
-      if (st.got) { if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); whenStill(() => { if (db === d0 && !$('#mask').classList.contains('on')) route(); }); }
+      if (st.got) { if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); ptnSoon(); whenStill(() => { if (db === d0 && !$('#mask').classList.contains('on')) route(); }); }
     }
   }
   return fail ? 'fail' : undefined;
@@ -4485,7 +4488,7 @@ async function srvBoot() {
     if (db === d0) {
       if (clash.length) noteClash(clash);
       flushSave(); renderSyncBox();
-      if (st.got) { if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); whenStill(() => { if (db === d0 && !$('#mask').classList.contains('on')) route(); }); }
+      if (st.got) { if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); ptnSoon(); whenStill(() => { if (db === d0 && !$('#mask').classList.contains('on')) route(); }); }
     }
   }
 }
@@ -4521,7 +4524,7 @@ async function sheetBk() {
     shRun = false;
     if (db === d0) {
       flushSave();
-      if (st.got) { schedSync(); if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); }   // حاجة نزلت من الشيت (جهاز لسه على النسخة القديمة): تروح للسيرفر
+      if (st.got) { schedSync(); if (Object.entries(STORE).some(([k, a]) => IDX[k].size !== db[a].length)) reindex(); ptnSoon(); }   // حاجة نزلت من الشيت (جهاز لسه على النسخة القديمة): تروح للسيرفر
       if (syncAgain && !syncing) { syncAgain = false; setTimeout(() => syncNow(), 300); }
     }
   }
@@ -7453,11 +7456,50 @@ function ivDue(v) {
 }
 /* المساهم المربوط بعميل: فواتيره (والمرتجعات) من تاريخ البداية اللي لسه ربحها متكتبش */
 function ivPending(v) {
+  if (v.mode === 'k') return ptnWait(v);
   if (v.mode !== 'c' || !v.party) return [];
   const used = new Set(db.ivrs.filter(r => !r.del && r.src).map(r => r.src)), skip = new Set(v.skip || []);   // skip = فواتير مصطفى شالها (مالهاش ربح للمساهم)
   return db.entries.filter(e => !e.del && e.party === v.party && (e.kind === 'inv' || e.kind === 'rinv') && (!v.from || e.date >= v.from) && !used.has(e.id) && !skip.has(e.id)).sort(entCmp);
 }
 const ivWaiting = () => db.ivps.length ? ivList().reduce((n, v) => n + ivDue(v).length + ivPending(v).length, 0) : 0;
+/* شريك في عميل = الشريك بالتكلفة (mode 'k'، بطلبه 16-17/12/2026، plans/partner-customer.md). الحسبة والشاشات في lib/partner.js + lib/partner.css،
+   وبيتحمّلوا وقت الحاجة بس (لو فيه شريك بالتكلفة). هنا الربط الصغير بس:
+   ptnWait = فواتيره اللي لسه متسعّرتش (للرقم من غير ما الملف يتحمّل)، ptnSoon = بعد أي حفظ أو مزامنة جابت حاجة التسعير بيتابع الفواتير لوحده،
+   ptnAsk = بعد حفظ فاتورة أو مرتجع لعميله نافذة التسعير على طول، ptnPage = صفحته في المساهمين */
+const ptnParts = v => (v.parties && v.parties.length ? v.parties : v.party ? [{party: v.party, from: v.from || ''}] : []).filter(x => x && x.party);
+const ptnOn = () => !!db && db.ivps.some(v => !v.del && v.mode === 'k');
+function ptnWait(v) {
+  const from = new Map(ptnParts(v).map(x => [x.party, x.from || ''])), sk = new Set(v.skip || []), done = new Map();
+  if (!from.size) return [];
+  for (const r of db.ivrs) if (!r.del && r.iv === v.id && r.k === 'cost') done.set(r.src, r);
+  return db.entries.filter(e => !e.del && (e.kind === 'inv' || e.kind === 'rinv') && from.has(e.party) && e.date >= from.get(e.party) && !sk.has(e.id) && (!done.has(e.id) || done.get(e.id).rev)).sort(entCmp);
+}
+const ptnReady = () => { try { return typeof Partner !== 'undefined'; } catch (e) { return false; } };
+let ptP = null, ptT = null;
+function ptnLoad() {
+  if (ptnReady()) return Promise.resolve();
+  return ptP = ptP || Promise.all([
+    new Promise(ok => { if ($('link[href="lib/partner.css"]')) return ok(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'lib/partner.css'; l.onload = l.onerror = ok; document.head.appendChild(l); }),
+    new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lib/partner.js'; sc.onload = () => ptnReady() ? ok() : no(); sc.onerror = () => { sc.remove(); no(); }; document.head.appendChild(sc); })
+  ]).catch(e => { ptP = null; throw e; });
+}
+function ptnSoon() {
+  if (!ptnOn()) return;
+  clearTimeout(ptT);
+  ptT = setTimeout(() => whenStill(() => ptnLoad().then(() => { if (db && Partner.sync()) { const pg = document.body.dataset.pg; if ((pg === 'jrd' || pg === 'rep') && !$('#mask').classList.contains('on')) route(); } }, () => {})), 300);
+}
+function ptnAsk(e) {
+  if (!e || e.del || (e.kind !== 'inv' && e.kind !== 'rinv') || !db.ivps.some(v => !v.del && v.mode === 'k' && ptnParts(v).some(x => x.party === e.party))) return;
+  /* الملف بيكون اتحمّل من وقت الفتح (ptnSoon)، فالنافذة بتفتح في نفس الدوسة مكان الفاتورة. لو لسه: بتستنى الرجوع اللي قفل الفاتورة يخلص */
+  if (ptnReady()) return Partner.ask(e);
+  const open = (n = 0) => mdlSkip && n < 20 ? setTimeout(() => open(n + 1), 50) : Partner.ask(e);
+  ptnLoad().then(() => open(), () => toast('نافذة تسعير الشراكة مفتحتش، سعّرها من صفحة الشريك.'));
+}
+function ptnPage(id) {
+  const pg = $('#p-jrd');
+  if (!ptnReady()) pg.innerHTML = '<div class="empty">⏳</div>';
+  ptnLoad().then(() => Partner.page(id), () => { if (decodeURIComponent(location.hash.slice(1)) === 'jrd/iv/' + id) pg.innerHTML = '<div class="empty">صفحة الشريك مفتحتش. اتأكد من النت وارجع لها تاني.</div>'; });
+}
 /* اقتراح ربح الشهر: نفس النسبة اللي كان بياخدها من رأس ماله في آخر 3 شهور، وتزيد أو تقل بحركة الشغل الشهر ده عن متوسطهم */
 function ivSuggest(v, m) {
   const ps = db.ivrs.filter(r => !r.del && r.iv === v.id && r.k === 'prof' && r.m && r.m < m && r.amt > 0).sort((a, b) => b.m.localeCompare(a.m)).slice(0, 3);
@@ -7638,16 +7680,18 @@ function renderJrdSaved(id) {
 function renderIvList() {
   const pg = $('#p-jrd'), L = ivList(), sums = new Map(L.map(v => [v.id, ivSums(v.id)])), tot = L.reduce((n, v) => n + sums.get(v.id).bal, 0);
   const notes = L.flatMap(v => [...ivDue(v).slice(-1).map(m => `<div class="sync warn" data-ivgo="${esc(v.id)}">💰 ربح المساهم ${esc(v.name)} عن شهر ${monthName(m)} لم يُسجَّل بعد. <a class="lnk">تسجيله</a></div>`),
-    ...(ivPending(v).length ? [`<div class="sync warn" data-ivgo="${esc(v.id)}">🧾 ${ivPending(v).length} فاتورة للعميل ${esc((P.get(v.party) || {}).name || '')} بانتظار تسجيل ربح ${esc(v.name)}. <a class="lnk">عرضها</a></div>`] : [])]);
+    ...(ivPending(v).length ? [v.mode === 'k' ? `<div class="sync warn" data-ivgo="${esc(v.id)}">🧾 ${ivPending(v).length} فاتورة لعملاء الشراكة مع ${esc(v.name)} لم تُسعَّر بعد. <a class="lnk">تسعيرها</a></div>`
+      : `<div class="sync warn" data-ivgo="${esc(v.id)}">🧾 ${ivPending(v).length} فاتورة للعميل ${esc((P.get(v.party) || {}).name || '')} بانتظار تسجيل ربح ${esc(v.name)}. <a class="lnk">عرضها</a></div>`] : [])]);
   pg.innerHTML = jrdHead('iv') + notes.join('') + (L.length ? `
     <section class="ctab"><div class="cth"><span>أرصدة المساهمين (${L.length})</span><b>${fmtP(tot)}</b></div><table class="cmt"><tbody>
-      ${L.map(v => { const s = sums.get(v.id); return `<tr data-iv="${esc(v.id)}"><td class="w"><b>${esc(v.name)}</b><small>رأس المال ${fmtP(s.cap)} — الأرباح المستحقة ${fmtP(s.prof - s.draw)}${v.mode === 'c' && P.get(v.party) ? ' — من أعمال ' + esc(P.get(v.party).name) : v.mode === 'm' ? ' — ربح شهري' : ''}</small></td><td class="am">${fmtP(s.bal)}</td></tr>`; }).join('')}
+      ${L.map(v => { const s = sums.get(v.id); return `<tr data-iv="${esc(v.id)}"><td class="w"><b>${esc(v.name)}</b><small>رأس المال ${fmtP(s.cap)} — الأرباح المستحقة ${fmtP(s.prof - s.draw)}${v.mode === 'k' ? ' — شراكة بالتكلفة' + (ptnParts(v).some(x => P.get(x.party)) ? ' في ' + esc(ptnParts(v).map(x => (P.get(x.party) || {}).name).filter(Boolean).join(' و')) : '') : v.mode === 'c' && P.get(v.party) ? ' — من أعمال ' + esc(P.get(v.party).name) : v.mode === 'm' ? ' — ربح شهري' : ''}</small></td><td class="am">${fmtP(s.bal)}</td></tr>`; }).join('')}
     </tbody></table></section>` : `<div class="card"><h2>💰 المساهمون</h2><p style="font-weight:700;margin:0">يتم هنا تسجيل رأس مال كل مساهم وأرباحه ومسحوباته والرصيد المستحق له، وتظهر أرصدتهم تلقائياً في الجرد ضمن الالتزامات.</p></div>`) + `
-    <div class="tstrip" style="margin-top:10px"><button class="btn line sm" id="ivNew" type="button">+ مساهم جديد</button><button class="btn line sm" id="ivImp" type="button">📥 استيراد كشف سابق من ملف</button></div>
+    <div class="tstrip" style="margin-top:10px"><button class="btn line sm" id="ivNew" type="button">+ مساهم جديد</button><button class="btn line sm" id="ivPtn" type="button">+ شريك في عميل</button><button class="btn line sm" id="ivImp" type="button">📥 استيراد كشف</button></div>
     <input type="file" id="ivFile" accept=".json,application/json" hidden>`;
   jrdBindHead();
   $$('#p-jrd tr[data-iv],#p-jrd [data-ivgo]').forEach(el => el.onclick = () => go('jrd/iv/' + (el.dataset.iv || el.dataset.ivgo)));
   $('#ivNew').onclick = () => ivpModal(null);
+  $('#ivPtn').onclick = () => ptnLoad().then(() => Partner.setup(null), () => toast('مش قادر يفتح دلوقتي، اتأكد من النت وجرّب تاني.'));   // الشريك بالتكلفة (lib/partner.js)
   $('#ivImp').onclick = () => $('#ivFile').click();
   $('#ivFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) ivImport(await f.text()); };
 }
@@ -7711,6 +7755,7 @@ function ivCards(v, ms) {
 function renderIv(id) {
   const pg = $('#p-jrd'), v = ivGet(id);
   if (!v) { go('jrd/iv'); return; }
+  if (v.mode === 'k') return ptnPage(v.id);   // الشريك بالتكلفة: صفحته في lib/partner.js
   const s = ivSums(v.id), R = ivReport(v), ms = ivMoves(v.id), pend = ivPending(v), due = ivDue(v), cp = P.get(v.party);
   pg.innerHTML = `<div class="sech ppbar tb" style="margin-top:0"><a id="ivBack">→<em> المساهمين</em></a><b class="tt">💰 ${esc(v.name)}</b><a id="ivSet">⚙ بياناته</a></div>
     <div class="cbar">${v.mode === 'm' ? '<button class="btn gold" id="ivProf" type="button">+ ربح الشهر</button>' : '<button class="btn gold" id="ivProf" type="button">+ ربح</button><button class="btn line" id="ivExp" type="button">− مصروفات</button>'}
@@ -7756,7 +7801,7 @@ function ivMoveModal(v, kind, m, month) {
   const t = todayISO(), pm = (() => { const [y, mo] = t.split('-').map(Number), d = new Date(y, mo - 2, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; })();
   const byM = kind === 'prof' && v.mode === 'm';   // المربوط بعميل: "+ ربح" مبلغ وملحوظة بس من غير شهر (بطلبه 26/10/2026)
   const mm = r && r.m || month || (ivDue(v)[0] || pm), sg = byM && isNew ? ivSuggest(v, mm) : null;
-  const vsel = isTx ? r.vault : isNew ? (kind === 'draw' ? defVault() : '') : '';
+  const vsel = isTx ? r.vault : isNew ? (kind === 'draw' || v.mode === 'k' ? defVault() : '') : '';   // تمويل الشريك بالتكلفة بيدخل الخزنة (الخطة)
   const notes = [...new Set(db.ivrs.filter(x => !x.del && x.k === 'exp' && x.note).map(x => x.note))];
   modal(`<h3 class="${kind === 'draw' || kind === 'exp' ? 'exp' : 'inc'}">${isNew ? (kind === 'draw' || kind === 'exp' ? '− ' : '+ ') + IVM[kind] : 'تعديل ' + IVM[kind]} — ${esc(v.name)}</h3>
     ${byM ? `<div class="fld"><label>ربح شهر</label><input class="inp" type="month" id="imM" value="${mm}"></div>

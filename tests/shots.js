@@ -157,6 +157,26 @@ const MATSHOT = `if (!E.get('e_matshot0')) { const sp = liveParties().filter(p =
   [[0, 10, 9000000], [1, 2, 4500000]].forEach(([si, n, amt], i) => { const e = {id: 'e_matpay' + i, party: sp[si % sp.length].id, kind: 'ppay', date: d(n), amt, dr: amt, cr: 0, at: Date.now(), upd: Date.now(), del: false, hist: []}; db.entries.push(e); E.set(e.id, e); });
   reindex(); saveDB(); }`;
 const QTSHOT = `if (!IDX.qt.get('q_shot')) { const q = {id: 'q_shot', party: ${party}.id, date: todayISO(), lines: [{name: 'خرطوم 16 مم تجربة', unit: 'لفة', qty: 20, price: 45000}, {name: 'خرطوم 25 مم تجربة', unit: 'لفة', qty: 10, price: 72000}], disc: 20000, note: '', at: Date.now(), upd: Date.now(), del: false, hist: []}; db.qts.push(q); IDX.qt.set(q.id, q); }`;
+/* شريك في عميل (lib/partner.js): عميل تجربة للشراكة، شراء خامة، تمويل من الخزنة، فاتورتين متسعّرين ومرتجع، وفاتورة لسه متسعّرتش، ودفعة ومصروف على الشراكة */
+const PTSHOT = `if (!IDX.ivp.get('ip_ptshot')) { const t = todayISO(), u = Date.now(), d = n => addDays(t, -n), cfg = Factory.config(getSet('fxCfg', null)), W = getSet('fxW', null) || {};
+  const c = {id: 'p_ptshot', sec: 'mkt', name: 'عميل شراكة تجربة', phone: '', note: '', noTot: false, at: u, upd: u, del: false}; db.parties.push(c); P.set(c.id, c);
+  const doc = (id, party, kind, n, ls) => { const e = {id, party, kind, date: d(n), no: '', lines: ls.map(([name, unit, qty, price]) => ({name, unit, qty, price})), disc: 0, note: '', at: u, upd: u, del: false, hist: []}; applyAmounts(e); e.desc = docDesc(e); db.entries.push(e); E.set(e.id, e); return e; };
+  doc('e_ptshot_b', liveParties().find(p => p.sec === 'sup').id, 'pur', 3, [['سابك تجربة', 'كيلو', 3000, 10000], ['كسر تجربة', 'كيلو', 1000, 6000]]);
+  const v = {id: 'ip_ptshot', name: 'شريك تجربة', mode: 'k', parties: [{party: c.id, from: d(30)}], party: c.id, from: d(30), pct: 50, mfg: 1500, msrc: 'buy', note: '', at: u, upd: u, del: false, hist: []}; db.ivps.push(v); IDX.ivp.set(v.id, v);
+  ensureIvCats(); const tx = r => { const x = Object.assign({to: '', vault: defVault(), pnote: '', at: u, upd: u, del: false, hist: []}, r); db.txs.push(x); IDX.tx.set(x.id, x); };
+  tx({id: 't_ptshot_c', type: 'inc', amt: 20000000, cat: IV_CATS.cap[0], iv: v.id, note: 'تمويل شريك تجربة', date: d(30)});
+  const price = (e, o) => { const x = Partner.calc(e, 'mkt', Object.assign({fr: 0, bp: 5000, lm: [], lw: [], uc: []}, o), cfg, W), r = Object.assign({id: 'ir_ptshot_' + e.id, iv: v.id, k: 'cost', src: e.id, note: '', at: u, upd: u, del: false, hist: [], mat: o.mat, mfg: o.mfg, bp: 5000, frTx: []},
+    {date: e.date, kg: x.kg, sale: x.sale, matT: x.matT, mfgT: x.mfgT, ucT: x.ucT, fr: x.fr, net: x.net, amt: x.amt, ls: x.ls, sig: Partner.sigOf(e)}, e.kind === 'rinv' ? {ret: 1} : {}); db.ivrs.push(r); IDX.ivr.set(r.id, r); };
+  price(doc('e_ptshot_1', c.id, 'inv', 25, [['خرطوم بيور تجربة', 'كيلو', 1000, 13000]]), {mat: 10000, mfg: 1500});
+  price(doc('e_ptshot_2', c.id, 'inv', 12, [['خرطوم بيور تجربة', 'كيلو', 800, 13100], ['خرطوم مخلوط تجربة 4 كيلو', 'لفة', 50, 45000]]), {mat: 10000, mfg: 1500, lm: [null, 8000], fr: 200000});
+  price(doc('e_ptshot_3', c.id, 'rinv', 8, [['خرطوم بيور تجربة', 'كيلو', 100, 13000]]), {mat: 10000, mfg: 1500});
+  doc('e_ptshot_4', c.id, 'inv', 2, [['خرطوم بيور تجربة', 'كيلو', 300, 13000]]);
+  const pay = {id: 'e_ptshot_p', party: c.id, kind: 'pay', date: d(5), amt: 15000000, method: 'نقدي', vault: defVault(), desc: 'دفعة', at: u, upd: u, del: false, hist: []}; applyAmounts(pay); db.entries.push(pay); E.set(pay.id, pay);
+  tx({id: 't_ptshot_x', type: 'exp', amt: 100000, cat: catsL('exp')[0].id, note: 'تحميل تجربة (شراكة شريك تجربة)', date: d(10)});
+  const xr = {id: 'ir_ptshot_x', iv: v.id, k: 'exp', tx: 't_ptshot_x', tot: 100000, bp: 5000, amt: 50000, note: 'تحميل تجربة', date: d(10), at: u, upd: u, del: false, hist: []}; db.ivrs.push(xr); IDX.ivr.set(xr.id, xr);
+  reindex(); saveDB(); }
+`;
+const ptnGo = code => async A => { await A.evaluate(() => ptnLoad()); await accEval(PTSHOT + code)(A); };
 const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-list-' + sfx, go: accEval("tab = 'mkt'; go('home'); renderHome()"), full: true},
   {name: 'acc-site-' + sfx, go: accEval("tab = 'site'; go('home'); renderHome()")},
@@ -321,6 +341,13 @@ const SCREENS = [
   {name: 'acc-qt-party-m', app: 'acc', vp: MOB, go: accEval(`${QTSHOT}; tab = 'mkt'; go('p/' + ${party}.id)`), full: true},
   {name: 'acc-qt-m', app: 'acc', vp: MOB, go: accEval(`${QTSHOT}; qtModal(${party}, IDX.qt.get('q_shot'))`)},
   {name: 'pdf-qt', app: 'acc', vp: LAP, el: '#render .pg', go: accEval(`${QTSHOT}; go('p/' + ${party}.id); buildStmtPages(${party}, Object.assign(invOnlyData(${party}, qtDoc(IDX.qt.get('q_shot'))), {qt: true})); Object.assign($('#render').style, {left: '0', zIndex: 9999})`)},
+  /* شريك في عميل (آخر القايمة علشان بياناته التجريبية متظهرش في الشاشات اللي قبله) */
+  ...[['m', MOB], ['l', LAP]].flatMap(([s, vp]) => [
+    {name: 'acc-ivlist-' + s, app: 'acc', vp, full: s === 'm', go: ptnGo("go('jrd/iv')")},
+    {name: 'acc-ptn-' + s, app: 'acc', vp, full: s === 'm', go: async A => { await ptnGo("go('jrd/iv/ip_ptshot')")(A); await A.waitForSelector('#ptList .cth'); }},
+    {name: 'acc-ptn-price-' + s, app: 'acc', vp, go: async A => { await ptnGo("go('jrd/iv/ip_ptshot')")(A); await A.waitForSelector('#ptList .cth'); await A.evaluate(() => Partner.priceModal(ivGet('ip_ptshot'), E.get('e_ptshot_4'), null)); }},
+    {name: 'acc-ptn-setup-' + s, app: 'acc', vp, go: ptnGo("Partner.setup(ivGet('ip_ptshot'))")}]),
+  {name: 'pdf-ptn', app: 'acc', vp: LAP, el: '#render .pg', go: ptnGo("go('jrd/iv/ip_ptshot'); buildReportPages(Partner.report(ivGet('ip_ptshot'))); Object.assign($('#render').style, {left: '0', zIndex: 9999})")},
 ];
 
 const fixTime = t => { const D = Date, off = t - D.now(); class FD extends D { constructor(...a) { super(...(a.length ? a : [D.now() + off])); } static now() { return D.now() + off; } } window.Date = FD; };

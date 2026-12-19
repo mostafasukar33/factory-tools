@@ -176,6 +176,11 @@ const PTSHOT = `if (!IDX.ivp.get('ip_ptshot')) { const t = todayISO(), u = Date.
   const xr = {id: 'ir_ptshot_x', iv: v.id, k: 'exp', tx: 't_ptshot_x', tot: 100000, bp: 5000, amt: 50000, note: 'تحميل تجربة', date: d(10), at: u, upd: u, del: false, hist: []}; db.ivrs.push(xr); IDX.ivr.set(xr.id, xr);
   reindex(); saveDB(); }
 `;
+/* مساهم تجربة «من حساب عميل» برأس مال وعمولة شحنة ومسحوبات، علشان شاشة التحويل لشريك */
+const CVSHOT = `if (!IDX.ivp.get('ip_cvshot')) { const t = todayISO(), u = Date.now(), v = {id: 'ip_cvshot', name: 'مساهم تجربة', mode: 'c', party: liveParties().find(p => p.sec === 'mkt' && p.id !== 'p_ptshot').id, from: addDays(t, -60), note: '', at: u, upd: u, del: false, hist: []};
+  db.ivps.push(v); IDX.ivp.set(v.id, v); const R = o => { const r = Object.assign({id: 'ir_cvshot_' + o.k, iv: v.id, note: '', at: u, upd: u, del: false, hist: []}, o); db.ivrs.push(r); IDX.ivr.set(r.id, r); };
+  R({k: 'cap', amt: 5000000, date: addDays(t, -60)}); R({k: 'ship', date: addDays(t, -20), lines: [{n: 'خرطوم تجربة', q: 200, u: 500}], fr: 0}); R({k: 'draw', amt: 30000, date: addDays(t, -10)}); saveDB(); }
+`;
 const ptnGo = code => async A => { await A.evaluate(() => ptnLoad()); await accEval(PTSHOT + code)(A); };
 const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-list-' + sfx, go: accEval("tab = 'mkt'; go('home'); renderHome()"), full: true},
@@ -346,7 +351,10 @@ const SCREENS = [
     {name: 'acc-ivlist-' + s, app: 'acc', vp, full: s === 'm', go: ptnGo("go('jrd/iv')")},
     {name: 'acc-ptn-' + s, app: 'acc', vp, full: s === 'm', go: async A => { await ptnGo("go('jrd/iv/ip_ptshot')")(A); await A.waitForSelector('#ptList .cth'); }},
     {name: 'acc-ptn-price-' + s, app: 'acc', vp, go: async A => { await ptnGo("go('jrd/iv/ip_ptshot')")(A); await A.waitForSelector('#ptList .cth'); await A.evaluate(() => Partner.priceModal(ivGet('ip_ptshot'), E.get('e_ptshot_4'), null)); }},
-    {name: 'acc-ptn-setup-' + s, app: 'acc', vp, go: ptnGo("Partner.setup(ivGet('ip_ptshot'))")}]),
+    {name: 'acc-ptn-setup-' + s, app: 'acc', vp, go: ptnGo("Partner.setup(ivGet('ip_ptshot'))")},
+    /* صفحة الشراكة (زرار «الشراكة» في المزيد) وتحويل مساهم لشريك (19/12/2026) */
+    {name: 'acc-ptn-home-' + s, app: 'acc', vp, go: async A => { await ptnGo(CVSHOT + "go('jrd/ptn')")(A); await A.waitForSelector('#phNew'); }},
+    {name: 'acc-ptn-conv-' + s, app: 'acc', vp, go: async A => { await ptnGo(CVSHOT + "go('jrd/ptn')")(A); await A.waitForSelector('#phConv'); await A.evaluate(() => Partner.convModal('ip_cvshot')); }}]),
   {name: 'pdf-ptn', app: 'acc', vp: LAP, el: '#render .pg', go: ptnGo("go('jrd/iv/ip_ptshot'); buildReportPages(Partner.report(ivGet('ip_ptshot'))); Object.assign($('#render').style, {left: '0', zIndex: 9999})")},
 ];
 

@@ -2054,43 +2054,48 @@ const T0 = Date.now();
     await A.click('#psOk'); await A.waitForSelector('#ptCap', {timeout: 5000});
     const PV = await A.evaluate(() => ivList().find(v => v.name === 'شريك تجربة بالتكلفة').id);
     eq('إعداد الشريك: الاسم إجباري، وبيتحفظ مساهم «شراكة بالتكلفة» 50% بمصنعيته وعميله، وصفحته بتفتح', await A.evaluate(id => { const v = ivGet(id), t = $('.ptnSub').textContent;
-      return [v.mode, v.pct, v.mfg, v.msrc, JSON.stringify(v.parties), location.hash === '#jrd/iv/' + id, t.includes('50%') && t.includes('عميل تجربة الشراكة')]; }, PV).then(r => ps0.concat(r)),
-      [true, true, 'k', 50, 1500, 'buy', JSON.stringify([{party: 'p_ptc94', from: '1994-05-01'}]), true, true]);
+      return [v.mode, v.pct, v.mfg, v.msrc === undefined, JSON.stringify(v.parties), location.hash === '#jrd/iv/' + id, t.includes('50%') && t.includes('عميل تجربة الشراكة')]; }, PV).then(r => ps0.concat(r)),
+      [true, true, 'k', 50, 1500, true, JSON.stringify([{party: 'p_ptc94', from: '1994-05-01'}]), true, true]);
     const vbP = await vbal(A);
     await A.click('#ptCap'); await A.waitForSelector('#imA');
     const capV = await A.evaluate(() => $('#imV').value === defVault());
     await A.fill('#imA', '200000'); await A.fill('#imD', '1994-05-01'); await A.click('#imOk'); await closed(A);
     eq('تمويل الشريك بيدخل الخزنة لوحده (مش «بدون خزنة» زي المساهم)، ورصيده = التمويل', [capV, await vbal(A) - vbP, ...await A.evaluate(id => [ivSums(id).cap, Partner.sums(ivGet(id)).bal], PV)], [true, 20000000, 20000000, 20000000]);
 
-    /* مثاله: خامة 100 (من آخر شراء سابك) + مصنعية 15، والبيع 130 → صافي 15 للكيلو، والنص لكل واحد. الفاتورة من نافذتها العادية والتسعير بيفتح في نفس الدوسة */
+    /* مثاله: خامة 100 (بيكتبها بنفسه، وآخر شراء سابك 100 اقتراح بدوسة) + مصنعية 15، والبيع 130 → صافي 15 للكيلو، والنص لكل واحد. الفاتورة من نافذتها العادية والتسعير بيفتح في نفس الدوسة */
     await A.evaluate(() => docModal(P.get('p_ptc94'), 'inv')); await A.waitForSelector('#dcOk');
     await A.evaluate(() => { $('#dcDate').value = '1994-05-03'; const r = $('#dcLines .li'); r.querySelector('[data-f=name]').value = 'خرطوم بيور تجربة'; r.querySelector('[data-f=unit]').value = 'كيلو'; r.querySelector('[data-f=qty]').value = '1000'; r.querySelector('[data-f=price]').value = '130'; });
     await A.click('#dcOk'); await A.waitForSelector('#pmOk', {timeout: 5000});
-    eq('بعد حفظ فاتورة عميل الشريك التسعير بيفتح على طول: الخامة من آخر شراء والمصنعية المتفق عليها، والبيع 130 → صافي 15 ألف، 7,500 لكل واحد', await A.evaluate(() =>
-      [$('#pmMat').value, $('#pmMfg').value, $('#pmS').textContent, $('#pmC').textContent, $('#pmN').textContent, $('#pmA').textContent, $('#pmB').textContent, $('#modal .ptnOk').textContent.includes('آخر شراء بيور'), $('#modal').scrollTop]),
-      ['100', '15', '130,000', '115,000', '15,000', '7,500', '7,500', true, 0]);
+    eq('أول فاتورة: خانة الخامة فاضية (هو اللي بيحددها)، وآخر شراء بيور بس (مش الكسر) اقتراح بدوسة، والزرار «تأكيد وإظهار للشريك»', await A.evaluate(() => {
+      const r = [$('#pmMat').value, !!$('#modal .ptnOk'), $('#pmBuy').textContent.includes('آخر شراء بيور 100 ج للكيلو'), /كسر|ريسايكل|متوسط/.test($('#modal').textContent) || $('#pmBuy').textContent.includes('60'), $('#pmOk').textContent];
+      $('#pmBuy').click(); return r; }),
+      ['', false, true, false, 'تأكيد وإظهار للشريك']);
+    eq('بعد حفظ فاتورة عميل الشريك التسعير بيفتح على طول: الخامة بدوسة الاقتراح والمصنعية المتفق عليها، والبيع 130 → صافي 15 ألف، 7,500 لكل واحد', await A.evaluate(() =>
+      [$('#pmMat').value, $('#pmMfg').value, $('#pmS').textContent, $('#pmC').textContent, $('#pmN').textContent, $('#pmA').textContent, $('#pmB').textContent, $('#modal').scrollTop]),
+      ['100', '15', '130,000', '115,000', '15,000', '7,500', '7,500', 0]);
     await A.click('#pmOk'); await closed(A); await A.settle(150);
     eq('التسعير اتحفظ ومفيش فاتورة مستنية، والرجوع رجع لصفحة الشريك، وتقرير الأرباح بيخصم نصيبه والجرد فيه رصيده', await A.evaluate(id => {
       const v = ivGet(id), r = db.ivrs.find(x => !x.del && x.iv === id && x.k === 'cost'), x = profitOf('1994-05-01', '1994-05-31');
       return [r.sale, r.matT, r.mfgT, r.net, r.amt, r.kg, ptnWait(v).length, location.hash === '#jrd/iv/' + id, x.iv, x.after === x.before - x.part - x.iv, jrdCalc(todayISO()).ivs.find(y => y.id === id).amt]; }, PV),
       [13000000, 10000000, 1500000, 1500000, 750000, 1000, 0, true, 750000, true, 20750000]);
 
-    /* فاتورة فيها مخلوط (نص بيور ونص ريسايكل = 80)، والنقل اللي في الخزنة يوم الفاتورة بيتخصم بدوسة */
-    eq('المخلوط بسعر خامته لوحده، ونقل الخزنة يوم الفاتورة بيتخصم قبل القسمة', await A.evaluate(() => {
+    /* فاتورة فيها مخلوط: الخانة بآخر سعر حطه (100) والمخلوط بيكتبله 80 لوحده (مفيش خلطة لوحدها ولا متوسط)، والنقل اللي في الخزنة يوم الفاتورة بيتخصم بدوسة */
+    eq('الخامة زي آخر فاتورة، والمخلوط بسعر بيكتبه لوحده، ونقل الخزنة يوم الفاتورة بيتخصم قبل القسمة', await A.evaluate(() => {
       const now = nowS(), c = catsL('exp').find(c => c.name === 'نقل'), t = {id: 't_ptn94h', type: 'exp', amt: 200000, date: '1994-05-08', note: 'نقل طلبية تجربة', vault: defVault(), to: '', cat: c.id, at: now, upd: now, del: false, hist: []};
       db.txs.push(t); IDX.tx.set(t.id, t);
       const d = {kind: 'inv', date: '1994-05-08', no: '', lines: [{name: 'خرطوم بيور تجربة', unit: 'كيلو', qty: 800, price: 13100}, {name: 'خرطوم مخلوط تجربة 4 كيلو', unit: 'لفة', qty: 50, price: 45000}], disc: 0, note: ''};
       const e = addEntry(Object.assign({party: 'p_ptc94', desc: docDesc(d)}, d)); applyAmounts(e); saveDB(); ptnAsk(e);
-      const r = [$('#pmMat').value, $('#pmPer').hidden, $$('#modal [data-m]').map(x => x.value).join(' '), $$('#modal .ptnSug').length, $('#modal').textContent.includes('الفاتورة اللي قبلها كانت بخامة 100')];
-      $('#modal .ptnSug').click();
-      return r.concat([$('#pmFr').value, $('#pmS').textContent, $('#pmC').textContent, $('#pmN').textContent, $('#pmA').textContent, $('#modal .ptnSug b').textContent]); }),
-      ['100', false, '100 80', 1, true, '2,000', '127,300', '111,000', '14,300', '7,150', '✓ مخصوم']);
+      const r = [$('#pmMat').value, $('#pmPer').hidden, $$('#modal [data-m]').map(x => x.value).join(' '), $$('#modal .ptnSug[data-tx]').length, $('#modal').textContent.includes('الفاتورة اللي قبلها كانت بخامة 100'), $('#modal .ptnOk').textContent.includes('زي آخر فاتورة اتسعّرت')];
+      $('#pmPerGo').click(); const m = $$('#modal [data-m]')[1]; m.value = '80'; m.dispatchEvent(new Event('input'));
+      $('#modal .ptnSug[data-tx]').click();
+      return r.concat([$('#pmFr').value, $('#pmS').textContent, $('#pmC').textContent, $('#pmN').textContent, $('#pmA').textContent, $('#modal .ptnSug[data-tx] b').textContent, $('#pmCx').textContent.includes('بسعر كل صنف') && !$('#pmCx').textContent.includes('متوسط')]); }),
+      ['100', true, '100 100', 1, false, true, '2,000', '127,300', '111,000', '14,300', '7,150', '✓ مخصوم', true]);
     await A.click('#pmOk'); await closed(A);
     /* صنف وزنه ناقص وصنف جاهز، وخصم على الفاتورة */
     eq('صنف وزنه ناقص وصنف جاهز: الحفظ ممنوع لحد ما يتكتبوا، والخصم بيتوزع على الأصناف', await A.evaluate(() => {
       const d = {kind: 'inv', date: '1994-05-14', no: '', lines: [{name: 'خرطوم بيور تجربة', unit: 'كيلو', qty: 600, price: 13000}, {name: 'خرطوم تجربة 25 مم', unit: 'لفة', qty: 10, price: 90000}, {name: 'وصلة تجربة', unit: 'كرتونة', qty: 5, price: 20000}], disc: 100000, note: ''};
       const e = addEntry(Object.assign({party: 'p_ptc94', desc: docDesc(d)}, d)); applyAmounts(e); saveDB(); ptnAsk(e);
-      const r = [$$('#modal [data-w]').map(x => x.value).join('|'), $$('#modal [data-c]').map(x => x.value).join('|'), $('#pmS').textContent, $$('#modal .ptnSug').length];
+      const r = [$$('#modal [data-w]').map(x => x.value).join('|'), $$('#modal [data-c]').map(x => x.value).join('|'), $('#pmS').textContent, $$('#modal .ptnSug[data-tx]').length];
       $('#pmOk').click(); r.push($('#toast').textContent.includes('اكتب تكلفة الوحدة لكل صنف جاهز'), !!$('#pmOk'));
       const w = $('#modal [data-w]'); w.value = '6'; w.dispatchEvent(new Event('input')); const c = $('#modal [data-c]'); c.value = '150'; c.dispatchEvent(new Event('input'));
       return r.concat([$('#pmC').textContent, $('#pmN').textContent, $('#pmA').textContent]); }),
@@ -2138,17 +2143,34 @@ const T0 = Date.now();
       const n = $(`#p-jrd [data-ivgo="${id}"]`); return [e.id, ptnWait(ivGet(id)).length, !!n && n.textContent.includes('1 فاتورة لعملاء الشراكة مع شريك تجربة بالتكلفة لم تُسعَّر بعد')]; }, PV);
     await A.click(`#p-jrd [data-ivgo="${PV}"]`); await A.waitForSelector(`#p-jrd .sync[data-pe="${UP[0]}"]`, {timeout: 5000});
     const upA = await A.evaluate(e => $(`#p-jrd .sync[data-pe="${e}"]`).textContent.includes('(300 كجم) لم تُسعَّر بعد'), UP[0]);
+    /* الشريك مبيشوفهاش ولا مبلغها (حتى في حساب العميل) غير لما تتأكد (بطلبه 19/12)، وصفحة مصطفى بتقول كده */
+    eq('فاتورة لسه متأكدتش: مش في كشف الشريك ولا في حساب العميل اللي قدامه، وعند مصطفى الحساب الحقيقي ومكتوب إن الشريك مش شايفها', await A.evaluate(([id, e]) => {
+      const v = ivGet(id), x = E.get(e), R = Partner.report(v), c = R.parts.find(p => p.title.startsWith('حساب العميل'));
+      return [Partner.cust('p_ptc94', '1994-05-01', v).hide === x.dr, Partner.cust('p_ptc94', '1994-05-01').hide, c.rows.at(-1).cells[1] === fmtP(balance('p_ptc94') - x.dr), $('#p-jrd').textContent.includes('الشريك مش هيشوفها غير لما تأكدها')]; }, [PV, UP[0]]),
+      [true, 0, true, true]);
     await A.click(`#p-jrd .sync[data-pe="${UP[0]}"]`); await A.waitForSelector('#pmOk');
     const upM = await A.evaluate(() => [$('#pmN').textContent, $('#pmA').textContent]);
     await A.click('#pmOk'); await closed(A);
-    eq('فاتورة متسعّرتش: تنبيه في المساهمين وفي صفحة الشريك (بالكيلو)، وبتتسعّر من التنبيه', [UP[1], UP[2], upA, ...upM, await A.evaluate(id => ptnWait(ivGet(id)).length, PV)], [1, true, true, '4,500', '2,250', 0]);
+    eq('فاتورة متسعّرتش: تنبيه في المساهمين وفي صفحة الشريك (بالكيلو)، وبتتسعّر من التنبيه وبعدها الشريك يشوفها', [UP[1], UP[2], upA, ...upM, ...await A.evaluate(id => [ptnWait(ivGet(id)).length, Partner.cust('p_ptc94', '1994-05-01', ivGet(id)).hide], PV)], [1, true, true, '4,500', '2,250', 0, 0]);
 
     /* تعديل الفاتورة بعد التسعير: الكمية بتتحسب تاني لوحدها، والصنف الجديد بيطلب مراجعة */
     const E3 = await A.evaluate(() => db.entries.find(e => !e.del && e.party === 'p_ptc94' && e.kind === 'inv' && e.date === '1994-05-03').id);
+    const cb3 = await A.evaluate(id => ivSums(id).bal, PV);
     await A.evaluate(id => { const e = E.get(id); docModal(P.get(e.party), 'inv', e); }, E3); await A.waitForSelector('#dcOk');
-    await A.fill('#dcLines .li:nth-child(1) [data-f=qty]', '1100'); await A.click('#dcOk'); await closed(A);
-    eq('تعديل كمية الفاتورة: التسعير بيتحسب تاني لوحده بنفس الأسعار (والقديم في سجل التعديلات)', await A.evaluate(id => { const r = db.ivrs.find(x => !x.del && x.k === 'cost' && x.src === id); return [r.kg, r.sale, r.net, r.amt, r.hist.length, !!r.rev, !$('#pmOk')]; }, E3),
-      [1100, 14300000, 1650000, 825000, 1, false, true]);
+    await A.fill('#dcLines .li:nth-child(1) [data-f=qty]', '1100'); await A.click('#dcOk'); await A.waitForSelector('#pmOk', {timeout: 5000});
+    eq('تعديل فاتورة اتأكدت: بتتحسب تاني لوحده بنفس الأسعار (والقديم في سجل التعديلات)، ونافذة التسعير بتفتح تاني، والشريك لسه شايف اللي اتأكد', await A.evaluate(([id, v, b0]) => {
+      const r = db.ivrs.find(x => !x.del && x.k === 'cost' && x.src === id), V = ivGet(v), R = Partner.report(V);
+      return [r.kg, r.sale, r.net, r.amt, r.hist.length, !!r.rev, r.chg, r.pub.amt, $('#modal .sync.warn').textContent.includes('الشريك لسه شايف القديمة'), $('#pmMat').value, $('#pmOk').textContent,
+        ptnWait(V).some(e => e.id === id), ivSums(v).bal - b0, Partner.sums(V, true).bal === b0, R.fin[1] === fmtP(b0), Partner.cust('p_ptc94', '1994-05-01', V).hide === r.sale - r.pub.sale]; }, [E3, PV, cb3]),
+      [1100, 14300000, 1650000, 825000, 1, false, 1, 750000, true, '100', 'تأكيد وإظهار للشريك', true, 75000, true, true, true]);
+    await A.click('#pmOk'); await closed(A);
+    eq('تأكيد التعديل: الشريك بيشوف الجديد، ومفيش حاجة مستنية', await A.evaluate(([id, v]) => { const r = db.ivrs.find(x => !x.del && x.k === 'cost' && x.src === id), V = ivGet(v);
+      return [!!r.chg, !!r.pub, r.hist.length, ptnWait(V).length, Partner.sums(V, true).bal === ivSums(v).bal, Partner.cust('p_ptc94', '1994-05-01', V).hide]; }, [E3, PV]),
+      [false, false, 1, 0, true, 0]);
+    eq('تعديل ورجوع لنفس الكميات قبل التأكيد: مفيش حاجة مستنية (الشريك شايف نفس الأرقام)', await A.evaluate(([id, v]) => {
+      const e = E.get(id), q = e.lines[0].qty, r = db.ivrs.find(x => !x.del && x.k === 'cost' && x.src === id), set = n => { e.lines[0].qty = n; applyAmounts(e); e.desc = docDesc(e); touch(e); Partner.sync(); };
+      set(q + 5); const a = [r.chg, ptnWait(ivGet(v)).length]; set(q); return a.concat([!!r.chg, !!r.pub, ptnWait(ivGet(v)).length]); }, [E3, PV]),
+      [1, 1, false, false, 0]);
     const RV = await A.evaluate(id => { const e = E.get(id); e.hist.push(snapshot(e)); e.lines.push({name: 'خرطوم تجربة 32 مم', unit: 'لفة', qty: 2, price: 150000}); applyAmounts(e); e.desc = docDesc(e); touch(e); saveDB(); ptnAsk(e);
       const r = db.ivrs.find(x => !x.del && x.k === 'cost' && x.src === id); return [r.rev, ptnWait(ivGet(r.iv)).length, !!$('#pmOk') && $('#modal .sync.warn').textContent.includes('صنف جديد'), $$('#modal [data-w]').map(x => x.value).join('|')]; }, E3);
     await A.fill('#modal [data-w]', '8'); await A.click('#pmOk'); await closed(A);
@@ -2209,11 +2231,62 @@ const T0 = Date.now();
       eq('الجهاز التاني: نفس الشريك والأرقام، ومتابعته مبتغيّرش حاجة ولا بتكرر سجل', await B.evaluate(([id, f]) => [(0, eval)(f)(id), Partner.sync()], [PV, '' + snap]), [want, 0]);
     }
 
+    /* زرار «الشراكة» في المزيد (بطلبه 19/12): عليه عدد فواتير الشراكة المستنية (ومش متكرر على زرار الجرد)، وشريك واحد بيفتح صفحته على طول */
+    eq('زرار «الشراكة» في المزيد: عدد الفواتير المستنية عليه هو بس، وشريك واحد بيفتح صفحته على طول، والرجوع منها لصفحة الشراكة', await A.evaluate(id => {
+      const d = {kind: 'inv', date: '1994-05-22', no: '', lines: [{name: 'خرطوم بيور تجربة', unit: 'كيلو', qty: 10, price: 13000}], disc: 0, note: ''};
+      const e = addEntry(Object.assign({party: 'p_ptc94', desc: docDesc(d)}, d)); applyAmounts(e); saveDB();
+      const M = moreItems(), p = M.find(x => x[0] === 'ptn'), j = M.find(x => x[0] === 'jrd');
+      ptnHome(); return [p[2], p[4], (j[4] || 0) + p[4] === ivWaiting(), location.hash === '#jrd/iv/' + id]; }, PV),
+      ['الشراكة', 1, true, true]);
+    await A.waitForSelector('#pkBack', {timeout: 5000}); await A.click('#pkBack'); await A.waitForSelector('#phNew', {timeout: 5000});
+    eq('صفحة الشراكة: الشريك ورصيده واللي مستني تأكيده، وزرار إضافة شريك', await A.evaluate(id => { const r = $(`#p-jrd tr[data-pk="${id}"]`);
+      return [location.hash, $$('#p-jrd tr[data-pk]').length, r.textContent.includes('1 فاتورة مستنية تأكيدك'), r.querySelector('.am').textContent === fmtP(ivSums(id).bal), $('#p-jrd .tt').textContent.includes('الشراكة')]; }, PV),
+      ['#jrd/ptn', 1, true, true, true]);
+    await colOk('الحسابات — صفحة الشراكة', A, '#p-jrd', '.cmt td.am,.cth b');
+    eq('صفحة الشراكة: الخط بالخمس أحجام بس', await fs5(A), [true, []]);
+
+    /* تحويل مساهم لشريك (بطلبه 19/12): نفس الحساب، فرصيده وحركاته القديمة زي ما هما وحسابه كمساهم بيتقفل، والبداية بعد آخر ربح اتسجله */
+    const CV = await A.evaluate(() => {
+      const now = nowS(), c = {id: 'p_ptc95', sec: 'mkt', name: 'عميل تجربة التحويل', phone: '', note: '', noTot: false, at: now, upd: now, del: false}; db.parties.push(c); P.set(c.id, c);
+      const d = {kind: 'inv', date: '1994-06-05', no: '', lines: [{name: 'خرطوم بيور تجربة', unit: 'كيلو', qty: 100, price: 13000}], disc: 0, note: ''};
+      const e = addEntry(Object.assign({party: c.id, desc: docDesc(d)}, d)); applyAmounts(e);
+      const v = {id: 'ip_cv95', name: 'مساهم تجربة التحويل', mode: 'c', party: c.id, from: '1994-06-01', note: '', at: now, upd: now, del: false, hist: []}; db.ivps.push(v); IDX.ivp.set(v.id, v);
+      const R = o => { const r = Object.assign({id: newId('ir_'), iv: v.id, note: '', at: now, upd: now, del: false, hist: []}, o); db.ivrs.push(r); IDX.ivr.set(r.id, r); };
+      R({k: 'cap', amt: 10000000, date: '1994-06-01'}); R({k: 'ship', date: '1994-06-05', src: e.id, lines: [{n: 'خرطوم بيور تجربة', q: 100, u: 500}], fr: 2000});
+      R({k: 'exp', amt: 1000, date: '1994-06-06', note: 'مصروف قديم تجربة'}); R({k: 'draw', amt: 30000, date: '1994-06-07'});
+      saveDB(); go('jrd/ptn'); return ivSums(v.id).bal; });
+    await A.waitForSelector('#phConv', {timeout: 5000}); await A.click('#phConv'); await A.waitForSelector('#pcOk');
+    const cv0 = await A.evaluate(() => { const s = $('#pcV'); s.value = 'ip_cv95'; s.dispatchEvent(new Event('change')); $('#pcF').value = '1994-06-03'; $('#pcM').value = '15'; $('#pcOk').click();
+      return [$('#pcP').value, $('#pcInfo').textContent.includes('رصيده اللي هيتنقل للشريك'), $('#pcInfo .sub b').textContent === fmtP(ivSums('ip_cv95').bal), $('#toast').textContent.includes('البداية لازم تكون من ' + dispDate('1994-06-06')), !!$('#pcOk')]; });
+    await A.evaluate(() => { $('#pcF').value = '1994-06-06'; $('#pcOk').click(); }); await closed(A); await A.waitForSelector('#tUndo', {timeout: 5000});
+    await A.click('#tUndo'); await A.waitForFunction(() => ivGet('ip_cv95').mode === 'c', null, {timeout: 5000});
+    eq('الرجوع في التحويل (تراجع): بيرجع مساهم زي ما كان بنفس رصيده', await A.evaluate(b0 => { const v = ivGet('ip_cv95'); return [v.mode, v.party, v.from, v.conv === undefined, v.parties === undefined, ivSums(v.id).bal === b0]; }, CV),
+      ['c', 'p_ptc95', '1994-06-01', true, true, true]);
+    await A.evaluate(() => { Partner.convModal('ip_cv95'); $('#pcF').value = '1994-06-06'; $('#pcM').value = '15'; $('#pcOk').click(); }); await closed(A); await A.waitForSelector('#pkBack', {timeout: 5000});
+    eq('تحويل مساهم: البداية قبل آخر ربح اتسجله ممنوعة، وبعدها بيبقى شريك بنفس رصيده وحركاته، وصفحته بتفتح', cv0.concat(await A.evaluate(b0 => { const v = ivGet('ip_cv95'), S = Partner.sums(v);
+      return [v.mode, v.conv.mode, v.conv.party, v.conv.min, JSON.stringify(v.parties), ivSums(v.id).bal === b0, S.old, S.share, S.cap + S.share + S.old - S.draw === S.bal, ptnWait(v).length, location.hash, $('.ptnSub').textContent.includes('اتحوّل من مساهم')]; }, CV)),
+      ['p_ptc95', true, true, true, true, 'k', 'c', 'p_ptc95', '1994-06-06', JSON.stringify([{party: 'p_ptc95', from: '1994-06-06'}]), true, 47000, 0, true, 0, '#jrd/iv/ip_cv95', true]);
+    await A.evaluate(() => $('#ptTab [data-v=mv]').click());
+    eq('الشريك المحوّل: حركاته القديمة في «الحركة» مكتوب عليها قبل التحويل ومتتلمسش، وفي الكشف، وفحص البيانات راضي عنه', await A.evaluate(async () => {
+      const rows = $$('#ptList tr[data-mv]').filter(r => r.textContent.includes('قبل التحويل')); rows[0].click();
+      const t = $('#toast').textContent.includes('قبل التحويل'), R = Partner.report(ivGet('ip_cv95')), o = R.parts.find(p => p.title === 'من حساب المساهمة قبل التحويل');
+      await drLoad(); const bad = (await docRun(false)).bad.filter(x => x.k === 'ptn:ip_cv95').length;
+      return [rows.length, t, !$('#mask').classList.contains('on'), o.rows.length, R.sum.some(x => x[0] === '(+) أرباحك قبل التحويل' && x[1] === fmtP(47000)), R.fin[1] === fmtP(ivSums('ip_cv95').bal), bad]; }),
+      [2, true, true, 2, true, true, 0]);
+    eq('الشريك المحوّل: الفاتورة الجديدة بتتسعّر بالتكلفة (والخانة فاضية لأول فاتورة)، والإعداد ميقبلش بداية قبل آخر ربح', await A.evaluate(() => {
+      const d = {kind: 'inv', date: '1994-06-10', no: '', lines: [{name: 'خرطوم بيور تجربة', unit: 'كيلو', qty: 50, price: 13000}], disc: 0, note: ''};
+      const e = addEntry(Object.assign({party: 'p_ptc95', desc: docDesc(d)}, d)); applyAmounts(e); saveDB(); ptnAsk(e);
+      const r = [!!$('#pmOk'), $('#pmMat').value, !!$('#pmBuy'), ptnWait(ivGet('ip_cv95')).length]; closeModal();
+      Partner.setup(ivGet('ip_cv95')); $('#psL [data-pf]').value = '1994-06-01'; $('#psOk').click();
+      r.push($('#toast').textContent.includes('البداية لازم تكون من'), ivGet('ip_cv95').from); closeModal(); return r; }),
+      [true, '', true, 1, true, '1994-06-06']);
+    await closed(A);
+
     /* شيل بيانات الشراكة التجريبية (باقي الأقسام متعرفش عنها حاجة) */
     await A.evaluate(id => { const now = nowS(), off = x => { if (x && !x.del) { x.del = true; x.delAt = now; touch(x); } };
-      off(ivGet(id)); db.ivrs.filter(r => r.iv === id).forEach(off);
+      [id, 'ip_cv95'].forEach(i => { off(ivGet(i)); db.ivrs.filter(r => r.iv === i).forEach(off); });
       db.txs.filter(t => t.iv === id || t.id === 't_ptn94h' || (t.note || '').endsWith('(شراكة شريك تجربة بالتكلفة)')).forEach(off);
-      ['p_ptc94', 'p_pts94'].forEach(p => { off(P.get(p)); db.entries.filter(e => e.party === p).forEach(off); });
+      ['p_ptc94', 'p_pts94', 'p_ptc95'].forEach(p => { off(P.get(p)); db.entries.filter(e => e.party === p).forEach(off); });
       saveDB(); go('home'); }, PV);
     await A.settle(200);
 
@@ -2804,7 +2877,7 @@ const T0 = Date.now();
       const rows = $$('#modal .pt[data-p]').length; $('#modal .pt[data-p]').click(); const h = location.hash; tab = 'mkt'; go('home'); renderHome();
       return [a === b, noPt, rows, h === '#p/' + p.id, !$('#hkLate') || typeof $('#hkLate').onclick === 'function']; }), [true, true, 1, true, true]);
     await A.click('nav button[data-go=more]'); await A.settle(200);
-    eq('المزيد: كروت بسطر شرح (التقارير والجرد والشركاء والإعدادات…) وهو المتعلّم تحت', await A.evaluate(() => [location.hash, $$('#p-more .moc').map(b => b.dataset.mo).join(','), $$('#p-more .moc').every(b => b.querySelector('small').textContent.length > 5), $('nav button.on').dataset.go]), ['#more', 'rep,jrd,part,find,cats,cl,doc,tg,set', true, 'more']);
+    eq('المزيد: كروت بسطر شرح (التقارير والجرد والشراكة والشركاء والإعدادات…) وهو المتعلّم تحت', await A.evaluate(() => [location.hash, $$('#p-more .moc').map(b => b.dataset.mo).join(','), $$('#p-more .moc').every(b => b.querySelector('small').textContent.length > 5), $('nav button.on').dataset.go]), ['#more', 'rep,jrd,ptn,part,find,cats,cl,doc,tg,set', true, 'more']);
     await A.click('#p-more [data-mo=jrd]'); await A.settle(200);
     eq('الجرد من المزيد بيفتح الجرد والمزيد لسه متعلّم', await A.evaluate(() => [location.hash, $('nav button.on').dataset.go, !$('#hJrd')]), ['#jrd', 'more', true]);
     eq('الوقت المتسجل من ساعة الموبايل (حتى لو الشيت رد بوقت مختلف)', await A.evaluate(() => { const t0 = Date.now(); srvClock({t: t0 + 5 * 36e5}, t0); const r = {}; touch(r); return [Math.abs(r.upd - Date.now()) < 3000, Math.abs(nowS() - Date.now()) < 3000]; }), [true, true]);

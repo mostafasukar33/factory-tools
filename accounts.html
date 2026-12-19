@@ -7464,7 +7464,7 @@ function ivPending(v) {
 const ivWaiting = () => db.ivps.length ? ivList().reduce((n, v) => n + ivDue(v).length + ivPending(v).length, 0) : 0;
 /* شريك في عميل = الشريك بالتكلفة (mode 'k'، بطلبه 16-17/12/2026، plans/partner-customer.md). الحسبة والشاشات في lib/partner.js + lib/partner.css،
    وبيتحمّلوا وقت الحاجة بس (لو فيه شريك بالتكلفة). هنا الربط الصغير بس:
-   ptnWait = فواتيره اللي لسه متسعّرتش (للرقم من غير ما الملف يتحمّل)، ptnSoon = بعد أي حفظ أو مزامنة جابت حاجة التسعير بيتابع الفواتير لوحده،
+   ptnWait = فواتيره اللي لسه متسعّرتش أو اتعدّلت بعد التأكيد (chg) ولسه متأكدتش (للرقم من غير ما الملف يتحمّل)، ptnSoon = بعد أي حفظ أو مزامنة جابت حاجة التسعير بيتابع الفواتير لوحده،
    ptnAsk = بعد حفظ فاتورة أو مرتجع لعميله نافذة التسعير على طول، ptnPage = صفحته في المساهمين */
 const ptnParts = v => (v.parties && v.parties.length ? v.parties : v.party ? [{party: v.party, from: v.from || ''}] : []).filter(x => x && x.party);
 const ptnOn = () => !!db && db.ivps.some(v => !v.del && v.mode === 'k');
@@ -7472,7 +7472,7 @@ function ptnWait(v) {
   const from = new Map(ptnParts(v).map(x => [x.party, x.from || ''])), sk = new Set(v.skip || []), done = new Map();
   if (!from.size) return [];
   for (const r of db.ivrs) if (!r.del && r.iv === v.id && r.k === 'cost') done.set(r.src, r);
-  return db.entries.filter(e => !e.del && (e.kind === 'inv' || e.kind === 'rinv') && from.has(e.party) && e.date >= from.get(e.party) && !sk.has(e.id) && (!done.has(e.id) || done.get(e.id).rev)).sort(entCmp);
+  return db.entries.filter(e => !e.del && (e.kind === 'inv' || e.kind === 'rinv') && from.has(e.party) && e.date >= from.get(e.party) && !sk.has(e.id) && (!done.has(e.id) || done.get(e.id).rev || done.get(e.id).chg)).sort(entCmp);
 }
 const ptnReady = () => { try { return typeof Partner !== 'undefined'; } catch (e) { return false; } };
 let ptP = null, ptT = null;
@@ -7495,11 +7495,15 @@ function ptnAsk(e) {
   const open = (n = 0) => mdlSkip && n < 20 ? setTimeout(() => open(n + 1), 50) : Partner.ask(e);
   ptnLoad().then(() => open(), () => toast('نافذة تسعير الشراكة مفتحتش، سعّرها من صفحة الشريك.'));
 }
-function ptnPage(id) {
+function ptnPage(id) {   // id فاضي = صفحة الشراكة (jrd/ptn)
   const pg = $('#p-jrd');
   if (!ptnReady()) pg.innerHTML = '<div class="empty">⏳</div>';
-  ptnLoad().then(() => Partner.page(id), () => { if (decodeURIComponent(location.hash.slice(1)) === 'jrd/iv/' + id) pg.innerHTML = '<div class="empty">صفحة الشريك مفتحتش. اتأكد من النت وارجع لها تاني.</div>'; });
+  ptnLoad().then(() => id ? Partner.page(id) : Partner.home(), () => { if (decodeURIComponent(location.hash.slice(1)) === (id ? 'jrd/iv/' + id : 'jrd/ptn')) pg.innerHTML = `<div class="empty">صفحة ${id ? 'الشريك' : 'الشراكة'} مفتحتش. اتأكد من النت وارجع لها تاني.</div>`; });
 }
+/* زرار «الشراكة» في المزيد (بطلبه 19/12/2026): شريك واحد = صفحته على طول، غير كده صفحة الشراكة (الشركا وإضافة شريك وتحويل مساهم) */
+const ptnList = () => db.ivps.filter(v => !v.del && v.mode === 'k');
+const ptnWaitAll = () => ptnList().reduce((n, v) => n + ptnWait(v).length, 0);
+function ptnHome() { const L = ptnList(); go(L.length === 1 ? 'jrd/iv/' + L[0].id : 'jrd/ptn'); }
 /* اقتراح ربح الشهر: نفس النسبة اللي كان بياخدها من رأس ماله في آخر 3 شهور، وتزيد أو تقل بحركة الشغل الشهر ده عن متوسطهم */
 function ivSuggest(v, m) {
   const ps = db.ivrs.filter(r => !r.del && r.iv === v.id && r.k === 'prof' && r.m && r.m < m && r.amt > 0).sort((a, b) => b.m.localeCompare(a.m)).slice(0, 3);
@@ -7582,6 +7586,7 @@ function renderJrd() {
   loadPdfLibs().catch(() => {});
   const parts = decodeURIComponent(location.hash.slice(1)).split('/');
   if (parts[1] === 'iv' && parts[2]) return renderIv(parts[2]);
+  if (parts[1] === 'ptn') return ptnPage('');
   if (parts[1] === 's' && parts[2]) return renderJrdSaved(parts[2]);
   if (parts[1] === 'iv') return renderIvList();
   const pg = $('#p-jrd'), t = todayISO(), d = jrDate || t, n = jrdCalc(d), same = jrdSaved().find(s => s.date === d), prev = jrdBefore(d);
@@ -8131,10 +8136,11 @@ $('#fxHome').onclick = e => {
 $('#bSet').onclick = () => go('set');
 /* صفحة "المزيد" على الموبايل (بطلبه 16/11/2026): آخر زرار تحت، وجواها كل اللي مش بيتفتح كل يوم كروت بسطر شرح. أي صفحة جديدة مش يومية تتضاف هنا */
 function moreItems() {
-  const w = ivWaiting();
+  const pw = db.ivps.length ? ptnWaitAll() : 0, w = ivWaiting() - pw;   // فواتير الشراكة على زرارها بس (مش مرتين)
   return [
     ['rep', '📊', 'التقارير', 'الأرباح والمكسب والخامات والمصروفات'],
     ['jrd', '📦', 'الجرد والمساهمين', 'عدّ اللي عندك واعرف صافي المصنع', w],
+    ['ptn', '🤝', 'الشراكة', 'شريك في عميل: الفواتير والتكلفة والأرباح', pw],
     ['part', '👥', 'الشركاء', 'مسحوبات ومرتب كل شريك'],
     ['find', '🔎', 'دوّر في كل الحركات', 'بمبلغ أو صنف أو ملاحظة'],
     ['cats', '🗄', 'الخزن والبنود', 'أسامي الخزن وبنود المصروفات والإيرادات'],
@@ -8147,7 +8153,7 @@ function moreItems() {
 function renderMore() {
   $('#p-more').innerHTML = `<div class="sech"><span>المزيد</span></div><div class="mog">${moreItems().map(([k, ic, t, d, n]) =>
     `<button type="button" class="moc" data-mo="${k}"><span class="mo-i">${ic}</span><b>${t}${n ? ` <i class="mo-n">${n}</i>` : ''}</b><small>${d}</small></button>`).join('')}</div>`;
-  $$('#p-more [data-mo]').forEach(b => b.onclick = () => { const k = b.dataset.mo; if (k === 'find') searchModal(''); else if (k === 'cats') vaultSettings(); else if (k === 'cl') loadClaude(); else if (k === 'doc') docOpen(); else if (k === 'tg') tgModal(); else go(k); });
+  $$('#p-more [data-mo]').forEach(b => b.onclick = () => { const k = b.dataset.mo; if (k === 'find') searchModal(''); else if (k === 'cats') vaultSettings(); else if (k === 'cl') loadClaude(); else if (k === 'doc') docOpen(); else if (k === 'tg') tgModal(); else if (k === 'ptn') ptnHome(); else go(k); });
 }
 $('#bCl').onclick = $('#nCl').onclick = () => loadClaude();
 $('#bTheme').onclick = () => { uiSet({theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'}); if ($('#uiTheme')) bindUI(); };

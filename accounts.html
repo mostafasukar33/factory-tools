@@ -7800,6 +7800,7 @@ const IVM = {cap: 'رأس مال', prof: 'ربح', draw: 'مسحوبات', exp: 
 function ivLockedModal(title, date) { modal(`<h3>🔒 ${esc(title)}</h3><div class="sync">هذه الحركة ضمن فترة مقفلة (حتى ${dispDate(lockDate())}). افتح الفترة من الإعدادات إن أردت التعديل.</div><button class="btn line" id="lvX" type="button">رجوع</button>`); $('#lvX').onclick = closeModal; }
 /* رأس مال / ربح / سحب / مصروف. رأس المال والسحب ممكن من خزنة (حركة خزنة) أو من غير خزنة (الفلوس جوه الشغل) */
 function ivMoveModal(v, kind, m, month) {
+  if (v.mode === 'k' && kind === 'draw' && !ptnReady()) return ptnLoad().then(() => ivMoveModal(v, kind, m, month), () => toast('تعذر تحميل حساب الشريك'));
   const r = m ? m.r : null, isNew = !r, isTx = m && m.src === 'tx', canV = kind === 'cap' || kind === 'draw';
   if (r && isLocked(r.date)) return ivLockedModal(`${IVM[kind]} ${v.name} ${fmtP(r.amt)}`, r.date);
   ensureVaults();
@@ -7832,11 +7833,17 @@ function ivMoveModal(v, kind, m, month) {
     if (isLocked(date)) return lockToast();
     if (byM && db.ivrs.some(x => !x.del && x !== r && x.iv === v.id && x.k === 'prof' && x.m === mo)) return toast(`ربح شهر ${monthName(mo)} مسجَّل بالفعل. افتحه من الكشف إن أردت تعديله.`, 5000);
     const now = nowS(), wantTx = !!vault;
+    const split = x => {
+      if (kind !== 'draw' || v.mode !== 'k') return;
+      x.drawProfit = r && r.date === date && r.amt === amt && r.drawProfit != null
+        ? r.drawProfit : Partner.drawProfit(v, date, amt, x.at, x.id, r);
+    };
     const desc = x => `${IVM[kind]} ${v.name} ${fmtP(x.amt)}${x.vault ? ' — ' + vName(x.vault) : ''}`;
     if (r && wantTx === !!isTx) {
       const same = isTx ? r.amt === amt && r.date === date && r.vault === vault && (r.pnote || '') === note : r.amt === amt && r.date === date && (r.note || '') === note && (r.m || '') === mo;
       if (same) return closeModal();
-      (r.hist = r.hist || []).push({t: now, date: r.date, desc: desc(r), dr: r.amt, cr: 0});
+      (r.hist = r.hist || []).push({t: now, date: r.date, desc: desc(r), dr: r.amt, cr: 0, drawProfit: r.drawProfit});
+      split(r);
       if (isTx) { ensureIvCats(); Object.assign(r, {amt, date, vault, pnote: note, note: `${IVM[kind]} ${v.name}${note ? ' — ' + note : ''}`}); }
       else Object.assign(r, {amt, date, note}, byM ? {m: mo} : {});
       touch(r); toast('تم التعديل ✔');
@@ -7845,10 +7852,10 @@ function ivMoveModal(v, kind, m, month) {
       if (wantTx) {
         ensureIvCats();
         const x = {id: newId('t_'), type: kind === 'cap' ? 'inc' : 'exp', amt, vault, to: '', cat: IV_CATS[kind][0], iv: v.id, pnote: note, note: `${IVM[kind]} ${v.name}${note ? ' — ' + note : ''}`, date, at: now, upd: now, del: false, hist: []};
-        db.txs.push(x); IDX.tx.set(x.id, x);
+        split(x); db.txs.push(x); IDX.tx.set(x.id, x);
       } else {
         const x = Object.assign({id: newId('ir_'), iv: v.id, k: kind, amt, date, note, at: now, upd: now, del: false, hist: []}, byM ? {m: mo} : {});
-        db.ivrs.push(x); IDX.ivr.set(x.id, x);
+        split(x); db.ivrs.push(x); IDX.ivr.set(x.id, x);
       }
       toast(r ? 'تم التعديل ✔' : 'تم التسجيل ✔');
     }
@@ -8136,7 +8143,8 @@ $('#fxHome').onclick = e => {
 $('#bSet').onclick = () => go('set');
 /* صفحة "المزيد" على الموبايل (بطلبه 16/11/2026): آخر زرار تحت، وجواها كل اللي مش بيتفتح كل يوم كروت بسطر شرح. أي صفحة جديدة مش يومية تتضاف هنا */
 function moreItems() {
-  const pw = db.ivps.length ? ptnWaitAll() : 0, w = ivWaiting() - pw;   // فواتير الشراكة على زرارها بس (مش مرتين)
+  const pending = db.ivps.length ? ptnWaitAll() : 0, w = ivWaiting() - pending;
+  const pw = pending + db.ivrs.filter(r => r.del && r.pendingCancel && ivGet(r.iv)?.mode === 'k').length;   // فواتير الشراكة على زرارها بس (مش مرتين)
   return [
     ['rep', '📊', 'التقارير', 'الأرباح والمكسب والخامات والمصروفات'],
     ['jrd', '📦', 'الجرد والمساهمين', 'عدّ اللي عندك واعرف صافي المصنع', w],

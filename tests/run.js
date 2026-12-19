@@ -172,7 +172,7 @@ function changedModes() {
     else if (f === 'market.html' || f === 'market.webmanifest') m = 'mkt';
     else if (f === 'cash.html') m = 'acc';
     else if (f === 'payroll.html' || f === 'payroll.webmanifest' || f === 'tests/payroll.js') m = 'payroll';
-    else if (/^(tests\/(run|gasmock|speed)\.js|lib\/|sw\.js|fonts\/)/.test(f)) m = 'full';
+    else if (/^(tests\/(run|gasmock|speed|partner)\.js|lib\/|sw\.js|fonts\/)/.test(f)) m = 'full';
     else if (/^server\/(src|test)\//.test(f)) { m = 'acc'; modes.add('srv'); }   // سيرفر المصنع: اختباره لوحده + قسم ١٠هـ (في acc)
     else if (/\.(html|webmanifest)$/.test(f) || /^(icons|calculator)\//.test(f)) m = 'smoke';
     if (m) { modes.add(m); why.push(`${f} → ${m}`); }
@@ -354,6 +354,17 @@ const T0 = Date.now();
     }, [root, sel]);
     const colOk = async (name, X, root, sel) => { const [n, spread, off] = await numCol(X, root, sel); if (n < 2 && !RUN.base) return;   // --only=smoke/mkt بيتخطى إدخال البيانات (٣–٩)، فمفيش أرقام كفاية تتقارن
       eq(`${name}: الأرقام تحت بعض (${n} رقم)`, [n >= 2, spread <= 1, off], [true, true, []]); };
+    if (RUN.base || MODES.includes('partner')) {
+      sec('حساب الشريك والتحويلات والسداد');
+      const device = await newDevice(browser, base, sheets);
+      const ledger = await device.page('accounts.html');
+      await unlock(ledger, true);
+      await require('./partner')(ledger, eq);
+      await device.close();
+      if (MODES.length === 1 && MODES[0] === 'partner') {
+        await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
+      }
+    }
     sec('١) كلمة السر والتشفير');
     const A = global.__A = await D1.page('accounts.html');
     await unlock(A, true);

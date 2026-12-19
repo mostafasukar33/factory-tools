@@ -59,6 +59,91 @@ module.exports = async function partnerLedger(A, eq) {
     const c = Partner.cust('one', v.parties[0].from, v), m = Partner.paidMap(v);
     return [c.oldLeft, c.bal, m.get('first'), m.get('second'), Partner.sums(v).share];
   }), [5000000, 28000000, 10000000, 13000000, 2300000]);
+  eq('معاينة الشريك تطابق الكشف ولا تعرض معلومات الإدارة أو فواتير غير مؤكدة', await A.evaluate(() => {
+    const {v, entry} = ledgerTest;
+    const pending = entry('secret', 'one', 'inv', '2020-01-05', 87654321, 0, {lines: [{name:'غير مؤكد', unit:'كيلو', qty:1, price:87654321}]});
+    const r = IDX.ivr.get('rfirst');
+    r.pub = {...r}; r.amt += 111; r.sale += 222; r.chg = 1;
+    Partner.page(v.id);
+    const before = JSON.stringify(db.ivrs);
+    $('#ptEye').click();
+    const shown = $('.ptBalance bdi').textContent === Partner.report(v).fin[1];
+    const hidden = !$('#ptCap') && !$('#pkSet') && !$('#ptLink') && !$('#ptList') && !$('[data-pt-view="review"]');
+    const ok = ['customer','capital','profit','home'].every(view => {
+      $('.ptMenu [data-pt-view="'+view+'"]').click();
+      const t = $('#ptDashboard').textContent;
+      return !t.includes(fmtP(pending.dr)) && !t.includes(fmtP(r.sale)) && !t.includes(fmtP(r.amt));
+    });
+    const stable = before === JSON.stringify(db.ivrs);
+    Object.assign(r, r.pub); delete r.pub; delete r.chg; pending.del = true;
+    $('#ptEye').click();
+    return [shown, hidden, ok, stable, !!$('#ptCap')];
+  }), [true,true,true,true,true]);
+  eq('توزيع الدفعات يفصل سداد القديم والخصم عن التحصيل النقدي ويعكس الشيك المرتجع',await A.evaluate(()=>{
+    const {v,entry} = ledgerTest;
+    const a=entry('tracePay','one','pay','2020-01-06',0,9000000);
+    const d=entry('traceDisc','one','adj','2020-01-07',0,1000000);
+    const read=()=>Partner.cust('one','2020-01-01',v,true);
+    const c=read(), p=c.trace.byPayment.get(a.id), f=c.trace.byInvoice.get('first');
+    const b=entry('traceBounce','one','bnc','2020-01-08',9000000,0,{ref:a.id});
+    const after=read();
+    a.del=d.del=b.del=true;
+    return [p.first,p.parts[0][1],f.cash,c.remaining.get('first'),after.trace.byInvoice.get('first').cash,after.oldLeft];
+  }),[5000000,4000000,4000000,5000000,0,4000000]);
+  eq('الشيك المعلق لا يدخل الربح المحصل إلا بعد صرفه، وتفصيلة الدفع تطابق الفاتورة',await A.evaluate(()=>{
+    const {v,entry}=ledgerTest;
+    const cheque=entry('pdCheque','one','pay','2020-01-09',0,9000000,{chk:{st:'p'}});
+    const customer=()=>Partner.cust('one','2020-01-01',v,true);
+    const pending=customer().trace.byInvoice.get('first').cash;
+    cheque.chk.st='c';
+    const cleared=customer().trace.byInvoice.get('first').cash;
+    Partner.page(v.id);
+    $('.ptMenu [data-pt-view="profit"]').click();
+    const estimate=$('.ptPane .bl b').textContent;
+    $('.ptMenu [data-pt-view="customer"]').click();
+    $('.ptGrid .ptPane:last-child .ptRow').click();
+    const payment=$('#modal').textContent;
+    $('#ptCloseDetail').click();
+    cheque.del=true;
+    $('.ptMenu [data-pt-view="home"]').click();
+    return [pending,cleared,estimate,payment.includes('50,000'),payment.includes('40,000')];
+  }),[0,4000000,'4,000',true,true]);
+  eq('الرابط غير مفعّل ولا يشارك بيانات ويفتح معاينة محلية فقط',await A.evaluate(()=>{
+    $('#ptLink').click();
+    const disabled=$('#modal').textContent.includes('غير مفعّل') && !$('#modal a');
+    $('#ptLinkView').click();
+    const readOnly=!$('#ptCap') && !$('#ptLink');
+    $('#ptEye').click();
+    return [disabled,readOnly];
+  }),[true,true]);
+  eq('اختيار عميل ثم العودة من المعاينة يحفظ التبويب والاختيار',await A.evaluate(()=>{
+    $('.ptMenu [data-pt-view="customer"]').click();
+    $('#ptCustomer').value='two'; $('#ptCustomer').dispatchEvent(new Event('change'));
+    $('#ptEye').click(); $('#ptEye').click();
+    const result=[$('#ptCustomer').value,$('.ptMenu .active').dataset.ptView,$$('.ptGrid .ptPane').every(el=>!el.textContent.includes('one')) && $$('.ptnCust').length===1 && $('.ptnCust').dataset.pp==='two'];
+    $('.ptMenu [data-pt-view="home"]').click();
+    return result;
+  }),['two','customer',true]);
+  const viewport = A.viewportSize();
+  for (const width of [320,390,1366]) {
+    await A.setViewportSize({width,height:900});
+    const overflow = await A.evaluate(()=>{
+      const result=[];
+      for (const view of ['customer','capital','profit','review','home']) {
+        $('.ptMenu [data-pt-view="'+view+'"]').click();
+        const box=$('#ptDashboard');
+        if(box.scrollWidth>box.clientWidth+1) result.push(view);
+      }
+      return result;
+    });
+    eq('شاشة الشراكة داخل العرض '+width,overflow,[]);
+    if(process.env.PARTNER_SHOTS) {
+      await A.evaluate(()=>{ $('#toast').style.visibility='hidden'; });
+      await A.locator('#ptDashboard').screenshot({path:process.env.PARTNER_SHOTS+width+'.png'});
+      await A.evaluate(()=>{ $('#toast').style.visibility=''; });
+    }
+  }
+  if(viewport) await A.setViewportSize(viewport);
   eq('تجاوز كمية الفاتورة ممنوع حتى لو سعر المرتجع أقل من سعر البيع', await A.evaluate(() => {
     const {v, entry} = ledgerTest;
     const e = entry('excess', 'one', 'rinv', '2020-01-06', 0, 130100, {lines: [{name: 'اختبار', unit: 'كيلو', qty: 1301, price: 100}]});

@@ -350,6 +350,18 @@ const SCREENS = [
   ...[['m', MOB], ['l', LAP]].flatMap(([s, vp]) => [
     {name: 'acc-ivlist-' + s, app: 'acc', vp, full: s === 'm', go: ptnGo("go('jrd/iv')")},
     {name: 'acc-ptn-' + s, app: 'acc', vp, full: s === 'm', go: async A => { await ptnGo("go('jrd/iv/ip_ptshot')")(A); await A.waitForSelector('#ptList .cth'); }},
+    ...['customer','capital','profit','review','preview'].map(view => ({
+      name: 'acc-ptn-' + view + '-' + s, app: 'acc', vp, full: s === 'm',
+      go: async A => {
+        await ptnGo("go('jrd/iv/ip_ptshot')")(A);
+        await A.waitForSelector('#ptEye');
+        await A.evaluate(view => {
+          if (!$('#ptLink')) $('#ptEye').click();
+          if (view === 'preview') $('#ptEye').click();
+          else $('.ptMenu [data-pt-view="' + view + '"]').click();
+        }, view);
+      }
+    })),
     {name: 'acc-ptn-price-' + s, app: 'acc', vp, go: async A => { await ptnGo("go('jrd/iv/ip_ptshot')")(A); await A.waitForSelector('#ptList .cth'); await A.evaluate(() => Partner.priceModal(ivGet('ip_ptshot'), E.get('e_ptshot_4'), null)); }},
     {name: 'acc-ptn-setup-' + s, app: 'acc', vp, go: ptnGo("Partner.setup(ivGet('ip_ptshot'))")},
     /* صفحة الشراكة (زرار «الشراكة» في المزيد) وتحويل مساهم لشريك (19/12/2026) */

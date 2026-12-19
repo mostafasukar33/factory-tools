@@ -68,3 +68,58 @@
 .ptnSplit{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:2px 0 8px;background:var(--row)}
 .ptnSplit i{display:block;min-width:0}
 .ptnSplit i.p{background:var(--pt)}.ptnSplit i.f{background:var(--gold)}
+
+/* لوحة الشراكة عند المصنع ومعاينة الأرقام المعتمدة */
+.ptTools,.ptMenu,.ptRow,.ptHead,.ptMetrics,.ptBalance>button:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ptTools{margin-bottom:14px}
+.ptTools .btn{flex:1;padding:8px;min-height:42px;font-size:var(--f2)}
+.ptMenu{border-bottom:1px solid var(--line);margin-bottom:14px;overflow:auto}
+.ptMenu button,.ptRow,.ptHead button,.ptBalance button{font:inherit;cursor:pointer;background:none;border:0;padding:0;color:inherit;text-align:start}
+.ptMenu button{white-space:nowrap;font-size:var(--f1);font-weight:800;padding:8px 0;color:var(--sub);border-bottom:3px solid transparent}
+.ptMenu button.active{border-color:var(--gold);color:var(--ink)}
+.ptGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+.ptGrid>*{min-width:0}
+.ptGrid .ptBalance{display:flex;flex-direction:column;justify-content:space-between;margin:0;padding:16px;font-size:var(--f2);font-weight:700}
+.ptBalance>button:first-child{width:100%}
+.ptBalance>button:first-child b{font-size:var(--f5);color:var(--gold);display:block;white-space:normal;overflow-wrap:anywhere}
+.ptBalance .ptMetrics{border-top:1px solid #ffffff30;margin:14px 0 10px;padding:12px 0 0}
+.ptMetrics button{font-size:var(--f1);flex:1;min-width:0}
+.ptMetrics button+button{border-inline-start:1px solid #ffffff30;padding-inline-start:8px}
+.ptMetrics bdi{display:block;font-size:var(--f3);font-weight:800;overflow-wrap:anywhere}
+.ptSpark{width:36%;max-width:210px;color:var(--gold);direction:ltr}
+.ptHead{font-size:var(--f3);margin-bottom:6px}
+.ptHead button{color:var(--gold-d);font-size:var(--f1);font-weight:800}
+.ptPane,.ptDebt{background:var(--card);border-radius:16px;box-shadow:var(--shadow2);padding:14px}
+.ptDebt{cursor:pointer}
+.ptDebt .rph{margin:0 0 6px}
+.ptDebt .ptnFund{margin:0;padding:0;box-shadow:none}
+.ptDebt .ptnFund .bl{margin:0;padding:6px;font-size:var(--f1);border-radius:6px}
+.ptRow{font-size:var(--f2);font-weight:700;padding:11px 0;width:100%;border-bottom:1px solid var(--line)}
+.ptRow:last-child{border:0}
+.ptRow small{display:block;color:var(--sub);font-size:var(--f1);font-weight:600}
+.ptRow bdi,.ptPane .bl bdi{font-size:var(--f3);font-weight:800;overflow-wrap:anywhere}
+.ptRow>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.ptStatus{font-size:var(--f1);background:var(--gold-l);color:var(--gold-d);padding:3px 7px;border-radius:8px}
+.ptStatus.paid{color:var(--green);background:var(--green-l)}
+.ptPane .bl{padding:9px 0;font-size:var(--f2)}
+.ptPane .bl small{display:block;font-size:var(--f1);color:var(--sub)}
+.ptPane summary{cursor:pointer;color:var(--gold-d);font-weight:800}
+#ptCustomer{grid-column:1/-1}
+#ptDashboard .ptnActs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ptDashboard .ptnActs .btn{grid-column:auto;white-space:normal}
+@media(min-width:780px){
+.ptGrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.ptTools{justify-content:flex-end}
+.ptTools .btn{flex:none;width:auto;padding:8px 18px}
+.ptMenu{justify-content:flex-start;gap:30px}
+.ptMenu button{font-size:var(--f2)}
+.ptPane,.ptDebt,.ptGrid .ptBalance{padding:20px}
+.ptMetrics bdi{font-size:var(--f4)}
+#ptDashboard .ptnActs{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+#ptDashboard{scroll-margin-top:72px}
+.ptNotice{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--gold-d);background:var(--gold-l);border:1px solid var(--gold);font:inherit;font-size:var(--f1);font-weight:800;width:100%;padding:10px 14px;border-radius:12px;margin-bottom:12px;cursor:pointer}
+.ptPane .bl b.neg{color:var(--red)}
+#ptDashboard .ptDebt .ptnFund{box-shadow:none}
+.ptRow,.ptMetrics button,.ptBalance button{overflow-wrap:anywhere}
+.ptRow bdi,.ptMetrics bdi,.ptBalance bdi{white-space:normal}

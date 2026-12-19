@@ -2110,8 +2110,9 @@ const T0 = Date.now();
       ['100', '15', true, '-13,000', '-1,500', '-750', 1, -100, -75000]);
     await closed(A);
 
-    /* خصم للعميل (دين معدوم مثلاً) بيتقسم لوحده بعد الحفظ، بسجل رقمه ثابت (مبيتكررش لو جهازين عملوه) */
-    const AJ = await A.evaluate(() => { const a = addEntry({party: 'p_ptc94', kind: 'adj', dir: 'dn', date: '1994-05-16', amt: 50000, note: 'خصم تجربة', desc: 'خصم تجربة'}); applyAmounts(a);
+    /* خصم للعميل (دين معدوم مثلاً) بيتقسم لوحده بعد الحفظ، بسجل رقمه ثابت (مبيتكررش لو جهازين عملوه).
+       بعد الدفعة اللي سدّت الرصيد القديم (الدفعة بتسد الأقدم الأول، بطلبه 19/12)، فالخصم كله على الشراكة */
+    const AJ = await A.evaluate(() => { const a = addEntry({party: 'p_ptc94', kind: 'adj', dir: 'dn', date: '1994-05-21', amt: 50000, note: 'خصم تجربة', desc: 'خصم تجربة'}); applyAmounts(a);
       const p = addEntry({party: 'p_ptc94', kind: 'pay', date: '1994-05-20', amt: 5000000, method: 'نقدي', vault: defVault(), desc: 'دفعة تجربة'}); applyAmounts(p); saveDB(); return a.id; });
     await A.waitForFunction(([v, e]) => IDX.ivr.get('ir_ka_' + v + '_' + e), [PV, AJ], {timeout: 5000});
     eq('خصم العميل بيتقسم لوحده بعد الحفظ، والمتابعة تاني مبتغيّرش حاجة', await A.evaluate(([v, e]) => { const r = IDX.ivr.get('ir_ka_' + v + '_' + e); return [r.tot, r.amt, r.k, Partner.sync(), db.ivrs.filter(x => x.src === e).length]; }, [PV, AJ]), [-50000, -25000, 'adj', 0, 1]);
@@ -2201,7 +2202,7 @@ const T0 = Date.now();
     /* كشف الشريك PDF، وفحص البيانات بيراجع حسبته */
     eq('كشف الشريك PDF: أعمدة الفواتير، والمرتجع باسمه، ونسبته مكتوبة صح جنب الكلام العربي، ورصيده في الآخر', await A.evaluate(id => {
       const v = ivGet(id), R = Partner.report(v), pg = buildReportPages(R), th = pg.flatMap(p => [...p.querySelectorAll('thead')].map(t => [...t.querySelectorAll('th')].map(x => x.textContent).join('|')));
-      const inv = R.parts.find(p => p.title.startsWith('الفواتير')), sh = R.parts[0].rows.find(r => r.cells[0].startsWith('نصيبك')); $('#render').innerHTML = '';
+      const inv = R.parts.find(p => p.title.startsWith('الفواتير')), sh = R.parts.find(p => p.title === 'كيف حُسبت الأرباح').rows.find(r => r.cells[0].startsWith('نصيبك')); $('#render').innerHTML = '';
       return [pg.length > 0, th.includes('الفاتورة|الكيلو|البيع|الخامة/كجم|التكلفة|النقل|صافي الربح|نصيبك'), inv.rows.length, inv.rows.filter(r => r.cells[0].startsWith('مرتجع')).length, sh.cells[0], R.fin[0], R.fin[1] === fmtP(Partner.sums(v).bal)]; }, PV),
       [true, true, 5, 1, 'نصيبك (\u200f50%)', 'رصيدك لدينا', true]);
     eq('فحص البيانات (١٥): حسبة الشريك سليمة، ولو قرش اتغير في نصيبه بيكشفه', await bg(A, `(async () => { await drLoad(); const a = (await docRun(false)).bad.filter(x => x.k.startsWith('ptn:')).length;
@@ -2282,11 +2283,62 @@ const T0 = Date.now();
       [true, '', true, 1, true, '1994-06-06']);
     await closed(A);
 
+
+    /* بطلبه 19/12: التمويل والأرباح منفصلين (السحب من الأرباح الأول)، نسبة التمويل قصاد دين العميل، والدفعة والخصم بيسدوا الرصيد القديم الأول */
+    await A.evaluate(() => {
+      const now = nowS(), c = {id: 'p_ptc96', sec: 'mkt', name: 'عميل تجربة التمويل', phone: '', note: '', noTot: false, at: now, upd: now, del: false}; db.parties.push(c); P.set(c.id, c);
+      addEntry({party: c.id, kind: 'man', date: '1994-07-01', dr: 30000000, cr: 0, desc: 'رصيد تجربة قبل الشراكة'});
+      const v = {id: 'ip_fd96', name: 'شريك تجربة التمويل', mode: 'k', parties: [{party: c.id, from: '1994-07-05'}], party: c.id, from: '1994-07-05', pct: 50, mfg: 1500, note: '', at: now, upd: now, del: false, hist: []};
+      db.ivps.push(v); IDX.ivp.set(v.id, v);
+      const r = {id: newId('ir_'), iv: v.id, k: 'cap', amt: 10000000, date: '1994-07-05', note: '', at: now, upd: now, del: false, hist: []}; db.ivrs.push(r); IDX.ivr.set(r.id, r);
+      saveDB(); });
+    const fdInv = async (date, qty) => { await A.evaluate(([date, qty]) => { const d = {kind: 'inv', date, no: '', lines: [{name: 'خرطوم بيور تجربة', unit: 'كيلو', qty, price: 13000}], disc: 0, note: ''};
+      const e = addEntry(Object.assign({party: 'p_ptc96', desc: docDesc(d)}, d)); applyAmounts(e); saveDB(); ptnAsk(e); }, [date, qty]);
+      await A.waitForSelector('#pmOk'); await A.evaluate(() => { const m = $('#pmMat'); m.value = '100'; m.dispatchEvent(new Event('input')); $('#pmOk').click(); }); await closed(A); };
+    await fdInv('1994-07-10', 1000); await fdInv('1994-07-20', 2000);
+    const FD = await A.evaluate(() => {
+      const ad = (date, amt) => { const a = addEntry({party: 'p_ptc96', kind: 'adj', dir: 'dn', date, amt, note: 'خصم تجربة', desc: 'خصم تجربة'}); applyAmounts(a); return a.id; };
+      const a1 = ad('1994-07-12', 1000000);
+      const p = addEntry({party: 'p_ptc96', kind: 'pay', date: '1994-07-15', amt: 35000000, method: 'نقدي', vault: defVault(), desc: 'دفعة تجربة'}); applyAmounts(p);
+      const a2 = ad('1994-07-22', 2000000); saveDB(); Partner.sync();
+      const r1 = IDX.ivr.get('ir_ka_ip_fd96_' + a1), r2 = IDX.ivr.get('ir_ka_ip_fd96_' + a2);
+      return [r1.od, r1.tot, r1.amt, r2.od || 0, r2.tot, r2.amt]; });
+    eq('الخصم والدفعة بيسدوا الرصيد القديم الأول: خصم قبل ما القديم يخلص على المصنع لوحده، وبعده بيتقسم', FD, [1000000, 0, 0, 0, -2000000, -1000000]);
+    const draw = amt => A.evaluate(amt => { const now = nowS(), r = {id: newId('ir_'), iv: 'ip_fd96', k: 'draw', amt, date: '1994-07-25', note: '', at: now, upd: now, del: false, hist: []}; db.ivrs.push(r); IDX.ivr.set(r.id, r); saveDB(); }, amt);
+    await draw(1000000);
+    const sm = () => A.evaluate(() => { const S = Partner.sums(ivGet('ip_fd96'), true); return [S.cap, S.share, S.draw, S.fund, S.left, S.bal, S.fund + S.left === S.bal]; });
+    eq('التمويل والأرباح منفصلين: السحب أقل من الأرباح بيتخصم منها والتمويل زي ما هو', await sm(), [10000000, 1250000, 1000000, 10000000, 250000, 10250000, true]);
+    await draw(1000000);
+    eq('السحب أكتر من الأرباح: الأرباح بتخلص والزيادة بتتخصم من التمويل، والتمويل + الأرباح = الرصيد', await sm(), [10000000, 1250000, 2000000, 9250000, 0, 9250000, true]);
+    eq('نسبة التمويل قصاد كل اللي على العميل بسعر البيع، والقديم اتسد، وكل فاتورة اتسدّ منها كام (الأقدم الأول)', await A.evaluate(() => { const v = ivGet('ip_fd96'), F = Partner.fund(v), M = Partner.paidMap(v);
+      const ids = db.entries.filter(e => !e.del && e.party === 'p_ptc96' && e.kind === 'inv').sort(entCmp).map(e => M.get(e.id));
+      return [F.debt, balance('p_ptc96'), F.old, F.mine, F.fac, F.bp, F.over, ...ids]; }),
+      [31000000, 31000000, 0, 9250000, 21750000, 2984, false, 5000000, 26000000]);
+    await A.evaluate(() => go('jrd/iv/ip_fd96')); await A.waitForSelector('#p-jrd .ptnFund', {timeout: 5000});
+    eq('صفحة الشريك: كارت تمويل دين العميل بالنسبتين، وتمويله وأرباحه والمسحوب كل واحد لوحده، وحالة سداد كل فاتورة', await A.evaluate(() => {
+      const f = $('#p-jrd .ptnFund').textContent, h = $('#p-jrd .ptnHero').textContent; $('#ptTab [data-v=inv]').click(); const L = $('#ptList').textContent;
+      return [f.includes(fmtP(31000000)), f.includes('29.84%'), f.includes('70.16%'), f.includes(fmtP(9250000)), f.includes(fmtP(21750000)), h.includes('تمويله ' + fmtP(9250000)), h.includes('أرباحه 0'), h.includes('المسحوب ' + fmtP(2000000)),
+        L.includes('مسددة جزئياً، فاضل ' + fmtP(5000000)), L.includes('لسه متدفعتش')]; }), [true, true, true, true, true, true, true, true, true, true]);
+    await colOk('الحسابات — صفحة الشريك (تمويل دين العميل)', A, '#p-jrd .ptnFund', '.bl b');
+    eq('كشف الشريك: تمويلك وأرباحك ونسبة تمويلك فوق، وجزء «تمويل دين العميل» أوله، والخصم اللي سد القديم مكتوب، وفحص البيانات ساكت', await A.evaluate(async () => {
+      const R = Partner.report(ivGet('ip_fd96')), f = R.parts[0], ad = R.parts.find(p => p.title === 'خصومات وتسويات العميل');
+      await drLoad(); const bad = (await docRun(false)).bad.filter(x => x.k === 'ptn:ip_fd96').length;
+      return [R.top.includes('تمويلك') && R.top.includes(fmtP(9250000)), R.top.includes('نسبة تمويلك'), f.title, f.rows.find(r => r.cells[0].startsWith('تمويلك')).cells[1], f.rows.some(r => r.cells[0].startsWith('اتسحب من التمويل') && r.cells[1] === fmtP(750000)),
+        ad.rows.some(r => r.cells[1].includes('سدّت الرصيد القديم')), bad]; }),
+      [true, true, 'تمويل دين العميل', '92,500', true, true, 0]);
+    eq('الصنف الجاهز اللي عمره ما اتشرى: التكلفة اللي اتكتبت بالإيد بتتفتكر في الفاتورة الجاية', await A.evaluate(async () => {
+      const mk = date => { const d = {kind: 'inv', date, no: '', lines: [{name: 'تغارة تجربة', unit: 'قطعة', qty: 10, price: 50000}], disc: 0, note: ''};
+        const e = addEntry(Object.assign({party: 'p_ptc96', desc: docDesc(d)}, d)); applyAmounts(e); saveDB(); ptnAsk(e); return e; };
+      mk('1994-07-26'); const c0 = $('#modal [data-c="0"]'), r = [!!c0, c0 && c0.value]; c0.value = '300'; c0.dispatchEvent(new Event('input')); $('#pmOk').click();
+      await new Promise(ok => { const t = setInterval(() => { if (!$('#mask').classList.contains('on')) { clearInterval(t); ok(); } }, 20); });
+      mk('1994-07-27'); const c1 = $('#modal [data-c="0"]'); r.push(c1.value, $('#modal').textContent.includes('تكلفة الوحدة زي آخر مرة')); closeModal(); return r; }),
+      [true, '', '300', true]);
+    await closed(A);
     /* شيل بيانات الشراكة التجريبية (باقي الأقسام متعرفش عنها حاجة) */
     await A.evaluate(id => { const now = nowS(), off = x => { if (x && !x.del) { x.del = true; x.delAt = now; touch(x); } };
-      [id, 'ip_cv95'].forEach(i => { off(ivGet(i)); db.ivrs.filter(r => r.iv === i).forEach(off); });
+      [id, 'ip_cv95', 'ip_fd96'].forEach(i => { off(ivGet(i)); db.ivrs.filter(r => r.iv === i).forEach(off); });
       db.txs.filter(t => t.iv === id || t.id === 't_ptn94h' || (t.note || '').endsWith('(شراكة شريك تجربة بالتكلفة)')).forEach(off);
-      ['p_ptc94', 'p_pts94', 'p_ptc95'].forEach(p => { off(P.get(p)); db.entries.filter(e => e.party === p).forEach(off); });
+      ['p_ptc94', 'p_pts94', 'p_ptc95', 'p_ptc96'].forEach(p => { off(P.get(p)); db.entries.filter(e => e.party === p).forEach(off); });
       saveDB(); go('home'); }, PV);
     await A.settle(200);
 

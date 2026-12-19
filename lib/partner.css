@@ -64,3 +64,7 @@
 .ptnPr .btn{width:auto}
 .ptnSkip{display:block;text-align:center;margin-top:10px;font-size:var(--f1);font-weight:700;color:var(--sub);text-decoration:underline;cursor:pointer}
 @media (min-width:1000px){.ptnActs{grid-template-columns:repeat(5,1fr)}.ptnActs .btn,.ptnActs .btn.w{grid-column:auto}}
+/* تمويل دين العميل (19/12/2026): شريط الشريك بنفسجي والمصنع دهبي */
+.ptnSplit{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:2px 0 8px;background:var(--row)}
+.ptnSplit i{display:block;min-width:0}
+.ptnSplit i.p{background:var(--pt)}.ptnSplit i.f{background:var(--gold)}

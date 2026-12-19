@@ -113,6 +113,7 @@ const srv = http.createServer((q, r) => {
   await measure('تقرير الخامات بالمورد (سنة)', `async () => { repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; history.replaceState(null, '', '#rep'); route(); repKind = 'home'; repMatKind = 'name'; }`);
   await measure('مكسب الفاتورة من ملخص المصنع (أول مرة من غير كاش)', `async () => { dataVer++; Overview.margin('mkt', todayISO(), [{name: 'خرطوم تجربة', unit: 'لفة', qty: 5, price: 50000}], 0); }`);
   await measure('متابعة الشريك بالتكلفة بعد كل حفظ', 'async () => { if (Partner.sync()) throw Error("المتابعة غيّرت حاجة من غير أي تعديل"); }');
+  await measure('تجهيز ملخص الرابط المشفر', "async () => { JSON.stringify(Partner.summary(db.ivps.find(v => v.id === 'ip_spk'))); }");
   await measure('صفحة الشريك بالتكلفة', `async () => { history.replaceState(null, '', '#jrd/iv/ip_spk'); route(); await Promise.resolve(); if (!document.querySelector('#ptList .cth')) throw Error('صفحة الشريك مفتحتش'); }`);
 
   /* فتح البرنامج: من بعد كلمة السر لحد ما القايمة تظهر (فيها فك التشفير، وده ثابت ومقصود علشان الأمان) */

@@ -57,22 +57,26 @@ async function encrypt(sub, text, fix) {   // fix = مفتاح وملح ثابت
 async function sendOne(x, text) {
   try {
     const s = x && x.s, k = x && x.k;
-    if (!s || !s.endpoint || !s.keys || !k || !k.d) return 400;
+    if (!s || !s.endpoint || (!x.sealed && !s.keys) || !k || !k.d) return 400;
     const u = new URL(s.endpoint);
     if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return 400;   // لشركات الإشعارات بس، مش لأي موقع
-    const r = await fetch(s.endpoint, {method: 'POST', body: await encrypt(s, text), headers: {
+    if (x.sealed && (typeof x.sealed !== 'string' || x.sealed.length > 5462)) return 400;
+    const body = x.sealed ? unb64u(x.sealed) : await encrypt(s, text);
+    const r = await fetch(s.endpoint, {method: 'POST', body, redirect:'error', headers: {
       Authorization: await vapid(s.endpoint, k), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high'}});
     return r.status;
   } catch (e) { return 0; }
 }
 
+const cors = {'Access-Control-Allow-Origin':'*'};
+export const onRequestOptions = () => new Response(null,{headers:cors});
 export async function onRequestPost({request}) {
   let j; try { j = await request.json(); } catch (e) { return Response.json({ok: false, error: 'bad'}, {status: 400}); }
   const subs = Array.isArray(j && j.subs) ? j.subs.slice(0, 10) : [];
   const text = JSON.stringify(j && j.m || {});
   if (!subs.length || text.length > 3000) return Response.json({ok: false, error: 'bad'}, {status: 400});
   const st = await Promise.all(subs.map(x => sendOne(x, text)));
-  return Response.json({ok: true, st});
+  return Response.json({ok: true, st},{headers:cors});
 }
 export const onRequestGet = () => Response.json({ok: true, app: 'fo-push'});
 

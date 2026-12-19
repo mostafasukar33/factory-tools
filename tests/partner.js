@@ -224,4 +224,5 @@ module.exports = async function partnerLedger(A, eq) {
     $('#ptTab [data-v=inv]').click(); const inv = $('#ptList').textContent;
     return [pay.includes('سدّت: الرصيد القديم 1,000 · فاتورة 5' + RLM + '/' + RLM + '1 1,500'), pay.includes('الشيك اترفض'), pay.includes('لغى دفعة'), pay.includes('مقدم 1,000'), inv.includes('مسددة'), document.querySelectorAll('#ptList .ptnSt').length];
   }), [true, true, true, true, true, 2]);
+  eq("ملخص الرابط يوزع الدفعة على القديم والفاتورة", await A.evaluate(()=>Partner.summary(IDX.ivp.get("alcV")).customers[0].payments[0].applied), [{date:"2021-01-05",amount:150000}]);
 };

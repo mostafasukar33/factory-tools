@@ -11,6 +11,7 @@ const TOK = 'tok-'.padEnd(43, 'A'), OTHER = 'tok-'.padEnd(43, 'B');
 const row = (id, upd, data = 'x' + upd, del = false, kind = 'party') => ({id, kind, upd, del, data});
 
 (async () => {
+  eq("صناديق الشركاء، عزل التشفير ومنع التكرار ورجوع الرابط الموقوف", await require("./partner")(), true);
   const S = await memServer(), call = b => S.handle(JSON.stringify(b));
   console.log('سيرفر المصنع (core.js)');
   eq('أول ما يتعمل: شغال ومحدش استلمه', S.core.info(), {ok: true, app: 'fo-srv', v: 1, owned: false});

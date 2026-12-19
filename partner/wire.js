@@ -1,0 +1,42 @@
+// The box address is random. Only the fragment contains the AES key.
+const utf = new TextEncoder();
+export const random = () => crypto.getRandomValues(new Uint8Array(32));
+function encode(bytes) {
+  let s = '';
+  for (let i=0;i<bytes.length;i+=8192) s += String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(s);
+}
+export const url64 = bytes => encode(bytes).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const decode = s => Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
+export async function channel(box, secret) {
+  const master = await crypto.subtle.importKey('raw',decode(secret),'HKDF',false,['deriveKey']);
+  const derive = (label,algorithm,usages) => crypto.subtle.deriveKey({
+    name:'HKDF',hash:'SHA-256',salt:utf.encode(box),info:utf.encode('partner-v1/'+label)
+  },master,algorithm,false,usages);
+  const key = await derive('data',{name:'AES-GCM',length:256},['encrypt','decrypt']);
+  const auth = await derive('fingerprint',{name:'HMAC',hash:'SHA-256',length:256},['sign']);
+  const options = (iv, purpose) => ({name:'AES-GCM',iv,additionalData:utf.encode('partner-v1/'+box+'/'+purpose)});
+  return {
+    async tag(text) { return url64(new Uint8Array(await crypto.subtle.sign('HMAC',auth,utf.encode('tag/'+text)))); },
+    async seal(value, purpose='summary') {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt(options(iv,purpose),key,utf.encode(JSON.stringify(value)));
+      const out = new Uint8Array(12+data.byteLength);
+      out.set(iv); out.set(new Uint8Array(data),12);
+      return encode(out);
+    },
+    async open(data, purpose='summary') {
+      const bytes = decode(data);
+      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(options(bytes.slice(0,12),purpose),key,bytes.slice(12))));
+    }
+  };
+}
+export async function request(body, base='https://factory-sync.mostafasukar33.workers.dev/') {
+  const url = new URL(base);
+  url.searchParams.set('s','ptn');
+  const res = await fetch(url,{method:'POST',body:JSON.stringify(body),cache:'no-store',credentials:'omit',
+    redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+  const j = await res.json();
+  if (!res.ok || !j.ok) throw new Error(j.error || 'network');
+  return j;
+}

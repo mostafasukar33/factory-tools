@@ -55,6 +55,7 @@ function serve() {
         if (m) { if (lg) lg.st = 308; r.writeHead(308, {Location: m[1] + (m[2] === 'index' ? '' : m[2])}); return r.end(); }
         if (!/\.[a-z0-9]+$/i.test(u) && !u.endsWith('/')) u += '.html';
       }
+      if(u==='/partner/') u+='index.html';
       const f = path.join(ROOT, u.replace(/^\/+/, '') || 'index.html');
       if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
       if (SRV.down) return q.socket.destroy();
@@ -360,6 +361,7 @@ const T0 = Date.now();
       const ledger = await device.page('accounts.html');
       await unlock(ledger, true);
       await require('./partner')(ledger, eq);
+      await require('./portal')(srv => newDevice(browser, base, sheets, srv), unlock, eq);
       await device.close();
       if (MODES.length === 1 && MODES[0] === 'partner') {
         await browser.close(); srv.close(); process.exit(fails ? 1 : 0);

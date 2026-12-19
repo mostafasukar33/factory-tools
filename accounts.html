@@ -4414,6 +4414,14 @@ async function srvSync(manual) {
     if (!(await srvRun(d0, clash, st))) return;
     srvS().okAt = db.cfg.lastSync = nowS(); lastPullAt = Date.now(); syLog(true, '', st.pushed);
     await flushSave();
+    if (db === d0 && db.ivps.some(v => !v.del && v.portal)) setTimeout(async () => {
+      try {
+        if (db !== d0) return;
+        await ptnLoad();
+        if (db !== d0 || Partner.sync()) return;
+        await (await import('./lib/partner-link.js')).afterSync(d0);
+      } catch { if (db === d0) toast('تعذر تحديث روابط الشراكة'); }
+    }, 500);
     if (manual) toast(st.got ? `اتبعت كل حاجة، ونزل ${st.got} سجل جديد ✔` : 'كل حاجة متزامنة ✔');
     if (typeof tgAfterSync === 'function') setTimeout(() => tgAfterSync(), 2500);
     setTimeout(() => { sheetBk(); srvDaily(); }, 4000);

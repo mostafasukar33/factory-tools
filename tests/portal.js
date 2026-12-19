@@ -1,0 +1,98 @@
+'use strict';
+const {memServer,memStore}=require('../server/test/mem');
+module.exports=async function portal(device,unlock,eq) {
+  const server=await memServer(), store=memStore();
+  const {mailbox}=await import('../server/src/partner.js');
+  server.url='https://factory-sync.mostafasukar33.workers.dev/';
+  server.log=[];
+  const ctx=await device(server);
+  const A=await ctx.page('accounts.html');
+  await unlock(A,true);
+  const requests=[];
+  await A.context().route(server.url+'?s=ptn',async route=>{
+    const b=route.request().postDataJSON();
+    requests.push(b);
+    const owner=await server.core.auth(b.k) && (b.op!=='publish'||b.rev===server.core.seq());
+    await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:mailbox(store,b,owner)});
+  });
+  await A.evaluate(async()=>{
+    await ptnLoad();
+    const at=nowS();
+    const v={id:'ip_test',mode:'k',name:'شريك تجريبي',parties:[{party:'c_test',from:'2020-01-01'}],at,upd:at,hist:[],del:false};
+    db.ivps.push(v);
+    db.parties.push({id:'c_test',sec:'mkt',name:'شركة النور',at,upd:at,del:false});
+    db.ivrs.push({id:'ir_test',iv:v.id,k:'cap',amt:1234567,date:'2026-01-02',at,upd:at,del:false});
+    reindex();
+    Object.assign(db.cfg,{sheetKey:'portal-test-key',sheetOk:true,lastSync:at});
+    await srvBoot();
+    if(!srvOn()) throw Error(JSON.stringify(srvS()));
+    go('jrd/iv/ip_test');
+  });
+  A.setDefaultTimeout(15000);
+  await A.click('#ptLink');
+  await A.click('#plNew');
+  await A.click('#plCopy');
+  const url=await A.evaluate(()=>navigator.clipboard.readText());
+  const B=await A.context().newPage();
+  B.setDefaultTimeout(15000);
+  await B.goto(url);
+  await B.waitForSelector('.hero');
+  eq('الرابط يعرض نفس رصيد الشريك بالقرش',await B.textContent('.big'),'12,345.67');
+  eq('مفتاح الرابط والاسم لا يصلان للصندوق',JSON.stringify(requests).includes(url.split('.')[url.split('.').length-1])||JSON.stringify(requests).includes('شريك تجريبي'),false);
+  const notifications=[];
+  await A.route('https://app.flashoneg.com/push',route=>{
+    notifications.push(route.request().postDataJSON());
+    return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{ok:true,st:[201]}});
+  });
+  await B.evaluate(()=>{
+    const s={endpoint:'https://web.push.apple.com/test',keys:{
+      p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',auth:'BTBZMqHH6r4Tts7J_aSIgg'}};
+    const pushManager={getSubscription:async()=>null,subscribe:async()=>({toJSON:()=>s})};
+    Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({scope:new URL('./',location.href).href,pushManager})});
+    Notification.requestPermission=async()=>'granted';
+  });
+  await B.click('#push');
+  await B.waitForFunction(()=>document.querySelector('#notice').textContent.includes('تم تفعيل'));
+  await A.evaluate(async()=>{
+    const at=nowS(),date='2026-01-06';
+    const invoice={id:'inv_portal',party:'c_test',kind:'inv',date,at,upd:at,del:false,dr:2000000,cr:0,lines:[{name:'خامة اختبار',unit:'كيلو',qty:200,price:10000}]};
+    db.entries.push(invoice,{id:'pay_portal',party:'c_test',kind:'pay',date:'2026-01-08',at,upd:at,del:false,dr:0,cr:750000});
+    db.ivrs.push({id:'ir_cost',iv:'ip_test',k:'cost',src:invoice.id,date,at,upd:at,del:false,hist:[],bp:5000,mat:7000,mfg:1000,
+      sale:2000000,kg:200,matT:1400000,mfgT:200000,fr:0,net:400000,amt:200000,sig:Partner.sigOf(invoice),
+      ls:[{n:'خامة اختبار',q:200,u:'كيلو',w:1,m:7000,mt:1400000,ft:200000,s:2000000}]});
+    reindex(); await syncNow();
+  });
+  await A.waitForFunction(()=>!syncing);
+  await B.waitForFunction(()=>{
+    document.querySelector('#refresh').click();
+    return document.querySelector('.big')?.textContent==='14,345.67';
+  },null,{polling:400});
+  await B.locator('summary').filter({hasText:'جزئية'}).click();
+  eq('الفاتورة المؤكدة والدفعة الجزئية وصلوا بعد المزامنة',await B.evaluate(()=>document.querySelector('details[open] article').innerText.includes('خامة اختبار')&&document.querySelector('details[open] article').innerText.includes('12,500.00')),true);
+  for(const width of [360,1280]){
+    await B.setViewportSize({width,height:830});
+    eq('بدون تمرير أفقي '+width,await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    if(process.env.PORTAL_SHOTS) await B.screenshot({path:process.env.PORTAL_SHOTS+width+'.png',fullPage:true});
+  }
+  eq('إشعار واحد مشفر للوسيط بدون الأرقام أو مفاتيح فك التشفير',
+    [notifications.length,!!notifications[0]?.subs[0].sealed,notifications[0]?.subs[0].s.keys,notifications[0]?.m],[1,true,undefined,undefined]);
+  await B.reload();
+  await B.waitForSelector('.hero');
+  await A.click('#plNew');
+  await A.click('#cOk');
+  await A.click('#plCopy');
+  const replacement=await A.evaluate(()=>navigator.clipboard.readText());
+  eq('التجديد يغيّر الصندوق والمفتاح',replacement!==url && replacement.split('#')[1].split('.').every((s,i)=>s!==url.split('#')[1].split('.')[i]),true);
+  await B.click('#refresh');
+  await B.waitForSelector('.hero',{state:'detached'});
+  await B.goto(replacement);
+  await B.waitForSelector('.hero');
+  eq('الرابط الجديد يطابق الرصيد بعد التجديد',await B.textContent('.big'),'14,345.67');
+  await A.click('#plStop');
+  await A.click('#cOk');
+  await A.waitForFunction(()=>!db.ivps.find(v=>v.id==='ip_test').portal);
+  await B.click('#refresh');
+  await B.waitForSelector('.hero',{state:'detached'});
+  eq('الإيقاف يمسح الكشف عند التحديث',await B.evaluate(()=>localStorage.getItem('partner-v1')),null);
+  await ctx.close();
+};

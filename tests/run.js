@@ -2334,8 +2334,8 @@ const T0 = Date.now();
     eq('كشف الشريك: تمويلك وأرباحك ونسبة تمويلك فوق، وجزء «تمويل دين العميل» أوله، والخصم اللي سد القديم مكتوب، وفحص البيانات ساكت', await A.evaluate(async () => {
       const R = Partner.report(ivGet('ip_fd96')), f = R.parts[0], ad = R.parts.find(p => p.title === 'خصومات وتسويات العميل');
       await drLoad(); const bad = (await docRun(false)).bad.filter(x => x.k === 'ptn:ip_fd96').length;
-      return [R.top.includes('تمويلك') && R.top.includes(fmtP(9250000)), R.top.includes('نسبة تمويلك'), f.title, f.rows.find(r => r.cells[0].startsWith('تمويلك')).cells[1], f.rows.some(r => r.cells[0].startsWith('اتسحب من التمويل') && r.cells[1] === fmtP(750000)),
-        ad.rows.some(r => r.cells[1].includes('سدّت الرصيد القديم')), bad]; }),
+      return [R.top.includes('تمويلك') && R.top.includes(fmtP(9250000)), R.top.includes('نسبة تمويلك'), f.title, f.rows.find(r => r.cells[0].startsWith('تمويلك')).cells[1], f.rows.some(r => r.cells[0].startsWith('المسحوب من التمويل') && r.cells[1] === fmtP(750000)),
+        ad.rows.some(r => r.cells[1].includes('لسداد الرصيد السابق')), bad]; }),
       [true, true, 'تمويل دين العميل', '92,500', true, true, 0]);
     eq('الصنف الجاهز اللي عمره ما اتشرى: التكلفة اللي اتكتبت بالإيد بتتفتكر في الفاتورة الجاية', await A.evaluate(async () => {
       const mk = date => { const d = {kind: 'inv', date, no: '', lines: [{name: 'تغارة تجربة', unit: 'قطعة', qty: 10, price: 50000}], disc: 0, note: ''};

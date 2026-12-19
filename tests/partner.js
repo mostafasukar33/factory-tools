@@ -78,8 +78,9 @@ module.exports = async function partnerLedger(A, eq) {
   eq('معاينة الشريك للقراءة فقط وتعرض الرصيد العام', await A.evaluate(() => {
     const box = document.querySelector('.ptnView');
     return [box.querySelector('.ptnHero b').textContent, box.querySelectorAll('input,textarea,select').length,
-      box.textContent.includes('تحويل من أرباحه'), box.scrollWidth <= box.clientWidth + 1];
-  }), ['105,000', 0, false, true]);
+      box.textContent.includes('تحويل أرباح'), box.scrollWidth <= box.clientWidth + 1,
+      [...box.querySelectorAll('.bl')].find(x => x.textContent.includes('المسحوبات')).querySelector('b').textContent];
+  }), ['105,000', 0, false, true, '20,000']);
   await A.click('#ptViewClose');
   await A.waitForSelector('#mask.on', {state: 'hidden'});
   eq('تنبيه التسعير على جهازين داخلي فقط والرصيد ثابت', await A.evaluate(() => {
@@ -192,4 +193,13 @@ module.exports = async function partnerLedger(A, eq) {
     const b = Partner.sums(v);
     return [a.fund, a.left, b.fund, b.left];
   }), [110000, 0, 115000, 3000]);
+  eq('تنبيه «اتسعّرت على جهازين» بيختفي لما يأكد التسعير تاني', await A.evaluate(async () => {
+    const {v} = ledgerTest, r = db.ivrs.find(x => !x.del && x.iv === v.id && x.k === 'cost' && x.src === 'r2second' ? false : !x.del && x.iv === v.id && x.k === 'cost' && !x.ret);
+    const d = {...r, id: 'dupWarn', del: true, dup: 1}; db.ivrs.push(d); IDX.ivr.set(d.id, d);
+    go('jrd/iv/' + v.id); await new Promise(z => setTimeout(z, 100)); $('#ptTab [data-v=inv]').click();
+    const a = $('#ptList').textContent.includes('سبق تسعيرها');
+    Partner.priceModal(v, E.get(r.src), r); $('#pmOk').click(); await new Promise(z => setTimeout(z, 100));
+    $('#ptTab [data-v=inv]').click();
+    return [a, d.dupOk, $('#ptList').textContent.includes('سبق تسعيرها')];
+  }), [true, 1, false]);
 };

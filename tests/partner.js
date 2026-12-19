@@ -32,23 +32,24 @@ module.exports = async function partnerLedger(A, eq) {
     go('jrd/iv/ledger');
   });
   await A.waitForSelector('#ptDraw');
-  eq('سحب من غير خزنة ثم ربح جديد لا يغير تقسيمه', await A.evaluate(() => {
+  eq('السحب من مجموع الأرباح: ربح جديد بعد السحب بيرجّع التمويل كامل', await A.evaluate(() => {
     const {v, invoice} = ledgerTest;
     $('#ptDraw').click(); $('#imA').value = '20000'; $('#imD').value = '2020-01-03'; $('#imV').value = ''; $('#imOk').click();
+    const a = Partner.sums(v, true);
     invoice('second', '2020-01-04', 1500, 1500000);
-    const s = Partner.sums(v, true);
-    return [ivMoves(v.id).find(m => m.k === 'draw').r.drawProfit, s.fund, s.left, s.bal, s.previousFund];
-  }), [1000000, 9000000, 1500000, 10500000, 10000000]);
-  eq('تحويل داخلي بلا حركة خزنة أو تغيير جرد أو أرباح', await A.evaluate(() => {
+    const b = Partner.sums(v, true), d = ivMoves(v.id).find(m => m.k === 'draw').r;
+    return [a.fund, a.left, b.fund, b.left, b.bal, 'drawProfit' in d, !!$('#p-jrd').textContent.includes('بالحسبة السابقة')];
+  }), [9000000, 0, 10000000, 500000, 10500000, false, false]);
+  eq('تحويل أرباح لتمويل عندنا بس: مش في كشف الشريك ولا أرقامه، ومن غير خزنة ولا جرد', await A.evaluate(() => {
     const {v} = ledgerTest;
     const totals = () => JSON.stringify([jrdCalc(todayISO()), ivProfit('2019-01-01', todayISO()), db.txs.length]);
     const before = totals();
     $('#ptTransfer').click(); $('#ptAmount').value = '16000'; $('#ptPost').click();
     const rejected = !db.ivrs.some(r => r.k === 'reinvest');
     $('#ptAmount').value = '5000'; $('#ptPost').click();
-    const s = Partner.sums(v, true);
-    return [rejected, totals() === before, s.fund, s.left, s.bal, Partner.report(v).fin[1] === fmtP(s.bal)];
-  }), [true, true, 9500000, 1000000, 10500000, true]);
+    const s = Partner.sums(v), p = Partner.sums(v, true), R = Partner.report(v);
+    return [rejected, totals() === before, s.fund, s.left, p.fund, p.left, s.bal === p.bal, JSON.stringify(R).includes('تحويل أرباح'), R.fin[1] === fmtP(p.bal)];
+  }), [true, true, 10500000, 0, 10000000, 500000, true, false, true]);
   eq('مديونية مستقلة عن مقدم عميل آخر', await A.evaluate(() => {
     const f = Partner.fund(ledgerTest.v); return [f.debt, f.credit, f.net];
   }), [30000000, 3000000, 27000000]);
@@ -66,14 +67,12 @@ module.exports = async function partnerLedger(A, eq) {
     const rejected = !db.ivrs.some(r => r.src === e.id) && $('#toast').textContent.includes('الكمية');
     e.del = true; closeModal(); return rejected;
   }), true);
-  eq('نفس نتيجة السحب القديم عند قراءة الحركات بترتيب مختلف من غير كتابة تقسيم بأثر رجعي', await A.evaluate(() => {
-    const {v} = ledgerTest, draw = db.ivrs.find(r => r.iv === v.id && r.k === 'draw');
-    const saved = draw.drawProfit;
-    delete draw.drawProfit; db.ivrs.reverse();
-    const s = Partner.sums(v, true), untouched = !('drawProfit' in draw);
-    db.ivrs.reverse(); draw.drawProfit = saved;
-    return [s.fund, s.left, untouched];
-  }), [9500000, 800000, true]);
+  eq('ترتيب الحركات مبيغيرش التمويل والأرباح', await A.evaluate(() => {
+    const {v} = ledgerTest, a = JSON.stringify([Partner.sums(v).fund, Partner.sums(v, true).fund, Partner.sums(v, true).left]);
+    db.ivrs.reverse(); db.txs.reverse();
+    const b = JSON.stringify([Partner.sums(v).fund, Partner.sums(v, true).fund, Partner.sums(v, true).left]);
+    db.ivrs.reverse(); db.txs.reverse(); return a === b;
+  }), true);
   eq('مقدم سابق، شيك مرتجع، ثم رجوع شيك سابق للبداية', await A.evaluate(() => {
     const {v, entry} = ledgerTest, old = E.get('old');
     old.dr = 0; old.cr = 3000000;
@@ -94,14 +93,13 @@ module.exports = async function partnerLedger(A, eq) {
     e.del = false; Partner.sync();
     return [...a, before - Partner.sums(v,true).bal, Partner.sync()];
   }), [1000000, 0, 10000000, 0, 0]);
-  eq('تثبيت السحب من الخزنة عند تعديل الملاحظة وحفظ أثر التصنيف', await A.evaluate(() => {
+  eq('سحب من الخزنة وتعديل ملاحظته من غير تقسيم متخزن', await A.evaluate(() => {
     const {v} = ledgerTest;
     ivMoveModal(v, 'draw'); $('#imA').value = '20000'; $('#imOk').click();
     const m = ivMoves(v.id).find(x => x.src === 'tx' && x.k === 'draw');
-    const first = m.r.drawProfit;
     ivMoveModal(v, 'draw', m); $('#imN').value = 'تأكيد'; $('#imOk').click();
-    return [first, m.r.drawProfit, m.r.hist.at(-1).drawProfit];
-  }), [800000, 800000, 800000]);
+    return ['drawProfit' in m.r, m.r.hist.length, m.r.pnote];
+  }), [false, 1, 'تأكيد']);
   eq('بعد تأكيد الإلغاء يتطابق الكشف والجرد وتظهر التسعيرة الملغاة مرة واحدة', await A.evaluate(async () => {
     const {v} = ledgerTest;
     E.get('first').del = true; Partner.page(v.id);
@@ -135,4 +133,23 @@ module.exports = async function partnerLedger(A, eq) {
     const s = Partner.sums(v);
     return [v.mode, s.fund, s.left, s.bal, v.conv.opening.bal, before === ivProfit('2019-01-01', todayISO())];
   }), ['k', 115000, 5000, 120000, 120000, true]);
+  eq('إلغاء التسعير وإعادته مش «ملغاة» في كشف الشريك، والفاتورة الملغية فعلاً سطر واحد', await A.evaluate(async () => {
+    const {v} = ledgerTest, w = () => new Promise(z => setTimeout(z, 100));
+    const rows = () => (Partner.report(v).parts.find(p => p.title.includes('ملغاة')) || {rows: []}).rows.length;
+    const r = db.ivrs.find(x => !x.del && x.iv === v.id && x.k === 'cost' && x.src === 'second');
+    const a = rows();
+    Partner.priceModal(v, E.get('second'), r); $('#pmDel').click(); await w(); $('#cOk').click(); await w();
+    const b = rows();
+    const x = Object.assign({}, r, {id: 'r2second', del: false, hist: []}); delete x.delAt; db.ivrs.push(x); IDX.ivr.set(x.id, x);
+    return [a, r.del, b, rows()];
+  }), [1, true, 1, 1]);
+  eq('مساهم اتحوّل: السحب بعد التحويل من مجموع الأرباح (رصيد التحويل + الجديد)', await A.evaluate(() => {
+    const v = ivGet('oldInvestor'), t = Date.now() + 5;
+    const add = (id, k, amt) => { const r = {id, iv: v.id, k, amt, date: todayISO(), at: t, upd: t, del: false, hist: []}; db.ivrs.push(r); IDX.ivr.set(id, r); };
+    add('cvDraw', 'draw', 10000);
+    const a = Partner.sums(v);
+    add('cvProf', 'prof', 8000);
+    const b = Partner.sums(v);
+    return [a.fund, a.left, b.fund, b.left];
+  }), [110000, 0, 115000, 3000]);
 };

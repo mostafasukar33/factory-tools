@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فلاش أون • معاينة الشراكة</title>
+<link rel="stylesheet" href="../../../fonts/fonts.css"><link rel="stylesheet" href="../../../lib/ui.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:700 var(--f2)/1.65 Cairo,sans-serif;color:var(--ink)}
+button{border:none;padding:0;font:inherit;background:none;color:inherit;cursor:pointer;text-align:inherit}
+button:hover{filter:brightness(.94);text-decoration:underline;text-underline-offset:4px}
+header{background:var(--bar);color:var(--on-bar)}
+.wrap{max-width:1170px;margin:auto;padding:0 26px}
+.flex,header .wrap,.row,.title,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header .wrap{height:66px}
+img{width:42px;border-radius:11px}
+svg{width:20px;height:20px;flex:none;vertical-align:middle}
+h1,h2,p{margin:0}h1{font-size:var(--f4)}h2{font-size:var(--f3)}
+small,.sub{font-size:var(--f1);color:var(--sub);font-weight:600}
+small{display:block}header small{color:var(--gold)}
+.title{padding:23px 0 18px}
+.avatar{display:grid;place-items:center;background:var(--pt-l);color:var(--pt);height:54px;width:54px;border-radius:50%;font-size:var(--f3)}
+.btn{padding:10px 16px;border-radius:11px;background:var(--card);box-shadow:var(--shadow);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.gold{background:var(--gold);color:var(--bar)}
+nav{justify-content:flex-start;gap:28px;border-bottom:1px solid var(--line);margin-bottom:20px}
+nav button{color:var(--sub);border-bottom:3px solid transparent;padding:0 3px 11px;white-space:nowrap}
+nav .on{border-color:var(--gold);color:var(--ink)}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+section,.hero{border-radius:18px;box-shadow:var(--shadow2);background:var(--card);padding:21px 24px;min-width:0}
+.hero{background:var(--bar);color:var(--on-bar);border-bottom:4px solid var(--gold);display:flex;flex-direction:column;justify-content:space-between}
+.hero small{color:var(--on-bar);opacity:.78}
+.num{font-weight:800;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.big{font-size:var(--f5);line-height:1.35}
+.mid{font-size:var(--f4)}
+.hero .big{color:var(--gold)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:16px;margin-top:18px;border-top:1px solid #ffffff30}
+.trio button+button{border-inline-start:1px solid #ffffff30;padding-inline-start:18px}
+.track{background:var(--tr);height:11px;overflow:hidden;border-radius:8px;margin:18px 0 10px}
+.track div{height:100%;background:var(--pt);width:50%;border-left:3px solid var(--card)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:var(--pt)}
+.legend{font-size:var(--f1)}
+.row{width:100%;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0;padding-bottom:0}
+.row>span:last-child{text-align:left}
+.head{margin-bottom:6px}
+.more{color:var(--gold-d);font-size:var(--f1)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.chip{font-size:var(--f1);border-radius:8px;background:var(--gold-l);color:var(--gold-d);padding:4px 10px;white-space:nowrap}
+.done{color:var(--green);background:var(--green-l)}
+.late{color:var(--red);background:var(--red-l)}
+.alert{grid-column:1/-1;padding:13px 18px;border:1px solid var(--gold);background:var(--gold-l);border-radius:13px}
+.alert svg,.more svg{color:var(--gold-d)}
+.chart{width:40%;height:82px}
+.chart svg{width:100%;height:100%}
+.moneybox{display:flex;align-items:center;gap:10px}
+.symbol{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:var(--pt);background:var(--pt-l)}
+footer{text-align:center;margin:22px 0}
+dialog{border:0;box-shadow:var(--shadow2);border-radius:19px;width:min(470px,94vw);padding:24px;color:var(--ink);background:var(--card)}
+dialog::backdrop{background:#15130f80}
+dialog p,section p{margin:14px 0;color:var(--sub);font-size:var(--f2)}
+.address{display:block;padding:16px;background:var(--pt-l);color:var(--pt);border-radius:12px;text-align:center;font-size:var(--f3);overflow-wrap:anywhere}
+.close{font-size:var(--f4);width:36px;text-align:center;background:var(--bg);border-radius:50%}
+@media(max-width:760px){
+.wrap{padding:0 14px}header .wrap{height:55px}img{width:35px}
+.grid{grid-template-columns:1fr;gap:13px}.title{align-items:stretch;flex-direction:column;padding:15px 0}
+.title>.flex:first-child{justify-content:flex-start}.btn{flex:1;padding:9px 7px;font-size:var(--f1)}
+nav{gap:0;justify-content:space-between;margin-bottom:14px;font-size:var(--f1)}
+nav button{padding:0 1px 8px}section,.hero{padding:16px}.trio{gap:6px;margin-top:10px;padding-top:12px}
+.trio button+button{padding-inline-start:9px}.trio .mid{font-size:var(--f3)}
+.chart{width:34%}.alert{padding:12px;font-size:var(--f1)}.alert .more{white-space:nowrap}
+.legend{gap:4px}.row{gap:6px}.symbol{display:none}.avatar{height:45px;width:45px}
+}
+@media(max-width:360px){.chart{width:28%}.legend{flex-wrap:wrap}.trio .mid{font-size:var(--f2)}}
+</style>
+<header><div class="wrap"><div class="flex"><img src="../../../icons/icon-192.png" alt="فلاش أون"><b id="brand"></b></div><small>معاينة • بيانات تجريبية</small></div></header>
+<main class="wrap"><div class="title" id="title"></div><nav></nav><div class="grid" id="content"></div><footer class="sub">الأرقام بالجنيه المصري · حتى ٣٠ يونيو ٢٠٢٦</footer></main>
+<dialog><div class="flex"><h2></h2><button class="close" onclick="this.closest('dialog').close()" aria-label="إغلاق">×</button></div><div id="detail"></div></dialog>
+<script>
+const $=s=>document.querySelector(s), dialog=$('dialog');
+const paths={eye:'M2 12Q12 -3 22 12Q12 27 2 12 M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',clock:'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0 M12 6v6l4 2',doc:'M5 2h10l4 4v16H5z M9 10h6 M9 14h6 M9 18h3',cash:'M3 6h18v12H3z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0'};
+const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+let partner=false,tab=0;
+const fmt=n=>n.toLocaleString('en-US'), num=(n,c='')=>'<bdi class="num '+c+'">'+fmt(n)+'</bdi>';
+const amounts=a=>a.map(([l,v,s=''])=>'<div class="row"><span>'+l+'<small>'+s+'</small></span>'+num(v,v<0?'neg':'')+'</div>').join('');
+function show(t,body){$('dialog h2').textContent=t;$('#detail').innerHTML=body;dialog.showModal()}
+const invoices=[['٥ أبريل',400000,400000,35000,86],['١٠ مايو',500000,200000,40000,51],['٢٠ يونيو',300000,0,25000,10]];
+const moves=[['١ أبريل','إيداع تمويل',300000,300000],['٥ أبريل','ربح فاتورة',35000,335000],['١٠ مايو','ربح فاتورة',40000,375000],['١٥ مايو','سحب من الأرباح',-57500,317500],['٢٠ يونيو','ربح فاتورة',25000,342500]];
+const split=[['تمويل',300000],['إجمالي نصيب الأرباح',100000],['مسحوبات من الأرباح',-57500],['الرصيد المتبقي',342500]];
+const profits=[['المبيعات',1200000],['الخامة والأصناف الجاهزة',-830000],['المصنعية',-150000],['النقل والمصاريف',-20000],['صافي الربح',200000],['نصيب الشريك 50%',100000],['نصيب المصنع 50%',100000]];
+const debt=[['رصيد سابق',0],['المبيعات المؤكدة',1200000],['إجمالي الدفعات',-600000],['المتبقي على العميل',600000]];
+const funding=[['تمويل الشريك',300000],['تغطية المصنع التقديرية',300000],['إجمالي دين العميل',600000]];
+const chart='<div class="chart"><svg viewBox="0 0 200 80" preserveAspectRatio="none" aria-label="حركة الرصيد من أبريل إلى يونيو"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="var(--gold)" stop-opacity=".4"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs><path d="M4 67H22V40H87V8H103V54H175V34H196V79H4Z" fill="url(#shade)"/><path d="M4 67H22V40H87V8H103V54H175V34H196" fill="none" stroke="var(--gold)" stroke-width="2.5"/><circle cx="195" cy="34" r="4" fill="var(--gold)"/></svg></div>';
+function go(n){tab=n;render()}
+function toggle(){dialog.close();partner=!partner;go(0)}
+function linkBox(){show('رابط الشريك', '<p>اسم مختصر مقترح لحساب عمر حسن</p><bdi class="address" dir="ltr">partner.flashoneg.com/omar</bdi><p>ده مثال للشكل فقط. الاسم وحده لا يفتح الحساب. بعد التفعيل، هتقدر تنسخ الرابط الخاص أو تبعته على واتساب وتوقفه أو تجدده من هنا.</p><button class="btn gold" onclick="toggle()">'+icon('eye')+' معاينة ما سيراه الشريك</button>')}
+function openInv(i){let [d,v,paid,p,age]=invoices[i];show('فاتورة '+d,amounts([['البيع',v],['التكلفة شاملة المصاريف',v-2*p],['صافي الربح',2*p],['نصيب الشريك',p],['المحصّل',paid],['الباقي',v-paid]])+'<p>عمر الفاتورة '+age+' يومًا · '+(!i?'سددتها دفعة ١٢ مايو':i===1?'من دفعة ١٢ مايو خُصص 50,000، ومن دفعة ١٥ يونيو 150,000.':'لم تُخصص لها دفعات بعد.')+'</p>')}
+function head(t,n){return '<div class="flex head"><h2>'+t+'</h2>'+(n?'<button class="more" onclick="go('+n+')">كل التفاصيل ←</button>':'')+'</div>'}
+const inv=()=>'<section>'+head('فواتير العميل',tab?0:1)+invoices.map(([d,v,paid,p,age],i)=>'<button class="row" onclick="openInv('+i+')"><span class="moneybox"><span class="symbol">'+icon('doc')+'</span><span>فاتورة '+d+'<small>المتبقي '+num(v-paid)+' ج</small></span></span><span class="chip '+['done','','late'][i]+'">'+['مسددة','سداد جزئي','غير مسددة'][i]+'</span>'+num(v)+'</button>').reverse().join('')+'</section>';
+const ledger=()=>'<section>'+head('حركة الحساب',tab?0:2)+moves.slice(tab?0:2).map(([d,t,a,b])=>'<button class="row" onclick="show(\''+t+' · '+d+'\',amounts([[\'الرصيد قبل الحركة\','+(b-a)+'],[\''+t+'\','+a+'],[\'الرصيد بعدها\','+b+']]))"><span>'+t+'<small>'+d+'</small></span><span>'+num(a,a<0?'neg':'pos')+'<small>الرصيد '+num(b)+'</small></span></button>').reverse().join('')+'</section>';
+function render(){
+$('#brand').textContent=partner?'فلاش أون  /  حسابي':'فلاش أون  /  الشراكة';
+$('#title').innerHTML='<div class="flex"><span class="avatar">ع ح</span><div><h1>'+(partner?'أهلًا، عمر حسن':'عمر حسن')+'</h1><small>العميل · شركة النور للتجارة &nbsp; | &nbsp; منذ ١ أبريل ٢٠٢٦</small></div></div><div class="flex"><button class="btn" onclick="toggle()">'+icon('eye')+(partner?' العودة للمصنع':' بعين الشريك')+'</button>'+(!partner?'<button class="btn gold" onclick="linkBox()">'+icon('link')+' رابط الشريك</button>':'')+'</div>';
+$('nav').innerHTML=['الملخص','العميل','التمويل','الأرباح',...partner?[]:['المراجعة ٢']].map((l,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="go('+i+')">'+l+'</button>').join('');
+let body='';
+if(!tab)body=`<div class="hero"><button class="flex" onclick="show('تفاصيل الرصيد',amounts(split))"><span>${partner?'رصيدك لدى المصنع':'المستحق للشريك'}<br>${num(342500,'big')} ج<small>حركة الرصيد من أبريل إلى يونيو</small></span>${chart}</button>
+<div class="trio">${[['التمويل',300000,2],['أرباح متبقية',42500,3],['المسحوبات',57500,2]].map(([t,a,n])=>'<button onclick="go('+n+')"><small>'+t+'</small>'+num(a,'mid')+'</button>').join('')}</div></div>
+<section><button class="flex" style="width:100%" onclick="show('حساب العميل',amounts(debt))"><h2>المتبقي على العميل</h2>${icon('cash')}</button>
+<button onclick="show('حساب العميل',amounts(debt))">${num(600000,'big')} ج</button>
+<button style="width:100%" onclick="show('تغطية الدين',amounts(funding))"><div class="track"><div></div></div><div class="legend"><span><i class="dot"></i>الشريك 50% · 300,000</span><span><i class="dot" style="background:var(--tr)"></i>المصنع 50% · 300,000</span></div></button>
+<div class="row"><span>نسبة الربح المتفق عليها</span><button class="more" onclick="go(3)">50% لكل طرف ←</button></div></section>`+
+(partner?'':'<button class="flex alert" onclick="go(4)"><span>'+icon('clock')+' &nbsp; فاتورة تحتاج تسعيرًا وأخرى بانتظار تأكيد التعديل</span><span class="more">مراجعة ←</span></button>')+inv()+ledger();
+if(tab===1)body=inv()+'<section>'+head('توزيع الدفعات')+amounts([['١٢ مايو',450000,'400,000 لأبريل و50,000 لمايو'],['١٥ يونيو',150000,'سداد جزئي لفاتورة مايو'],['المتبقي على العميل',600000,'300,000 لمايو و300,000 ليونيو']])+'</section>';
+if(tab===2)body=ledger()+'<section>'+head('تفصيل الرصيد')+amounts(split)+'<p>سحب ١٥ مايو بالكامل من الأرباح. لم يتغير التمويل.</p></section>';
+if(tab===3)body='<section>'+head('كيف حُسب الربح؟')+amounts(profits)+'</section><section>'+head('نصيب الشريك')+amounts([['ربح مرتبط بالمحصّل',51000,'35,000 لأبريل و16,000 لمايو'],['ربح مرتبط بالدين',49000],['المسحوبات',-57500],['الأرباح المتبقية',42500]])+'<p>تقدير حسب نسبة سداد كل فاتورة. لا يغيّر حق السحب أو رصيد الشريك.</p></section>';
+if(tab===4&&!partner)body='<section>'+head('بانتظار التسعير')+amounts([['فاتورة ٢٩ يونيو',85000,'شركة النور للتجارة']])+'<p>لن تظهر في حساب الشريك قبل تسعيرها واعتمادها.</p></section><section>'+head('تعديل ينتظر التأكيد')+amounts([['فاتورة ٢٠ يونيو المنشورة',300000],['قيمة البيع المقترحة',305000]])+'<p>تعرض المعاينة الأرقام المؤكدة فقط. لا تُسجّل أي حركة في هذا النموذج.</p></section>';
+$('#content').innerHTML=body;
+}
+render()
+</script></html>

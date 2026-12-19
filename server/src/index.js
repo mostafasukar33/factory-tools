@@ -21,8 +21,10 @@ export class Factory extends DurableObject {
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o')); } catch (e) {}
   }
   handle(text, off) { return this.core.handle(text, off); }
+  /* رابط الشريك: '' = تمام، 'key' = التذكرة غلط، 'stale' = جهاز تاني زامن في نفس اللحظة (الملخص بيترفع تاني مع المزامنة الجاية) */
   async authorize(k, rev) {
-    return await this.core.auth(k) && (rev === null || rev === this.core.seq());
+    if (!await this.core.auth(k)) return 'key';
+    return rev === null || rev === this.core.seq() ? '' : 'stale';
   }
   partner(b, owner) { return mailbox(this.store, b, owner); }
   info() { return this.core.info(); }
@@ -62,7 +64,8 @@ export default {
         if (raw.length > MAX) return J({ok:false,error:'big'},413);
         const b = JSON.parse(raw);
         const owner = !['read','subscribe'].includes(b.op);
-        if (owner && !await F.authorize(b.k, b.op === 'publish' ? b.rev : null)) return J({ok:false,error:'key'},403);
+        const no = owner ? await F.authorize(b.k, b.op === 'publish' ? b.rev : null) : '';
+        if (no) return J({ok:false,error:no},no === 'stale' ? 409 : 403);
         delete b.k;
         return J(await env.F.get(env.F.idFromName('partner')).partner(b, owner));
       }

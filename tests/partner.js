@@ -174,6 +174,10 @@ module.exports = async function partnerLedger(A, eq) {
     const s = Partner.sums(v);
     return [v.mode, s.fund, s.left, s.bal, v.conv.opening.bal, before === ivProfit('2019-01-01', todayISO())];
   }), ['k', 115000, 5000, 120000, 120000, true]);
+  eq('الكشف بالشهر في برنامج الشريك بيقفل على رصيده بالقرش (عادي ومتحوّل من مساهم)', await A.evaluate(() => [ledgerTest.v, IDX.ivp.get('oldInvestor')].map(v => {
+    const s = Partner.summary(v);
+    return s.invoices.reduce((n, x) => n + x.share, 0) + s.movements.reduce((n, m) => n + m.amount, 0) - s.balance;
+  })), [0, 0]);
   eq('إلغاء التسعير وإعادته مش «ملغاة» في كشف الشريك، والفاتورة الملغية فعلاً سطر واحد', await A.evaluate(async () => {
     const {v} = ledgerTest, w = () => new Promise(z => setTimeout(z, 100));
     const rows = () => (Partner.report(v).parts.find(p => p.title.includes('ملغاة')) || {rows: []}).rows.length;

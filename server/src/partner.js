@@ -1,3 +1,5 @@
+/* صندوق الشريك على سيرفر المصنع: بيخزن الملخص المتشفر بس (مش بيقدر يفكه)، واشتراكات الإشعار متشفرة كمان.
+   read/subscribe لأي حد معاه رقم الصندوق، والباقي (publish/status/stop) بتذكرة المصنع بس (الفحص في index.js). stop نهائي. */
 // Only the worker can assert owner after checking the factory ticket.
 // Synchronous transaction serializes publishes, device registration and revocation.
 export function mailbox({q, tx}, b, owner = false) {

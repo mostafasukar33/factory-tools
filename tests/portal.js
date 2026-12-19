@@ -12,7 +12,10 @@ module.exports=async function portal(device,unlock,eq) {
   await A.context().route(server.url+'?s=ptn',async route=>{
     const b=route.request().postDataJSON();
     requests.push(b);
-    const owner=await server.core.auth(b.k) && (b.op!=='publish'||b.rev===server.core.seq());
+    // زي server/src/index.js: التذكرة غلط = key، وجهاز تاني زامن في نفس اللحظة = stale
+    const owner=!['read','subscribe'].includes(b.op);
+    if(owner && !await server.core.auth(b.k)) return route.fulfill({status:403,headers:{'Access-Control-Allow-Origin':'*'},json:{ok:false,error:'key'}});
+    if(owner && b.op==='publish' && b.rev!==server.core.seq()) return route.fulfill({status:409,headers:{'Access-Control-Allow-Origin':'*'},json:{ok:false,error:'stale'}});
     await route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:mailbox(store,b,owner)});
   });
   await A.evaluate(async()=>{
@@ -69,6 +72,15 @@ module.exports=async function portal(device,unlock,eq) {
   },null,{polling:400});
   await B.locator('summary').filter({hasText:'جزئية'}).click();
   eq('الفاتورة المؤكدة والدفعة الجزئية وصلوا بعد المزامنة',await B.evaluate(()=>document.querySelector('details[open] article').innerText.includes('خامة اختبار')&&document.querySelector('details[open] article').innerText.includes('12,500.00')),true);
+  eq('جهاز تاني زامن في نفس اللحظة: مفيش رسالة «تعذر»، والمزامنة الجاية بترفعه',await A.evaluate(async()=>{
+    const S=srvS(), cur=S.cur; let msg='';
+    const t0=window.toast; window.toast=m=>{msg=m;};
+    const st=window.schedSync; let again=0; window.schedSync=()=>{again++;};
+    const t=nowS(); db.ivrs.push({id:'ir_stale',iv:'ip_test',k:'cap',amt:100,date:'2026-01-03',at:t,upd:t,svy:t,del:false}); reindex();
+    try { S.cur=cur-1; await (await import('./lib/partner-link.js')).afterSync(db); }
+    finally { S.cur=cur; window.toast=t0; window.schedSync=st; db.ivrs.pop(); reindex(); }
+    return [msg,again];
+  }),['',1]);
   for(const width of [360,1280]){
     await B.setViewportSize({width,height:830});
     eq('بدون تمرير أفقي '+width,await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

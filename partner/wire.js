@@ -1,3 +1,6 @@
+/* برنامج الشريك ↔ صندوقه على سيرفر المصنع (factory-sync، ?s=ptn).
+   الرابط = partner/#<الصندوق>.<المفتاح>: الصندوق رقم عشوائي، والمفتاح بعد # فعمره ما بيوصل أي سيرفر.
+   channel(): من المفتاح بيطلع مفتاح التشفير (AES-GCM) ومفتاح البصمة (علشان منرفعش نفس الملخص مرتين). */
 // The box address is random. Only the fragment contains the AES key.
 const utf = new TextEncoder();
 export const random = () => crypto.getRandomValues(new Uint8Array(32));

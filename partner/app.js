@@ -1,3 +1,5 @@
+/* برنامج الشريك (صفحة لوحدها، مفصولة عن الحسابات): بيقرا الملخص المتشفر من صندوقه ويفكه على الموبايل ويرسمه.
+   الكلام هنا عربي رسمي (للشريك)، والأرقام كلها بالقرش زي الحسابات. بيتحدث كل دقيقة لو الصفحة مفتوحة، ومفيش نسخة أوفلاين (علشان الإيقاف يقفل الرابط). */
 import {channel, request, random, url64} from './wire.js';
 const el = selector => document.querySelector(selector);
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -6,14 +8,15 @@ const day = s => '<bdi dir="ltr">'+esc(s.split('-').reverse().join('/'))+'</bdi>
 const row = (title,n,css='') => '<div class="row '+css+'"><span>'+title+'</span>'+money(n)+'</div>';
 const card = (title,html) => '<section><h2>'+title+'</h2>'+(html||'<small>لا توجد حركات حتى الآن</small>')+'</section>';
 const detail = (title,n,html) => '<details><summary><span>'+title+'</span>'+money(n)+'</summary><article>'+html+'</article></details>';
-const labels = {cap:'تمويل',draw:'سحب',exp:'نصيبك من مصروف',adj:'نصيبك من تسوية'};
+const labels = {cap:'تمويل',draw:'سحب',exp:'نصيبك من مصروف',adj:'نصيبك من تسوية',old:'أرباح قبل الشراكة',open:'رصيد التحويل من المساهمة'};
 function invoice(x) {
   const state = x.returned?'مرتجع':x.due==null?'فاتورة':x.due===0?'مسدّدة':x.due<x.sale?'جزئية':'غير مسدّدة';
   const age = Math.max(0,Math.floor((Date.now()-Date.parse(x.date))/86400000));
   const items = x.lines.map(l=>'<h3>'+esc(l.name)+' · '+esc(l.qty)+' '+esc(l.unit)+'</h3>'+row('بيع',l.sale)+row('تكلفة',l.cost)).join('');
   return detail(esc(x.customer)+' <mark>'+state+'</mark><small>'+day(x.date)+(x.due>0?' · منذ '+age+' يومًا':'')+'</small>',x.sale,
-    items+row('البيع بعد الخصم',x.sale)+row('الخامة',x.material)+row('المصنعية',x.production)+row('بضاعة جاهزة',x.goods)+
-    row('النقل',x.freight)+row('صافي الربح',x.profit)+row('حصتك',x.share,'accent')+
+    // سطور الصفر متتكتبش، و«البيع بعد الخصم» بس لو فيه خصم فعلاً (غير كده نفس رقم البيع)
+    items+(!x.lines.length?row('البيع',x.sale):x.lines.reduce((n,l)=>n+l.sale,0)!==x.sale?row('البيع بعد الخصم',x.sale):'')+row('الخامة',x.material)+row('المصنعية',x.production)+
+    (x.goods?row('بضاعة جاهزة',x.goods):'')+(x.freight?row('النقل',x.freight):'')+row('صافي الربح',x.profit)+row('حصتك',x.share,'accent')+
     (x.due==null?'':row('المسدّد والمرتجع',x.sale-x.due)+row('المتبقي',x.due)));
 }
 function customer(c) {
@@ -47,7 +50,7 @@ function render(s) {
     '<div class="grid"><div>'+card('نسبة تمويلك',s.fundingRate==null?'لا توجد مديونية قائمة':
       '<bdi>'+s.fundingRate/100+'%</bdi><meter min="0" max="10000" value="'+Number(s.fundingRate)+'"></meter>'+row('من تمويلك',s.financed)+row('من المصنع',s.factory))+
     card('كيف حُسبت أرباحك؟',row('صافي المبيعات',sum('sale'))+row('الخامة والمصنعية والبضاعة',sum('material')+sum('production')+sum('goods'))+
-      row('النقل',sum('freight'))+row('ربح الفواتير',sum('profit'))+row('حصتك من الفواتير',sum('share'),'accent')+
+      (sum('freight')?row('النقل',sum('freight')):'')+row('ربح الفواتير',sum('profit'))+row('حصتك من الفواتير',sum('share'),'accent')+
       '<small>نسبة الربح الحالية '+s.profitRate/100+'% • المصروفات والتسويات ضمن حركات الحساب.</small>')+
     card('حركات الحساب',moves)+card('الكشف الشهري',statement)+'</div><div>'+card('الفواتير والمرتجعات · '+s.invoices.length,[...s.invoices].reverse().map(invoice).join(''))+
     card('حسابات العملاء والدفعات',s.customers.map(customer).join(''))+'</div></div>';

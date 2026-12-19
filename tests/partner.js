@@ -50,6 +50,46 @@ module.exports = async function partnerLedger(A, eq) {
     const s = Partner.sums(v), p = Partner.sums(v, true), R = Partner.report(v);
     return [rejected, totals() === before, s.fund, s.left, p.fund, p.left, s.bal === p.bal, JSON.stringify(R).includes('تحويل أرباح'), R.fin[1] === fmtP(p.bal)];
   }), [true, true, 10500000, 0, 10000000, 500000, true, false, true]);
+  eq('المعاينة بالقرش من غير ملاحظات أو حركات شريك آخر أو فاتورة غير مؤكدة', await A.evaluate(() => {
+    const {v, entry, move} = ledgerTest;
+    const secret = 'مورد داخلي خاص';
+    const a = move('hiddenExp', 'exp', 100, '2020-01-03', {tx: secret, note: secret, tot: 200});
+    const b = move('ir_ka_private', 'adj', -50, '2020-01-03', {note: secret, tot: -100});
+    const other = move('hiddenOther', 'cap', 913579, '2020-01-03', {iv: secret});
+    const hidden = entry('pending', 'one', 'inv', '2020-01-05', 9876543, 0);
+    const s = Partner.summary(v), r = Partner.report(v);
+    const str = JSON.stringify([s, r]);
+    [a,b,other,hidden].forEach(x => x.del = true);
+    return [s.fund, s.profits, s.balance, s.debt, s.credit, s.fundingRate, s.invoices.length,
+      s.invoices[0].due, s.movements.length, r.fin[1] === fmtP(s.balance),
+      str.includes(secret), str.includes('913579'), str.includes('9876543'), str.includes('reinvest')];
+  }), [10000000, 499850, 10499850, 30000000, 3000000, 3333, 2, 10000000, 4, true, false, false, false, false]);
+  eq('التعديل المعلق لا يغير أي رقم في معاينة الشريك', await A.evaluate(() => {
+    const {v} = ledgerTest, r = IDX.ivr.get('rfirst'), e = E.get('first');
+    const before = JSON.stringify(Partner.summary(v));
+    r.pub = {sale: r.sale, amt: r.amt, net: r.net};
+    r.sale += 40000; e.dr += 40000; r.amt += 20000; r.net += 40000;
+    const after = JSON.stringify(Partner.summary(v));
+    e.dr -= 40000; Object.assign(r, r.pub); delete r.pub;
+    return before === after;
+  }), true);
+  await A.click('#ptView');
+  await A.waitForSelector('#ptViewClose');
+  eq('معاينة الشريك للقراءة فقط وتعرض الرصيد العام', await A.evaluate(() => {
+    const box = document.querySelector('.ptnView');
+    return [box.querySelector('.ptnHero b').textContent, box.querySelectorAll('input,textarea,select').length,
+      box.textContent.includes('تحويل من أرباحه'), box.scrollWidth <= box.clientWidth + 1];
+  }), ['105,000', 0, false, true]);
+  await A.click('#ptViewClose');
+  await A.waitForSelector('#mask.on', {state: 'hidden'});
+  eq('تنبيه التسعير على جهازين داخلي فقط والرصيد ثابت', await A.evaluate(() => {
+    const {v} = ledgerTest, before = JSON.stringify(Partner.summary(v));
+    const d = {...IDX.ivr.get('rfirst'), id: 'duplicatePrice', del: true, dup: 1};
+    db.ivrs.push(d); IDX.ivr.set(d.id, d); $('#ptTab [data-v=inv]').click();
+    const result = [$('#ptList').textContent.includes('سبق تسعيرها'), JSON.stringify(Partner.summary(v)) === before];
+    db.ivrs.pop(); IDX.ivr.delete(d.id); $('#ptTab [data-v=inv]').click();
+    return result;
+  }), [true, true]);
   eq('مديونية مستقلة عن مقدم عميل آخر', await A.evaluate(() => {
     const f = Partner.fund(ledgerTest.v); return [f.debt, f.credit, f.net];
   }), [30000000, 3000000, 27000000]);

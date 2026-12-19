@@ -202,4 +202,26 @@ module.exports = async function partnerLedger(A, eq) {
     $('#ptTab [data-v=inv]').click();
     return [a, d.dupOk, $('#ptList').textContent.includes('سبق تسعيرها')];
   }), [true, 1, false]);
+  eq('سدّت إيه: كل دفعة بتسد القديم الأول وبعدين الأقدم، والمجموع = اللي فاضل من الفواتير، والشيك المرتجع بيلغي دفعته', await A.evaluate(() => {
+    const p = {id: 'alc', name: 'تجربة السداد', sec: 'mkt'}; db.parties.push(p); P.set(p.id, p);
+    const v = {id: 'alcV', name: 'شريك السداد', mode: 'k', pct: 50, parties: [{party: 'alc', from: '2021-01-01'}]}; db.ivps.push(v); IDX.ivp.set(v.id, v);
+    const {entry} = ledgerTest, inv = (id, date, sale) => { const e = entry(id, 'alc', 'inv', date, sale, 0, {lines: [{name: 'صنف', unit: 'كيلو', qty: 1, price: sale}]});
+      const r = {id: 'c_' + id, iv: v.id, k: 'cost', src: id, date, sale, amt: 0, net: 0, matT: 0, mfgT: 0, kg: 0, bp: 5000, sig: Partner.sigOf(e), ls: [], at: 1, hist: []}; db.ivrs.push(r); IDX.ivr.set(r.id, r); };
+    entry('alcOld', 'alc', 'man', '2020-12-01', 100000, 0);
+    inv('alcA', '2021-01-05', 300000); inv('alcB', '2021-01-10', 200000);
+    entry('alcP1', 'alc', 'pay', '2021-01-12', 0, 250000);
+    entry('alcP2', 'alc', 'pay', '2021-01-15', 0, 400000);
+    entry('alcBn', 'alc', 'bnc', '2021-01-16', 400000, 0, {ref: 'alcP2'});
+    entry('alcP3', 'alc', 'pay', '2021-01-20', 0, 450000);
+    const c = Partner.cust('alc', '2021-01-01', v), A = c.alloc, inv2 = u => u.inv.map(([f, t]) => f.id + ':' + t).join(',');
+    const toInv = new Map(); A.forEach(u => u.inv.forEach(([f, t]) => toInv.set(f.id, (toInv.get(f.id) || 0) + t)));
+    const sameAsRemaining = [...c.remaining].every(([id, left]) => (toInv.get(id) || 0) + left === (id === 'alcA' ? 300000 : 200000));
+    return [A.get('alcP1').old, inv2(A.get('alcP1')), A.get('alcP2').bnc, A.get('alcP2').amt, inv2(A.get('alcP3')), A.get('alcP3').left, sameAsRemaining];
+  }), [100000, 'alcA:150000', 400000, 0, 'alcA:150000,alcB:200000', 100000, true]);
+  eq('تبويب الدفعات بيكتب «سدّت» تحت كل دفعة، والفواتير عليها علامة', await A.evaluate(async () => {
+    go('jrd/iv/alcV'); await new Promise(z => setTimeout(z, 150));
+    $('#ptTab [data-v=pay]').click(); const pay = $('#ptList').textContent;
+    $('#ptTab [data-v=inv]').click(); const inv = $('#ptList').textContent;
+    return [pay.includes('سدّت: الرصيد القديم 1,000 · فاتورة 5' + RLM + '/' + RLM + '1 1,500'), pay.includes('الشيك اترفض'), pay.includes('لغى دفعة'), pay.includes('مقدم 1,000'), inv.includes('مسددة'), document.querySelectorAll('#ptList .ptnSt').length];
+  }), [true, true, true, true, true, 2]);
 };

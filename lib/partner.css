@@ -76,3 +76,6 @@
 .ptnView .bl b{font-variant-numeric:tabular-nums;text-align:left}
 .ptnView .ptnHero b{white-space:normal;overflow-wrap:anywhere}
 .ptnView .btn{margin-top:12px}
+.ptnSt{display:inline-block;vertical-align:middle;margin-inline-start:6px;font-size:var(--f1);font-weight:800;border-radius:8px;padding:0 8px}
+.ptnSt.ok{background:var(--green-l);color:var(--green)}.ptnSt.pa{background:var(--gold-l);color:var(--gold-d)}.ptnSt.no{background:var(--red-l);color:var(--red)}
+.cmt small.ptnAl{color:var(--ink)}

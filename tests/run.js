@@ -2329,7 +2329,7 @@ const T0 = Date.now();
     eq('صفحة الشريك: كارت تمويل دين العميل بالنسبتين، وتمويله وأرباحه والمسحوب كل واحد لوحده، وحالة سداد كل فاتورة', await A.evaluate(() => {
       const f = $('#p-jrd .ptnFund').textContent, h = $('#p-jrd .ptnHero').textContent; $('#ptTab [data-v=inv]').click(); const L = $('#ptList').textContent;
       return [f.includes(fmtP(31000000)), f.includes('29.84%'), f.includes('70.16%'), f.includes(fmtP(9250000)), f.includes(fmtP(21750000)), h.includes('تمويله ' + fmtP(9250000)), h.includes('أرباحه 0'), h.includes('المسحوب ' + fmtP(2000000)),
-        L.includes('مسددة جزئياً، فاضل ' + fmtP(5000000)), L.includes('لسه متدفعتش')]; }), [true, true, true, true, true, true, true, true, true, true]);
+        L.includes('جزئية') && L.includes('فاضل ' + fmtP(5000000)), L.includes('مش مسددة')]; }), [true, true, true, true, true, true, true, true, true, true]);
     await colOk('الحسابات — صفحة الشريك (تمويل دين العميل)', A, '#p-jrd .ptnFund', '.bl b');
     eq('كشف الشريك: تمويلك وأرباحك ونسبة تمويلك فوق، وجزء «تمويل دين العميل» أوله، والخصم اللي سد القديم مكتوب، وفحص البيانات ساكت', await A.evaluate(async () => {
       const R = Partner.report(ivGet('ip_fd96')), f = R.parts[0], ad = R.parts.find(p => p.title === 'خصومات وتسويات العميل');

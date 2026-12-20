@@ -32,7 +32,24 @@ module.exports=async function testPortal() {
   assert.equal(publish(2,next).changed,false);
   assert.equal(publish(1).error,'stale');
   assert.equal(publish(2).error,'stale');
+  // الرقم السري: find بيلاقي الصندوق ببصمة الرقم بس، والغلط محدود (٥ لكل جهاز في الساعة)، وstop بيشيل الرقم
+  const {lookupOf,wrap,unwrap}=await import('../../partner/wire.js');
+  const pinBox=await wrap('482913',secret);
+  assert.equal(send('pin',{lookup:await lookupOf('482913'),...pinBox}).error,'key');
+  assert.ok(send('pin',{lookup:await lookupOf('482913'),...pinBox},true).ok);
+  assert.equal(mailbox(store,{box:other,op:'pin',lookup:await lookupOf('482913'),...pinBox},true).error,'taken');
+  const found=mailbox(store,{op:'find',lookup:await lookupOf('482913'),ip:'1.1.1.1'});
+  assert.equal(found.box,box);
+  assert.equal(await unwrap('482913',found.salt,found.wrapped),secret);
+  await assert.rejects(()=>unwrap('111111',found.salt,found.wrapped));
+  assert.equal(JSON.stringify([store.q('SELECT * FROM pins'),store.q('SELECT * FROM boxes')]).includes('482913'),false);
+  for(let i=0;i<5;i++) assert.equal(mailbox(store,{op:'find',lookup:await lookupOf('00000'+i),ip:'2.2.2.2'}).error,'nopin');
+  assert.equal(mailbox(store,{op:'find',lookup:await lookupOf('482913'),ip:'2.2.2.2'}).error,'wait');
+  assert.equal(mailbox(store,{op:'find',lookup:await lookupOf('482913'),ip:'3.3.3.3'}).box,box);
+  assert.equal(send('status',{},true).wrong,5);
+  assert.equal(send('status',{},true).pin,true);
   assert.ok(send('stop',{},true).ok);
+  assert.equal(mailbox(store,{op:'find',lookup:await lookupOf('482913'),ip:'4.4.4.4'}).error,'nopin');
   assert.equal(publish(3).error,'gone');
   assert.equal(send('subscribe',{device,data:sub}).error,'gone');
   assert.equal(send('read').error,'gone');

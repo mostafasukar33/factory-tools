@@ -1,6 +1,6 @@
 /* برنامج الشريك (صفحة لوحدها، مفصولة عن الحسابات): بيقرا الملخص المتشفر من صندوقه ويفكه على الموبايل ويرسمه.
    الكلام هنا عربي رسمي (للشريك)، والأرقام كلها بالقرش زي الحسابات. بيتحدث كل دقيقة لو الصفحة مفتوحة، ومفيش نسخة أوفلاين (علشان الإيقاف يقفل الرابط). */
-import {channel, request, random, url64} from './wire.js';
+import {channel, request, random, url64, lookupOf, unwrap} from './wire.js';
 const el = selector => document.querySelector(selector);
 const esc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const money = n => '<bdi class="'+(n<0?'negative':'')+'">'+(n/100).toLocaleString('en-US',{minimumFractionDigits:2})+'</bdi>';
@@ -68,9 +68,34 @@ function clear() {
   if(localStorage.getItem(storage)===code) localStorage.removeItem(storage);
   tag=null;
 }
+/* شاشة الرقم السري: الرابط واحد لكل الشركاء (app.flashoneg.com/partner)، والشريك بيكتب رقمه مرة واحدة والموبايل بيفتكره */
+function ask(note) {
+  el('footer').hidden=true;
+  el('main').innerHTML='<form class="pin" id="pinForm"><h1>كشف حساب الشراكة</h1><label for="pinIn">اكتب الرقم السري الذي وصلك من المصنع</label>'+
+    '<input id="pinIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="••••••">'+
+    '<button id="pinGo">دخول</button><p id="pinMsg" role="alert">'+esc(note||'')+'</p></form>';
+  info('');
+  const input=el('#pinIn'), msg=t=>el('#pinMsg').textContent=t;
+  input.oninput=()=>{input.value=input.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'').slice(0,6);};
+  el('#pinForm').onsubmit=async e=>{
+    e.preventDefault();
+    const pin=input.value;
+    if(!/^\d{6}$/.test(pin)) return msg('الرقم السري ٦ أرقام.');
+    el('#pinGo').disabled=true; msg('جارٍ التحقق…');
+    try {
+      const j=await request({op:'find',lookup:await lookupOf(pin)});
+      localStorage.setItem(storage,j.box+'.'+await unwrap(pin,j.salt,j.wrapped));
+      location.reload();
+    } catch(err) {
+      msg(err.message==='nopin'?'الرقم غير صحيح. تأكد منه وحاول مرة أخرى.':err.message==='wait'?'محاولات خاطئة كثيرة. حاول مرة أخرى بعد ساعة.':'تعذّر الاتصال. حاول مرة أخرى.');
+      el('#pinGo').disabled=false;
+    }
+  };
+  input.focus();
+}
 async function refresh() {
-  if (busy || signedOut) return;
-  if (!/^[\w-]{43}\.[\w-]{43}$/.test(code)) return info('افتح الرابط الخاص الذي أرسله لك المصنع.');
+  if (busy || signedOut || el('#pinForm')) return;   // الشريك بيكتب الرقم: متلمسش الشاشة
+  if (!/^[\w-]{43}\.[\w-]{43}$/.test(code)) { if(!el('#pinForm')) ask(); return; }
   busy=true;
   try {
     wire ||= await channel(box,secret);
@@ -85,7 +110,7 @@ async function refresh() {
     }
     info('آخر تحديث • '+updated);
   } catch(e) {
-    if(e.message==='gone'||e.name==='OperationError') {clear();info('الرابط غير صالح أو تم إيقافه. اطلب رابطًا جديدًا من المصنع.');}
+    if(e.message==='gone'||e.name==='OperationError') {clear();ask('تم تغيير الرقم السري أو إيقاف الكشف. اكتب الرقم الجديد الذي وصلك من المصنع.');}
     else info('تعذّر الاتصال. '+(tag?'آخر تحديث • '+updated:'يرجى إعادة المحاولة.'));
   } finally {busy=false;}
 }

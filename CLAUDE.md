@@ -48,7 +48,7 @@
 | مقارنة الموردين / المسحوبات والدفعات بالأسبوع (جوه التقارير، المرحلة الأولى من `plans/supplier-liquidity.md`) | `accounts.html` (`supplierFlow`/`supplierComparison`/`supComparisonHtml`، و`supRepModal()` من غير مورد) |
 | تقرير الخامات / الموردين دخل كام وخد دفعات كام (جوه التقارير) | `accounts.html` (`repKind = 'mat'`، `matData`/`matReport`/`matOddModal`) |
 | الجرد / المساهمين (جوه الحسابات) | `accounts.html` (صفحة `#jrd`، والمساهمين `#jrd/iv`، دوال `jrd*` و`iv*`) |
-| برنامج الشريك المستقل / الرابط والتشفير والإشعارات | `partner/`، `lib/partner-link.js`، `lib/partner-push.js`، `server/src/partner.js` و`functions/push.js`، اختباره `tests/portal.js` مع `--only=partner` |
+| برنامج الشريك المستقل / رابط الشريك `app.flashoneg.com/partner` والرقم السري والإشعارات | `partner/`، `lib/partner-link.js`، `lib/partner-push.js`، `server/src/partner.js` و`functions/push.js`، اختباره `tests/portal.js` مع `--only=partner` |
 | شريك في عميل / الشريك بالتكلفة / الشراكة (زرار «الشراكة» في المزيد وجوه المساهمين، الخامة + المصنعية والفرق بيتقسم، وتحويل مساهم لشريك) | `lib/partner.js` + `lib/partner.css` (بيتحمّلوا وقت الحاجة؛ القايمة `Partner.home` على `#jrd/ptn`، التحويل `Partner.convModal`) + `accounts.html` (`ptnLoad`/`ptnSoon`/`ptnAsk`/`ptnWait`/`ptnPage`/`ptnHome`، زرار `#ivPtn`)؛ فحص البيانات (١٥) في `lib/doctor.js`؛ الخطة `plans/partner-customer.md` |
 | وارد السوق (جوه الحسابات) | `accounts.html` (تاب `#mkt`، كود الشيت `marketScript`) |
 | الطلبيات / التسعير (عند مصطفى في الوارد وعند أحمد في الرئيسية) | `lib/orders.js` (`ordOpen`/`prcOpen`، والصفحتين فيهم `ORD_HOST` و`ordLoad` و`ordBadge`) |

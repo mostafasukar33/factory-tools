@@ -43,3 +43,23 @@ export async function request(body, base='https://factory-sync.mostafasukar33.wo
   if (!res.ok || !j.ok) throw new Error(j.error || 'network');
   return j;
 }
+
+/* الرقم السري (٦ أرقام، بطلبه 19/12): lookupOf = بصمة الرقم اللي السيرفر بيدوّر بيها، وwrap/unwrap = مفتاح الكشف ملفوف بالرقم
+   (PBKDF2 بـ 310 ألف لفة، فالتخمين بطيء حتى لو حد خد اللي على السيرفر). الرقم نفسه عمره ما بيتبعت. */
+export async function lookupOf(pin) {
+  return url64(new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode('partner-pin-v1/' + pin))));
+}
+async function pinKey(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', utf.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: decode(salt), iterations: 310000}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+}
+export async function wrap(pin, secret) {
+  const salt = url64(crypto.getRandomValues(new Uint8Array(16))), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await pinKey(pin, salt), utf.encode(secret)));
+  const out = new Uint8Array(12 + data.length); out.set(iv); out.set(data, 12);
+  return {salt, wrapped: encode(out)};
+}
+export async function unwrap(pin, salt, wrapped) {
+  const bytes = decode(wrapped);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes.slice(0, 12)}, await pinKey(pin, salt), bytes.slice(12)));
+}

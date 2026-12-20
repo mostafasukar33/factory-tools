@@ -63,7 +63,8 @@ export default {
         const raw = await req.text();
         if (raw.length > MAX) return J({ok:false,error:'big'},413);
         const b = JSON.parse(raw);
-        const owner = !['read','subscribe'].includes(b.op);
+        const owner = !['read','subscribe','find'].includes(b.op);
+        b.ip = req.headers.get('CF-Connecting-IP') || '';   // للعدّ بس (الرقم الغلط)، ومن كلاود فلير مش من الطلب
         const no = owner ? await F.authorize(b.k, b.op === 'publish' ? b.rev : null) : '';
         if (no) return J({ok:false,error:no},no === 'stale' ? 409 : 403);
         delete b.k;

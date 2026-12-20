@@ -21,3 +21,8 @@ summary>span:first-child{flex:1}details[open]>summary:after{content:'−'}articl
 meter{width:100%;height:18px;accent-color:#147064}
 @media(max-width:760px){.grid{display:block}.split{grid-template-columns:1fr 1fr}.hero,section{padding:16px}header,strong,footer{gap:7px}button{font-size:13px;padding:7px 10px}strong{font-size:16px}footer button{flex:auto}}
 @media print{body{background:#fff;max-width:none;padding:0}.hero,.hero *{color:black!important;background:white}.grid{display:block}footer,button,summary:after,#notice{display:none}article,.row,summary{break-inside:avoid}summary{break-after:avoid}}
+.pin{max-width:360px;margin:8vh auto 0;padding:28px 22px;background:white;border:1px solid #e3e7df;border-radius:24px;text-align:center;display:grid;gap:14px}
+.pin h1{color:#163330}.pin label{color:#50655f}
+.pin input{font:700 32px/1.4 Arial;letter-spacing:.35em;text-align:center;padding:10px;border:1px solid #ccd6d0;border-radius:14px;width:100%;color:#163330}
+.pin input:focus{outline:2px solid #14594f}.pin button{padding:12px;font-size:17px;background:#163330;color:#f3cf82;border:0}
+.pin button:disabled{opacity:.6}.pin p{margin:0;min-height:1.5em;color:#a33130}

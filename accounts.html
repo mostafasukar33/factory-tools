@@ -743,6 +743,10 @@ html[data-theme=dark] .fab2,html[data-theme=dark] .cbar{background:linear-gradie
 /* ===== النوافذ: فوتر ثابت فيه الإجمالي والحفظ ===== */
 .mfoot{position:sticky;bottom:-16px;margin:10px -16px -16px;padding:10px 16px 16px;background:var(--card);border-top:1px solid var(--line);z-index:3}
 .mfoot .dtot{margin:0 0 8px;padding:8px 12px}
+.dmk{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;padding:7px 12px;border-radius:10px;background:var(--row);color:var(--sub);font-size:var(--f2);font-weight:700;white-space:nowrap}
+.dmk b{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums lining-nums}.dmk span b{color:var(--ink)}.dmk strong{font-size:var(--f3);font-weight:800}
+.dmk.ok{background:var(--green-l)}.dmk.ok strong{color:var(--green)}
+.dmk.no{background:var(--red-l)}.dmk.no strong{color:var(--red)}
 .mrow{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 .again{width:100%;margin-top:8px}
 .mrow3{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
@@ -3126,7 +3130,7 @@ function docModal(p, kind, e, opts = {}) {
   let bk = null, ub = null; const book = {get: k => (bk = bk || itemBook()).get(k)}, mine = custItems(p.id, base), uBook = () => ub || (ub = unitBook(p.id, base));   // كل أصناف كل الفواتير بتتحسب بس لما تحتاجها (كانت بتهنّج فتح الفاتورة)
   modal(`<h3>${isNew ? ttl : nl ? '📝 اكتب بنود الفاتورة' : qt ? '📝 تعديل عرض السعر' : 'تعديل ' + esc(docTitle(e))}<small class="mnm">${esc(p.name)}</small></h3>
     ${opts.q ? `<div class="sync" style="margin:0 0 10px;display:block" id="dcFromQ">📝 من عرض السعر بتاريخ ${dispDate(opts.q.date)}. راجع البنود والأسعار واحفظ، وهتنزل فاتورة في حسابه.</div>` : ''}
-    ${mkT !== null ? `<div class="sync" style="margin:0 0 10px;display:block">📥 فاتورة من شريكك في السوق${nl ? ' (اتنقلت بالإجمالي)' : ''} — إجمالي: <b class="money">${fmtP(mkT)}</b><br><small>اكتب البنود (كمية وسعر) والإجمالي لازم يطابق ده.</small><div id="dcMk" style="margin-top:4px;font-weight:800"></div></div>` : ''}
+    ${mkT !== null ? `<div class="sync" style="margin:0 0 10px;display:block">📥 فاتورة من شريكك في السوق${nl ? ' (اتنقلت بالإجمالي)' : ''} — إجمالي: <b class="money">${fmtP(mkT)}</b><br><small>اكتب البنود (كمية وسعر) والإجمالي لازم يطابق ده.</small></div>` : ''}
     ${e && kind === 'inv' && isFwdSrc(p) ? `<div class="fwbox ${fwState(e)}"><span>${FW_TAG[fwState(e)]}${fwState(e) !== 'no' && fwdMain(p) ? ` <small>(في حساب ${esc(fwdMain(p).name)})</small>` : ''}</span>${fwState(e) !== 'ok' && fwdMain(p) ? `<button class="btn gold sm" id="fwOne" type="button">📤 ${fwState(e) === 'chg' ? 'انقل التعديل' : 'انقلها للحساب الأساسي'}</button>` : ''}${fwState(e) === 'no' ? '<button class="btn line sm" id="fwMk" type="button">✓ دي متنقلة بالفعل</button>' : ''}${e.fwMan && !fwCopyOf(e) ? '<button class="btn line sm" id="fwUn" type="button">↩ رجّعها متنقلتش</button>' : ''}</div>` : ''}
     ${e && e.fwFrom ? `<div class="fwbox from"><span>↩ الفاتورة دي منقولة من حساب ${esc((P.get((E.get(e.fwFrom) || {}).party) || {}).name || 'فرعي')}. التعديل يكون هناك وبعدين "انقل التعديل".</span></div>` : ''}
     <div class="fld"><label>التاريخ</label><input class="inp" id="dcDate" type="date" value="${dr ? esc(dr.date) : e ? e.date : opts.mk ? isoOf(opts.mk.ts) : todayISO()}"></div>
@@ -3138,6 +3142,7 @@ function docModal(p, kind, e, opts = {}) {
     ${e ? (qt ? qtHist(e) : histHtml(e)) : ''}
     <div id="dcWarn"></div>
     <div class="mfoot">
+      ${mkT !== null ? `<div class="dmk" id="dcMk"><span>${MK_PN} كاتب <b>${fmtP(mkT)}</b></span><strong></strong></div>` : ''}
       <div class="dtot"><span>${ret ? 'إجمالي المرتجع' : qt ? 'إجمالي العرض' : 'إجمالي الفاتورة'}<small id="dcDs"></small></span><b id="dcTot">0</b></div>
       ${kind === 'inv' || qt ? '<div class="dgm" id="dcGm"></div>' : ''}
       ${!isNew && !qt ? `<div class="msec">${kind === 'inv' ? '<button class="btn line sm" id="dcDlv" type="button">🚚 إذن تسليم</button>' : ''}<button class="btn red sm" id="dcDel" type="button">${ret ? 'إلغاء المرتجع' : 'إلغاء الفاتورة'}</button></div>` : ''}
@@ -3159,7 +3164,10 @@ function docModal(p, kind, e, opts = {}) {
       const g = Overview.margin(p.sec, $('#dcDate').value || todayISO(), readLines().map(l => ({name: l.name, unit: l.unit, qty: num(l.qty), price: toP(l.price)})), ds);
       $('#dcGm').innerHTML = g.cov ? `💰 مكسبك فيها تقريباً <b class="${g.m < 0 ? 'neg' : ''}">${fmtP(g.m)}</b> (${Math.round(g.m * 1000 / g.cov) / 10}%)${g.miss ? ` <small>· ${g.miss === 1 ? 'صنف' : g.miss + ' أصناف'} من غير تكلفة</small>` : ''}` : '';
     }
-    if (mkT !== null) $('#dcMk').innerHTML = t === mkT ? '<span style="color:var(--green)">✓ مطابق لإجمالي شريكك</span>' : `<span style="color:var(--red)">الفرق عن إجمالي شريكك: ${fmtP(t - mkT)}</span>`;
+    if (mkT !== null) {   // تحت فوق الإجمالي على طول (بطلبه 22/12/2026: كان لازم يطلع فوق خالص علشان يشوفه)
+      const d = t - mkT, el = $('#dcMk'); el.className = 'dmk ' + (!d ? 'ok' : t ? 'no' : '');
+      el.querySelector('strong').innerHTML = !d ? '✓ مطابق' : `${d < 0 ? 'ناقص' : 'زيادة'} <b>${fmtP(Math.abs(d))}</b>`;
+    }
   };
   /* البنود جدول (بطلبه 17/10/2026): كل صنف سطر واحد، وآخر سطر فاضي دايماً وأول ما يتكتب فيه بيطلع تحته سطر فاضي جديد بوحدة السطر اللي قبله.
      Enter أو "التالي" في كيبورد الموبايل بينقل: الاسم ← الكمية ← السعر ← اسم السطر اللي بعده (الوحدة بالإيد بس) */

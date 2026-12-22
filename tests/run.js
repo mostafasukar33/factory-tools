@@ -3261,7 +3261,7 @@ const T0 = Date.now();
     await A.click(`#p-mkt [data-inv="${invOp}"]`); await A.settle(300); await A.click('#iqItems'); await A.settle(300);
     eq('نافذة الفاتورة: إجمالي شريكك ظاهر والتاريخ بتاعه، ومفيش خانة "دفع دلوقتي"', [(await A.textContent('#modal')).includes('فاتورة من شريكك'), await A.inputValue('#dcDate'), await A.$('#dcPaid')], [true, today, null]);
     await A.fill('.li [data-f=name]', 'لفة تجربة 16 مم'); await A.dispatchEvent('.li [data-f=name]', 'change'); await A.fill('.li [data-f=qty]', '10'); await A.fill('.li [data-f=price]', '500');
-    eq('الفرق عن إجمالي شريكك بيظهر', (await A.textContent('#dcMk')).includes('الفرق'), true);
+    eq('الفرق عن إجمالي شريكك بيظهر تحت جنب الإجمالي', await A.evaluate(() => [/ناقص|زيادة/.test($('#dcMk').textContent), $('#dcMk').className, !!$('#dcMk').closest('.mfoot')]), [true, 'dmk no', true]);
     await A.click('#dcOk'); await A.settle(150);
     eq('لو الإجمالي مش مطابق: تحذير ومبيتسجلش', [(await A.textContent('#dcWarn')).includes('مش مساوي'), await bal(A, C1)], [true, bI0]);
     await A.fill('.li [data-f=qty]', '20');
@@ -3356,7 +3356,7 @@ const T0 = Date.now();
     await A.evaluate(() => { mkView = 'in'; go('mkt'); renderMkt(); }); await A.settle(300);
     eq('التنبيه في الوارد', (await A.textContent('#mkBody .nlb')).includes('من غير بنود'), true);
     await A.click('#mkBody .nlb'); await A.settle(300);
-    eq('نافذة البنود بتفتح فاضية وإجمالي الشريك ظاهر', [await A.inputValue('.li [data-f=name]'), (await A.textContent('#dcMk')).includes('الفرق')], ['', true]);
+    eq('نافذة البنود بتفتح فاضية وإجمالي الشريك ظاهر', [await A.inputValue('.li [data-f=name]'), (await A.textContent('#dcMk')).includes('ناقص')], ['', true]);
     await A.fill('.li [data-f=name]', 'صنف سريع'); await A.fill('.li [data-f=qty]', '4'); await A.fill('.li [data-f=price]', '1000');
     eq('البنود مطابقة', (await A.textContent('#dcMk')).includes('مطابق'), true);
     await A.click('#dcOk'); await closed(A); await A.settle(300);
@@ -4279,6 +4279,9 @@ const T0 = Date.now();
           await eqM('السيرفر متوقف بالقصد: أحمد كمّل على الشيت ومفيش "الربط اتغير"', [onSheet(id), await M.evaluate(() => [S.bad, /الربط اتغير/.test(dotHtml()), mkx.on(), S.xs.bad && S.xs.bad.why])], [true, [false, false, false, 'off']]);
           SVM.off = false; await M.evaluate(() => { delete S.xs.bad; S.xs.tryAt = 0; mkx.retry(); }); await syncM();
           await M.waitForFunction(() => mkx.on(), null, {timeout: 30000}).catch(() => {});
+          /* الحسابات ممكن تكون زامنت والسيرفر متوقف فخدت نفس الرفض (بتستنى 6 ساعات): نرجّعها هي كمان، وإلا اللي بعده بيفشل حسب التوقيت */
+          await X.evaluate(() => { const s = mkxI.x.state(); if (s.bad) { delete s.bad; s.tryAt = 0; } mkxI.x.retry(); }); await mksX();
+          await X.waitForFunction(() => mkxI.x.on(), null, {timeout: 30000}).catch(() => {});
           await eqM('بعد الطوارئ: أحمد رجع للسيرفر لوحده', await M.evaluate(() => mkx.on()), true);
           await M.evaluate(i => { S.ops[i].del = true; bump(S.ops[i]); save(); sync(); }, id); await idleM(); await mksX();
         }

@@ -225,6 +225,8 @@ const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-mat-mo-' + sfx, go: accEval(MATSHOT + "go('rep'); repKind = 'mat'; repMatKind = 'month'; repMode = 'year'; renderReports()"), full: true},
   {name: 'acc-suprep-end-' + sfx, go: async A => { await accEval(MATSHOT + "supRepModal(liveParties().filter(p => p.sec === 'sup')[0])")(A); await A.evaluate(() => { const m = $('#modal'); m.scrollTop = m.scrollHeight; }); }},
   {name: 'acc-inv-gm-' + sfx, go: accEval(GMSHOT + `docModal(${party}, 'inv', [...E.values()].filter(e => e.party === ${party}.id && e.kind === 'inv' && !e.del && (e.lines || []).length > 1).pop())`)},
+  {name: 'acc-inv-mk-' + sfx, go: accEval(`docModal(${party}, 'inv', null, {mk: {id: 'shot', ts: Date.now(), amt: 1200000}}); { const s = (f, v) => { const e = document.querySelector('#dcLines [data-f=' + f + ']'); e.value = v; e.dispatchEvent(new Event('input')); }; s('name', 'صنف تجربة'); s('qty', '10'); s('price', '1,200'); }`)},
+  {name: 'acc-inv-mkno-' + sfx, go: accEval(`docModal(${party}, 'inv', null, {mk: {id: 'shot', ts: Date.now(), amt: 1200000}}); { const s = (f, v) => { const e = document.querySelector('#dcLines [data-f=' + f + ']'); e.value = v; e.dispatchEvent(new Event('input')); }; s('name', 'صنف تجربة'); s('qty', '8'); s('price', '1,200'); }`)},
 ].map(x => Object.assign({app: 'acc', vp}, x, extra, vp.width > 999 ? {full: false} : {}));
 /* بيانات عهدة حسن التجريبية: أسامي عمال تجريبية، والعهدة والمرتبات والسلف والمصاريف حوالين النهارده (مرة واحدة بس في كل صفحة) */
 const HSSHOT = `if (!getSet('paySheet', null)) {

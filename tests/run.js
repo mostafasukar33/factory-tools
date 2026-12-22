@@ -430,6 +430,19 @@ const T0 = Date.now();
     eq('بعد فاتورة 1400−50 ودفع 400', await bal(A, 'عميل تجربة واحد'), 270000 + 135000 - 40000);
     eq('الدفعة دخلت الخزنة', await vbal(A, 'v_main'), 140000);
     await A.click('#ppMore'); await A.click('#modal [data-b=ppRet]'); await A.fill('.li [data-f=name]', 'لفة تجربة 16 مم'); await A.fill('.li [data-f=qty]', '1'); await A.fill('.li [data-f=price]', '350'); await A.click('#dcOk'); await closed(A);
+    /* الكيبورد على الموبايل (22/12/2026): النافذة فوقه والخانة ظاهرة، والخصم بيفتح قدامه، والقفل بيسيب الخانة، ومفيش "زي آخر فاتورة" */
+    await A.click('#fbDoc');
+    eq('مفيش زرار "زي آخر فاتورة"', await A.evaluate(() => [!!$('#dcLast'), $('#modal').textContent.includes('زي آخر')]), [false, false]);
+    for (let i = 1; i <= 7; i++) await A.fill(`#dcLines .li:nth-child(${i}) [data-f=name]`, 'صنف كيبورد ' + i);
+    const seen = sel => A.waitForFunction(s => { const r = $(s).getBoundingClientRect(), b = $('#modal').getBoundingClientRect(), f = $('#modal .mfoot'), v = visualViewport; return r.height > 0 && r.top >= b.top && r.bottom <= Math.min(b.bottom, v.offsetTop + v.height, getComputedStyle(f).position === 'sticky' ? f.getBoundingClientRect().top : 1e9); }, sel, {timeout: 5000}).then(() => true, () => false);
+    await A.evaluate(() => { document.activeElement.blur(); $('#modal').scrollTop = 0; $('.mmore summary').click(); });
+    eq('خصم أو ملاحظة: الخانتين ظاهرين فوق الإجمالي', [await seen('#dcDisc'), await seen('#dcNote')], [true, true]);
+    await A.evaluate(() => { const h = innerHeight; Object.defineProperty(visualViewport, 'height', {configurable: true, get: () => h - 330}); $('#dcDisc').focus(); visualViewport.dispatchEvent(new Event('resize')); });
+    eq('الكيبورد مفتوح: خانة الخصم ظاهرة فوقه', await seen('#dcDisc'), true);
+    await A.evaluate(() => $('#dcLines .li:nth-child(2) [data-f=qty]').focus());
+    eq('الكيبورد مفتوح: الكمية ظاهرة فوقه', await seen('#dcLines .li:nth-child(2) [data-f=qty]'), true);
+    eq('قفل النافذة بيسيب الخانة قبل ما تتمسح', await A.evaluate(() => { let n = 0; $('#dcLines .li:nth-child(2) [data-f=qty]').addEventListener('blur', e => { n = e.target.isConnected ? 1 : 2; }); closeModal(); delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); return [n, $('#mask').classList.contains('kb'), $('#mask').style.height]; }), [1, false, '']);
+    await closed(A);
     /* الفاتورة جدول: آخر سطر فاضي دايماً، والجديد بوحدة اللي قبله، وEnter بينقل، و✕ بيمسح */
     await A.click('#fbDoc');
     eq('الفاتورة الجديدة بسطر فاضي واحد ومن غير زرار "+ صنف"', [await A.$$eval('#dcLines .li', l => l.length), !!(await A.$('#dcAdd'))], [1, false]);

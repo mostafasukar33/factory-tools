@@ -748,9 +748,8 @@ html[data-theme=dark] .fab2,html[data-theme=dark] .cbar{background:linear-gradie
 .mrow3{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
 .msec{display:flex;gap:6px;margin-bottom:8px}.msec .btn{flex:1}
 .mtools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.mtools .btn{width:auto;flex:1;white-space:nowrap}
-/* الفاتورة أنضف (بطلبه 15/10/2026): "+ صنف كمان" عريض تحت البنود، و"زي آخر فاتورة" زرار رفيع صغير */
+/* الفاتورة أنضف (بطلبه 15/10/2026): "+ صنف كمان" عريض تحت البنود. زرار "زي آخر فاتورة" اتشال بطلبه 22/12/2026، متضيفهوش تاني */
 #modal .mtools #dcAdd{flex:1 1 100%;min-height:44px;border:1.5px dashed var(--gold);background:var(--gold-l);color:var(--gold-d);font-weight:800;font-size:var(--f2)}
-#modal .mtools #dcLast{min-height:34px;font-size:var(--f1);color:var(--sub);border-color:var(--line);background:var(--row);overflow:hidden;text-overflow:ellipsis}
 /* الفاتورة جدول (بطلبه 17/10/2026): كل صنف سطر رفيع، والسطر اللي بتكتب فيه دهبي فاتح، والاقتراحات طايرة فوق السطور */
 #modal .lhd,#dcLines .li{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 58px 72px 76px 26px;gap:4px;align-items:center}
 #modal .lhd{padding:0 6px 4px;font-size:var(--f1);font-weight:800;color:var(--sub)}
@@ -791,10 +790,12 @@ html[data-theme=dark] .fab2,html[data-theme=dark] .cbar{background:linear-gradie
 html[data-theme=dark] .sg{background:var(--card);border-color:var(--line);color:var(--ink)}
 html[data-theme=dark] .sg .sr{border-color:var(--line)}
 html[data-theme=dark] .sg .sr small{color:var(--sub)}
-.mmore{margin:0 0 10px}.mmore summary{cursor:pointer;font-weight:700;color:var(--gold-d);font-size:var(--f2);padding:4px 0;list-style:none}
+.mmore{margin:0 0 10px}.mmore summary{cursor:pointer;font-weight:700;color:var(--gold-d);font-size:var(--f2);padding:10px 0;list-style:none}
 .mmore summary::-webkit-details-marker{display:none}.mmore[open] summary{margin-bottom:6px}
 @media (max-width:640px){.mfoot{bottom:calc(-14px - env(safe-area-inset-bottom));margin:10px -14px calc(-14px - env(safe-area-inset-bottom));padding:10px 14px calc(14px + env(safe-area-inset-bottom))}}
 html[data-theme=dark] .mfoot{background:var(--card);border-color:var(--line)}
+/* الكيبورد مفتوح (kbFit): النافذة على قد الجزء الظاهر فوقه، والإجمالي والزراير آخر الصفحة بدل ما يغطوا الخانات */
+.mask.kb{bottom:auto}.mask.kb .modal{max-height:100%}.mask.kb .mfoot{position:static}
 .dp{min-height:46px;font-size:var(--f3);border-radius:10px}
 html[data-theme=dark] .dp{background:var(--bg);border-color:var(--field);color:var(--ink)}
 html[data-theme=dark] .dp .ph,html[data-theme=dark] .dp .sp{color:var(--sub)}
@@ -2045,6 +2046,7 @@ function dcLeave() {
 /* المؤشر يروح لأول خانة بعد ما النافذة تفتح، إلا لو المستخدم لحق ودخل خانة تانية (على موبايل بطيء كان بيرجّع المؤشر للمبلغ والكلام يتكتب فيه) */
 function focusSoon(sel, ms) { setTimeout(() => { const el = $(sel), a = document.activeElement; if (!el || (a && a !== el && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; el.focus(); }, ms); }
 function closeModal() {
+  if (!isWide() && $('#modal').contains(document.activeElement)) kbClose();   // الآيفون: الخانة كانت بتتمسح والكيبورد عليها، فشريط الكيبورد يفضل واقف تحت
   $('#mask').classList.remove('on'); $('#modal').innerHTML = '';
   // بعض الزراير بتقفل وتفتح نافذة تانية أو بتنقل لصفحة في نفس الدوسة.
   const page = location.hash, n = mdlStack.length;
@@ -2468,6 +2470,30 @@ function vvHeal() {
   window.scrollTo(window.scrollX, Math.min(window.scrollY, max));
 }
 if (window.visualViewport) { let vh = visualViewport.height; visualViewport.addEventListener('resize', () => { const h = visualViewport.height; if (h > vh + 60) setTimeout(vvHeal, 60); vh = h; }); }
+/* الكيبورد والنوافذ على الموبايل (بطلبه 22/12/2026: "الكيبورد مغطي الخانات وبيطلع وينزل"): الآيفون مبيصغّرش الصفحة للكيبورد، فالنافذة كانت نصها تحته.
+   kbFit بيخلي النافذة في الجزء الظاهر بس، وkbShow بيجيب الخانة قدامه فوق الكيبورد وفوق الزراير الثابتة */
+function kbShow(el) {
+  const box = $('#modal'); if (!el || !box.contains(el)) return;
+  const b = box.getBoundingClientRect(), f = box.querySelector('.mfoot'), foot = f && !f.contains(el) && getComputedStyle(f).position === 'sticky' ? f.offsetHeight : 0;
+  const top = b.top + 8, end = b.bottom - foot - 8, li = el.closest('#dcLines .li,.fld');
+  let r = (li || el).getBoundingClientRect(); if (r.height > end - top) r = el.getBoundingClientRect();
+  const d = r.bottom > end ? Math.min(r.bottom - end, r.top - top) : r.top < top ? r.top - top : 0;
+  if (d) box.scrollTop += d;
+}
+function kbFit() {
+  const v = window.visualViewport, m = $('#mask'); if (!v || !m) return;
+  const kb = !isWide() && m.classList.contains('on') && v.scale < 1.05 && Math.max(innerHeight, document.documentElement.clientHeight) - v.height > 120;
+  m.classList.toggle('kb', kb);
+  m.style.top = kb ? v.offsetTop + 'px' : ''; m.style.height = kb ? v.height + 'px' : '';
+  return kb;
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', () => { if (kbFit()) kbShow(document.activeElement); });
+  visualViewport.addEventListener('scroll', kbFit);
+  document.addEventListener('focusin', e => { if (!isWide() && e.target.matches('#modal :is(input,textarea,select)')) setTimeout(() => { if (kbFit() && document.activeElement === e.target) kbShow(e.target); }, 60); });
+}
+/* "+ خصم أو ملاحظة" كانت بتفتح ورا الإجمالي الثابت فتبان إنها مفتحتش: الخانات بتطلع قدامه (ومرة تانية بعد ما الكيبورد يقفل) */
+document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('#modal .mmore summary'); if (d) [30, 400].forEach(ms => setTimeout(() => { if (d.parentNode.open) kbShow(d.parentNode); }, ms)); });
 document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) vvHeal(); }, 120));
 let touchN = 0, scrollAt = 0;
 addEventListener('touchstart', e => { touchN = e.touches ? e.touches.length : 1; }, {passive: true, capture: true});
@@ -3098,7 +3124,6 @@ function docModal(p, kind, e, opts = {}) {
   const lines = src && !nl ? src.lines.map(l => ({name: l.name, unit: l.unit, qty: fmtQ(l.qty), price: fmtP(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
   const dr = opts.draft || null, init = e && !nl ? JSON.stringify([e.date, lines.map(l => ({name: String(l.name || '').trim().replace(/\s+/g, ' '), unit: l.unit, qty: l.qty, price: l.price})), e.disc ? fmtP(e.disc) : '', e.note || '']) : '';   // dr = فاتورة مكملتش قبل ما البرنامج يتقفل (draftOffer)
   let bk = null, ub = null; const book = {get: k => (bk = bk || itemBook()).get(k)}, mine = custItems(p.id, base), uBook = () => ub || (ub = unitBook(p.id, base));   // كل أصناف كل الفواتير بتتحسب بس لما تحتاجها (كانت بتهنّج فتح الفاتورة)
-  const lastDoc = fill && !opts.q ? db.entries.filter(x => x.party === p.id && x.kind === (qt ? 'inv' : kind) && !x.del && !x.mkNL && x.lines && x.lines.length).sort(entCmp).pop() : null;
   modal(`<h3>${isNew ? ttl : nl ? '📝 اكتب بنود الفاتورة' : qt ? '📝 تعديل عرض السعر' : 'تعديل ' + esc(docTitle(e))}<small class="mnm">${esc(p.name)}</small></h3>
     ${opts.q ? `<div class="sync" style="margin:0 0 10px;display:block" id="dcFromQ">📝 من عرض السعر بتاريخ ${dispDate(opts.q.date)}. راجع البنود والأسعار واحفظ، وهتنزل فاتورة في حسابه.</div>` : ''}
     ${mkT !== null ? `<div class="sync" style="margin:0 0 10px;display:block">📥 فاتورة من شريكك في السوق${nl ? ' (اتنقلت بالإجمالي)' : ''} — إجمالي: <b class="money">${fmtP(mkT)}</b><br><small>اكتب البنود (كمية وسعر) والإجمالي لازم يطابق ده.</small><div id="dcMk" style="margin-top:4px;font-weight:800"></div></div>` : ''}
@@ -3107,7 +3132,6 @@ function docModal(p, kind, e, opts = {}) {
     <div class="fld"><label>التاريخ</label><input class="inp" id="dcDate" type="date" value="${dr ? esc(dr.date) : e ? e.date : opts.mk ? isoOf(opts.mk.ts) : todayISO()}"></div>
     <div class="lhd"><span>#</span><span>الصنف</span><span>الوحدة</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span><span></span></div>
     <div id="dcLines"></div>
-    <div class="mtools">${lastDoc ? `<button class="btn line sm" id="dcLast" type="button">↻ زي آخر ${ret ? 'مرتجع' : 'فاتورة'} (${dispDate(lastDoc.date)})</button>` : ''}</div>
     <details class="mmore" ${(src && (src.disc || src.note)) ? 'open' : ''}><summary>+ خصم أو ملاحظة</summary>
       <div class="g2"><div class="fld"><label>${qt ? 'خصم على العرض' : 'خصم على الفاتورة'}</label><input class="inp num" id="dcDisc" placeholder="0" value="${src && src.disc ? fmtP(src.disc) : ''}"></div>
         <div class="fld"><label>ملاحظة</label><input class="inp" id="dcNote" value="${esc(src ? src.note || '' : '')}"></div></div></details>
@@ -3234,7 +3258,6 @@ function docModal(p, kind, e, opts = {}) {
     return {pid: p.id, kind, eid: e ? e.id : '', qid: opts.q ? opts.q.id : '', date, lines: ls, disc, note, at: nowS()};
   };
   $('#dcX').onclick = closeModal;
-  if ($('#dcLast')) $('#dcLast').onclick = () => { draw(lastDoc.lines.map(l => ({name: l.name, unit: l.unit, qty: fmtQ(l.qty), price: fmtP(l.price)}))); toast('اتنسخت أصناف آخر ' + (ret ? 'مرتجع' : 'فاتورة') + '. راجع الكميات والأسعار.', 3000); };
   let warned = false;
   /* فاتورة ← إذن تسليم: بنحط الأصناف في مكان مؤقت، وأداة إذن التسليم بتاخدها أول ما تفتح */
   if ($('#dcDlv')) $('#dcDlv').onclick = () => {

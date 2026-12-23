@@ -1937,6 +1937,7 @@ html[data-theme=dark] .k3 .nt{background:var(--gold-l);border-color:var(--gold-d
 */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+const isWide = () => matchMedia('(min-width:1000px)').matches;   // هنا فوق بقصد: الموبايل بيبعت resize والصفحة لسه بتتحمّل، وkbFit محتاجاه قبل السكربت التاني
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const normDigits = s => String(s ?? '')
   .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632)
@@ -2591,7 +2592,6 @@ function hkLateModal() {
 }
 function qkMark() { const sp = $('main').classList.contains('split'); $$('nav .qk button').forEach(x => x.classList.toggle('on', sp && x.dataset.q === tab)); }
 let curParty = '';
-const isWide = () => matchMedia('(min-width:1000px)').matches;
 function renderList(bal) {
   bal = bal || allBalances();
   const q = norm($('#hSearch').value), sort = $('#hSort').value, last = sort === 'last' ? lastDates() : null;

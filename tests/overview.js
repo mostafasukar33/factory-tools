@@ -12,9 +12,16 @@ const fs=require('node:fs'), path=require('node:path');
   await p.route('**/*',r=>{
     const u=new URL(r.request().url());
     const f=path.join(__dirname,'..',u.pathname);
+    // Mobile browsers fire resize/focus while the page is still parsing: replay both between the first two inline scripts.
+    if(u.hostname==='fixture.invalid' && u.pathname==='/accounts.html'){
+      const html=fs.readFileSync(f,'utf8'), cut='\n</script>\n<script>\n';
+      assert(html.includes(cut));
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:html.replace(cut,()=>'\n</script>\n<script>window.earlyEvents=1;visualViewport.dispatchEvent(new Event("resize"));document.body.dispatchEvent(new FocusEvent("focusin",{bubbles:true}))</script>\n<script>\n')});
+    }
     return u.hostname==='fixture.invalid' && fs.existsSync(f) ? r.fulfill({path:f}) : r.abort();
   });
   await p.goto('https://fixture.invalid/accounts.html');
+  assert.equal(await p.evaluate(()=>window.earlyEvents),1);assert.deepEqual(errors,[]);
   const pin=String(100000+Math.floor(Math.random()*900000));
   await p.fill('#suP',pin);await p.fill('#suP2',pin);await p.click('#suGo');
   await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');

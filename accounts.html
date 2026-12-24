@@ -4168,7 +4168,7 @@ function sheetOnHide() {
   return max => {
     let body = bodyOf(rows);
     while (rows.length > 1 && new Blob([body]).size > max) { rows = rows.slice(0, Math.ceil(rows.length / 2)); body = bodyOf(rows); }
-    if (!rows.length || new Blob([body]).size > max) return false;
+    if (!url || !rows.length || new Blob([body]).size > max) return false;
     try { fetch(url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body, keepalive: true}).catch(() => {}); } catch (e) { return false; }
     return true;
   };

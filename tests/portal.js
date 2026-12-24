@@ -33,6 +33,8 @@ module.exports=async function portal(device,unlock,eq) {
   });
   A.setDefaultTimeout(15000);
   await A.click('#ptLink');
+  // مزامنة تانية شغالة وقت الدوسة: الرقم لازم يظهر برضه (كانت بتفشّل GitHub بالصدفة)
+  await A.evaluate(()=>{ syncing=true; setTimeout(()=>{ syncing=false; },900); });
   await A.click('#plNew');
   await A.waitForSelector('#plPin');
   if(process.env.PORTAL_SHOTS){ await A.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running')); await A.screenshot({path:process.env.PORTAL_SHOTS+'modal.png'}); }

@@ -1336,7 +1336,7 @@ const T0 = Date.now();
     eq('النت رجع: كمّل الربط لوحده ونزّل نفس الأرصدة', [await J2.evaluate(() => [db.cfg.sheetOk, !!db.cfg.joinWait]), await snap(J2)], [[true, false], await snap(A)]);
     eq('رابط مقطوع بيطلع رسالة', await (async () => { const X = await D4.page('accounts.html#join=AAAA'); await X.settle(1200); return (await X.textContent('#toast')).includes('ناقص'); })(), true);
 
-    sec('١٠هـ) سيرفر المصنع: المزامنة عليه متشفرة، والشيت نسخة كل ساعة، والرجوع للشيت لو وقع');
+    sec('١٠هـ) سيرفر المصنع: المزامنة عليه متشفرة، والشيت وراه في لحظتها، والرجوع للشيت لو وقع');
     {
       const {memServer} = require('../server/test/mem');
       const SV = await memServer(); SV.url = 'https://srv.test/'; SV.log = [];
@@ -1374,16 +1374,17 @@ const T0 = Date.now();
       const raw = SV.st.q('SELECT data FROM rec').map(r => r.data).join('');
       await eqS('السيرفر شايل حروف مقفولة بس: مفيش اسم عميل ولا مبلغ', [raw.length > 100, raw.includes('عميل'), /12345|49380/.test(raw)], [true, false, false]);
       await eqS('مفتاح الشيت عمره ما اتبعت للسيرفر، والسيرفر شايل بصمة التذكرة مش التذكرة', [SV.log.some(b => b.includes(SK)), SV.st.q("SELECT v FROM meta WHERE k = 'own'")[0].v.length], [false, 64]);
-      {   // تعديل: بيروح للسيرفر على طول، والشيت بياخده في نسخة الساعة بس
+      /* الشيت خد السجل لوحده ورا السيرفر (من غير ما نندَه sheetBk ولا نلمس وقتها) */
+      const onSheet = async (P, id, txt) => { for (let i = 0; i < 100 && !sheetHas(id, txt); i++) await P.evaluate(() => new Promise(r => setTimeout(r, 100))); await idle(P); return sheetHas(id, txt); };
+      {   // تعديل: بيروح للسيرفر على طول، والشيت وراه في لحظتها (بطلبه 24/12/2026)
         await X.evaluate(id => { const p = P.get(id); p.note = 'تعديل على السيرفر'; touch(p); saveDB(); clearTimeout(syncT); }, cX);
         const n0 = SV.log.length;
         await sync(X);
-        await eqS('التعديل راح للسيرفر ومراحش الشيت لسه', [SV.log.length > n0, sheetHas(cX, 'تعديل على السيرفر'), await X.evaluate(() => [pendingRecs().length, db.cfg.syLog[0].ok, /سيرفر [\d.]+/.test(db.cfg.syLog[0].d)])], [true, false, [0, true, true]]);
+        await eqS('التعديل راح للسيرفر، والشيت خده وراه لوحده من غير ما يستنى ساعة', [SV.log.length > n0, await onSheet(X, cX, 'تعديل على السيرفر'), await X.evaluate(() => [pendingRecs().length, db.cfg.syLog[0].ok, /سيرفر [\d.]+/.test(db.cfg.syLog[0].d)])], [true, true, [0, true, true]]);
         await eqS('الشاشة بتقول متزامن على سيرفر المصنع', (await X.textContent('#syncBox')).includes('سيرفر المصنع'), true);
-        await X.evaluate(() => { (db.cfg.shBk = db.cfg.shBk || {}).at = 0; }); await bg(X, 'sheetBk()');
-        await eqS('نسخة الشيت (كل ساعة): التعديل وصل الشيت من غير أي رسالة', [sheetHas(cX, 'تعديل على السيرفر'), await X.evaluate(() => [sheetPend().length, !!db.cfg.shBk.ok])], [true, [0, true]]);
-        await bg(X, 'sheetBk()');
-        await eqS('نسخة الشيت مبتتكررش قبل ساعة', await X.evaluate(() => nowS() - db.cfg.shBk.at < 60000), true);
+        await eqS('مفيش حاجة مستنية الشيت بعدها', await X.evaluate(() => [sheetPend().length, !!db.cfg.shBk.ok]), [0, true]);
+        const at0 = await X.evaluate(() => db.cfg.shBk.at); await bg(X, 'sheetBk()');
+        await eqS('من غير حركة جديدة الشيت مبيتكلمش تاني قبل ساعة', await X.evaluate(() => db.cfg.shBk.at) === at0, true);
       }
       /* جهاز تاني برابط الربط: بياخد من الشيت، وبعدين بيتنقل للسيرفر لوحده */
       const link = await X.evaluate(() => joinLink());
@@ -1392,10 +1393,10 @@ const T0 = Date.now();
       await Y.waitForFunction(() => db && db.cfg.sheetOk && db.cfg.srv && db.cfg.srv.on, null, {timeout: 40000}).catch(() => {});
       await eqS('الجهاز التاني اتربط واتنقل للسيرفر ونزلت عليه نفس الأرصدة', [await Y.evaluate(() => srvOn()), await srvSnap(Y)], [true, await srvSnap(X)]);
       {   // حركة على الجهاز التاني بتوصل الأول من السيرفر من غير الشيت
-        const sheet0 = sh2.acc.sheets['السجلات'].rows.length;
         const cY = await mkData(Y, 'ب');
         await Y.evaluate(() => clearTimeout(syncT)); await sync(Y); await sync(X);
-        await eqS('حركة الجهاز التاني وصلت الأول من السيرفر (الشيت متلمسش)', [await srvSnap(X), sh2.acc.sheets['السجلات'].rows.length, sheetHas(cY)], [await srvSnap(Y), sheet0, false]);
+        await eqS('حركة الجهاز التاني وصلت الأول من السيرفر، ووصلت الشيت كمان مرة واحدة', [await srvSnap(X), await onSheet(Y, cY), sh2.acc.sheets['السجلات'].rows.filter(r => r[0] === cY).length], [await srvSnap(Y), true, 1]);
+        await idle(X); await eqS('الجهازين بيكتبوا في الشيت: مفيش تعارض كداب', [await X.evaluate(() => (db.cfg.clash || []).length), await Y.evaluate(() => (db.cfg.clash || []).length)], [0, 0]);
         /* تعارض: نفس الحساب اتعدّل على الجهازين قبل المزامنة */
         const xu = await X.evaluate(id => { const p = P.get(id); p.note = 'من الجهاز الأول'; touch(p); saveDB(); clearTimeout(syncT); return p.upd; }, cY);
         await Y.evaluate(([id, xu]) => { const p = P.get(id); p.note = 'من الجهاز التاني'; touch(p); p.upd = Math.max(p.upd, xu + 5); saveDB(); clearTimeout(syncT); }, [cY, xu]);   // التاني أحدث بالتأكيد (نفس الوقت بالظبط ليه اختبار لوحده تحت)
@@ -1494,6 +1495,7 @@ const T0 = Date.now();
         await X.waitForFunction(() => true); for (let i = 0; i < 50 && !SV.log.some(b => b.includes(String(Number.MAX_SAFE_INTEGER))); i++) await X.waitForFunction(() => true, null, {polling: 100});
         const v = (await SV.handle(JSON.stringify({a: 'sync', k: await X.evaluate(() => srvK.tok), ep: await X.evaluate(() => db.cfg.srv.ep), since: 0, rows: []}))).rows.find(r => r.id === cX);
         await eqS('الصفحة استخبت: الحركة وصلت السيرفر من غير مزامنة كاملة', [sent, v && v.upd === await X.evaluate(id => P.get(id).upd, cX)], [true, true]);
+        await eqS('الصفحة استخبت: ووصلت الشيت كمان', await onSheet(X, cX, 'الصفحة استخبت'), true);
         await sync(X);
         await eqS('المزامنة اللي بعدها: مفيش حاجة مستنية ولا تعارض', await X.evaluate(() => [pendingRecs().length, syncErr]), [0, '']);
       }
@@ -1503,6 +1505,13 @@ const T0 = Date.now();
         await eqS('الشيت واقع: النسخة اتسجلت إنها فشلت، والمزامنة على السيرفر نجحت، ومفيش أي كلام عن الشيت على الشاشة', await X.evaluate(() => [!!db.cfg.shBk.fail0, srvOn(), srvPend().length, /الشيت|Google|مشكلة/.test($('#syncBox').textContent)]), [true, true, 0, false]);
         DX.netDown = false; await X.evaluate(() => { (db.cfg.shBk = db.cfg.shBk || {}).at = 0; }); await bg(X, 'sheetBk()');
         await eqS('الشيت رجع: النسخة كمّلت لوحدها', [sheetHas(cX, 'والشيت واقع'), await X.evaluate(() => [db.cfg.shBk.fail0 || 0, sheetPend().length])], [true, [0, 0]]);
+      }
+      {   // حركة وقفل على طول ورا بعض: توصل السيرفر والشيت من غير ما البرنامج يتفتح تاني
+        await X.evaluate(id => { const p = P.get(id); p.note = 'اتسجلت واتقفل'; touch(p); saveDB(); clearTimeout(syncT); lockNow(); }, cX);
+        await X.waitForFunction(() => !db, null, {timeout: 10000});
+        for (let i = 0; i < 100 && !sheetHas(cX, 'اتسجلت واتقفل'); i++) await X.evaluate(() => new Promise(r => setTimeout(r, 100)));
+        await eqS('حركة وقفل على طول: وصلت الشيت والبرنامج لسه مقفول', [sheetHas(cX, 'اتسجلت واتقفل'), await X.evaluate(() => !db)], [true, true]);
+        await unlock(X); await sync(X); await sync(Y);
       }
       await eqS('في الآخر: الجهازين والسيرفر متطابقين', [await srvSnap(X), await X.evaluate(async () => { const v = await srvVerify(db); return [v.bad.length, v.miss.length]; })], [await srvSnap(Y), [0, 0]]);
       await eqS('مفيش أخطاء في الصفحات', [...DX.errs, ...DY.errs], []);

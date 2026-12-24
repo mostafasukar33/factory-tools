@@ -182,7 +182,9 @@ const CVSHOT = `if (!IDX.ivp.get('ip_cvshot')) { const t = todayISO(), u = Date.
   R({k: 'cap', amt: 5000000, date: addDays(t, -60)}); R({k: 'ship', date: addDays(t, -20), lines: [{n: 'خرطوم تجربة', q: 200, u: 500}], fr: 0}); R({k: 'draw', amt: 30000, date: addDays(t, -10)}); saveDB(); }
 `;
 const ptnGo = code => async A => { await A.evaluate(() => ptnLoad()); await accEval(PTSHOT + code)(A); };
+const ovGo = async A => { await accGo('overview')(A); await A.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]'); };
 const ACC = (sfx, vp, extra = {}) => [
+  {name: 'acc-ov-' + sfx, go: ovGo},   // الرئيسية (المربعات، 24/12/2026)
   {name: 'acc-list-' + sfx, go: accEval("tab = 'mkt'; go('home'); renderHome()"), full: true},
   {name: 'acc-site-' + sfx, go: accEval("tab = 'site'; go('home'); renderHome()")},
   {name: 'acc-sup-' + sfx, go: accEval("go(isWide() ? 'home' : 'sup'); tab = 'sup'; renderHome()")},
@@ -272,6 +274,7 @@ const SCREENS = [
   {name: 'acc-party-zoom-m', app: 'acc', vp: MOB, go: async A => { await accEval(`tab = 'mkt'; go('p/' + ${party}.id)`)(A); await A.evaluate(() => { document.documentElement.style.setProperty('--lz', 1.8); document.documentElement.setAttribute('data-lz', ''); const st = document.createElement('style'); st.textContent = '.ldgw .ldg{zoom:var(--lz)}'; document.head.appendChild(st); }); await A.waitForTimeout(300); }},
   {name: 'acc-cash-l1100', app: 'acc', vp: LAP2, go: accGo('cash')},
   {name: 'acc-cash-pick-m', app: 'acc', vp: MOB, go: accEval("cashOpenV = false; cashVault = ''; cashMode = 'day'; cashDay = addDays(todayISO(), -1); go('cash'); renderCash(); $('#cPer').classList.add('pk')")},
+  {name: 'acc-ov-m-dark', app: 'acc', vp: MOB, dark: true, go: ovGo},
   {name: 'acc-list-m-dark', app: 'acc', vp: MOB, dark: true, go: accEval("tab = 'mkt'; go('home'); renderHome()")},
   {name: 'acc-party-m-dark', app: 'acc', vp: MOB, dark: true, go: accEval(`go('p/' + ${party}.id)`)},
   {name: 'acc-claude-m', app: 'acc', vp: MOB, go: async A => { await accGo('home')(A); await A.click('#bCl:visible, #nCl:visible'); await A.waitForSelector('#clGo'); }},

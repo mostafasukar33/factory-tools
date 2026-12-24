@@ -48,7 +48,9 @@ const fs=require('node:fs'), path=require('node:path');
   await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
   await p.evaluate(()=>document.fonts.ready);
   assert.equal(await p.locator('nav #fxHome').count(),1);
-  assert((await p.innerText('#fxBody')).includes('0.95 طن'));
+  // 4 أسئلة بس (24/12/2026): الفلوس وليه وعليه، 4 مربعات للأسبوع، والمتاح للموردين. ومفيش تفاصيل ولا تقارير ولا جرس على الرئيسية
+  assert.deepEqual(await p.locator('#p-overview [data-fx]').evaluateAll(x=>x.map(b=>b.dataset.fx)),['set','cash','capital','sup','weekly:sales','weekly:pay','weekly:raw','weekly:ppay','liquidity','reports']);
+  assert((await p.innerText('[data-fx="weekly:raw"]')).includes('68,500'));
   await p.waitForSelector('#toast',{state:'hidden',timeout:12000});
   const state=()=>p.evaluate(()=>JSON.stringify([db.entries,db.txs,db.sets]));
   const before=await state();
@@ -57,6 +59,10 @@ const fs=require('node:fs'), path=require('node:path');
     await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(width<1000)assert.equal(await p.locator('nav :is(a,button):visible').count(),6);
+    // الموبايل: كله في شاشة واحدة من غير نزول (الموبايل الصغير 320 بينزل سطر)، واللاب: الفلوس والأسبوع جنب بعض
+    const fit=await p.evaluate(()=>{const r=s=>$(s).getBoundingClientRect();return {end:r('#p-overview .fxAll').bottom<=r('nav').top,side:Math.abs(r('.fxHero').top-r('.fxWeek').top)<2&&r('.fxWeek').right<=r('.fxHero').left}});
+    if(width>=375&&width<1000)assert(fit.end);
+    assert.equal(fit.side,width>=1000);
     if(width<1000)assert(await p.evaluate(()=>{
       const boxes=Array.from(document.querySelectorAll('nav :is(a,button)'),el=>el.getBoundingClientRect()).filter(x=>x.width).sort((a,b)=>a.x-b.x);
       return boxes.every((b,i)=>b.width>=44&&b.height>=44&&(!i||b.left>=boxes[i-1].right-1));
@@ -64,8 +70,6 @@ const fs=require('node:fs'), path=require('node:path');
     if(width===390||width===1440)await snap('summary-'+width);
   }
   await p.setViewportSize({width:390,height:844});
-  assert.equal(await p.locator('#fxExtra').evaluate(x=>x.open),false);
-  assert((await p.textContent('#fxExtra')).includes('465'));
   await p.click('[data-fx=liquidity]');
   await p.waitForSelector('#fxFloor');
   await snap('liquidity');
@@ -156,25 +160,45 @@ const fs=require('node:fs'), path=require('node:path');
   console.log('Synthetic rolling validation',validation);
   assert.equal(validation.shortfalls,5);
   assert(validation.meanAbsoluteErrorPiasters>0);
-  await p.click('#fxExtra>summary');
-  await p.click('[data-fx="period:week"]');
-  await p.click('[data-fx="intake"]');
-  assert.equal(await p.inputValue('#fxPeriod'),'week');
-  await p.selectOption('#fxPeriod','60');
-  await p.click('.fxDetail [data-fx=close]');
-  await p.click('[data-fx="period:today"]');
-  for(const key of await p.locator('#p-overview .fxLinks button').evaluateAll(nodes=>nodes.map(n=>n.dataset.fx))){
-    await p.click('#p-overview .fxLinks [data-fx="'+key+'"]');
+  // «كل التقارير» = صفحة التقارير: كل تقارير المصنع في 4 مجموعات (كل واحد مرة واحدة)، والإعدادات في صفحة الإعدادات
+  await p.click('#p-overview [data-fx=reports]');
+  await p.waitForSelector('#p-rep.on .fxReps');
+  const reports=await p.locator('#p-rep .fxLinks button').evaluateAll(nodes=>nodes.map(n=>n.dataset.fx));
+  assert.deepEqual([...reports].sort(),['accuracy','allocation','capital','clients','cost','flow','margin','missing','point','profitability','quote','raw','stock','supFlow','trend','truck']);
+  assert.deepEqual(await p.locator('#p-rep .fxReps h3').allTextContents(),['الفلوس','العملاء','الموردين والخامات','المصنع']);
+  // تنبيهات المصنع (زي فاتورة من غير وزن) بقت فوق مجموعته بدل الرئيسية
+  await p.evaluate(()=>{const e={...db.entries.find(e=>e.party==='bb'),id:'no_kg',mkNL:true,lines:[]};db.entries.push(e);reindex();renderReports()});
+  await p.waitForFunction(()=>$('#fxFac').textContent.includes('1 حركة من غير وزن'));
+  await p.evaluate(()=>{db.entries=db.entries.filter(e=>e.id!=='no_kg');reindex();renderReports()});
+  await snap('reports');
+  for(const key of reports){
+    await p.click('#p-rep .fxLinks [data-fx="'+key+'"]');
+    if(key==='supFlow'){await p.waitForSelector('#srMode');await p.evaluate(()=>closeModal());continue}
     await p.waitForSelector('.fxDetail');
+    if(key==='flow'){
+      // اللي كان في «حركة الأسبوع» على الرئيسية، والدوس على المبيعات بيفتح فواتيرها
+      const flow=await p.innerText('.fxDetail');
+      for(const x of ['49,500','69,100','950','465'])assert(flow.includes(x),x);   // المبيعات والمشتريات وكيلو الوارد والخارج
+      await p.click('.fxDetail [data-fx="moves:sales"]');
+      assert((await p.innerText('.fxDetail')).includes('مشروع تجريبي'));
+    }
+    if(key==='raw'){await p.selectOption('#fxPeriod','week');assert.equal(await p.inputValue('#fxPeriod'),'week');await p.selectOption('#fxPeriod','60')}
     if(key==='quote'){await p.fill('#fxN2','400');assert((await p.innerText('#fxPrice')).includes('فرق الطلب'))}
     if(key==='profitability'){
       assert((await p.innerText('.fxDetail')).includes('تاجر تجريبي'));
       await p.locator('.fxDetail summary').first().click();
       await snap('profitability');
     }
-    if(key==='cost')await snap('cost');
+    if(key==='cost'){assert((await p.innerText('.fxDetail')).includes('نصيب الكيلو من المصاريف'));await snap('cost')}
     await p.click('.fxDetail [data-fx=close]');
   }
+  await p.evaluate(()=>go('set'));
+  await p.waitForSelector('#p-set.on');
+  await p.evaluate(()=>$('#sFxF').closest('.card').classList.remove('shut'));
+  await p.click('#sFxF');assert.equal(await p.locator('.fxDetail [data-fx=saveFactory]').count(),1);await p.click('.fxDetail [data-fx=close]');
+  await p.click('#sFxC');assert.equal(await p.locator('.fxDetail [data-fx=save]').count(),1);await p.click('.fxDetail [data-fx=close]');
+  await p.click('#fxHome');
+  await p.waitForSelector('#p-overview.on #fxBody:not(.fxOld) [data-fx=liquidity]');
   await p.evaluate(()=>{
     const sample=db.entries.find(e=>e.party==='aa'&&e.kind==='inv');
     const ret={...sample,id:'check_return',kind:'rinv',lines:[{...sample.lines[0],qty:10}],disc:5000};
@@ -287,9 +311,11 @@ const fs=require('node:fs'), path=require('node:path');
     const e={id:newId('e_'),date:addDays(weekStart(todayISO()),-2),kind:'ppay',party:'cc',amt:5e8,vault:db.vaults[0].id,hist:[],at:nowS(),upd:1};
     applyAmounts(e);db.entries.push(e);reindex();Overview.draw();
   });
-  await p.waitForSelector('#fxBody:not(.fxOld) .fxGap.neg');
-  assert.equal(await p.$eval('.fxGap.neg b',b=>getComputedStyle(b).color),await css('color','--red'));
-  assert((await p.innerText('.fxGap.neg')).includes('عجز متوقع'));
+  await p.waitForSelector('#fxBody:not(.fxOld) .fxRow.fxGap.neg');
+  assert.equal(await p.$eval('.fxRow.fxGap.neg b',b=>getComputedStyle(b).color),await css('color','--red'));
+  assert((await p.innerText('.fxRow.fxGap.neg')).includes('عجز متوقع'));
+  // المحجوز أكتر من الفلوس: الكلام بيقول كده بدل «تقدر تدفع» برقم بالسالب
+  assert((await p.innerText('.fxPayT')).includes('المحجوز أكتر من اللي معاك بـ')&&!(await p.innerText('.fxPayT')).includes('-'));
   // فحص البيانات: تحصيل ودفعات الأسبوع في السيولة = جمع الدفعات نفسها، والقسط المتأخر بيتقال في الفحص الأسبوعي
   assert.deepEqual(await p.evaluate(async()=>{const r=await docRun(true);return [r.bad.filter(x=>x.k.startsWith('liq:')).length,r.warn.filter(x=>x.k.startsWith('liq:')).length]}),[0,0]);
   const late=await p.evaluate(async()=>{
@@ -298,6 +324,31 @@ const fs=require('node:fs'), path=require('node:path');
     const r=await docRun(true);return r.warn.filter(x=>x.k.startsWith('liq:late')).map(x=>x.t);
   });
   assert.equal(late.length,1);assert(late[0].includes('جمعية غايبة'),late[0]);
+  /* سطر التنبيه: مفيش حاجة = مفيش سطر. عميل متأخر = سطر أحمر بيفتح أساميهم والدوس على الاسم يفتح حسابه */
+  assert.equal(await p.locator('#p-overview .fxAlert').count(),0);
+  await p.evaluate(()=>{
+    for(const [kind,ago,o] of [['open',90,{dr:900000,cr:0}],['pay',60,{amt:1000,vault:db.vaults[0].id}]]){const e={id:'late_'+kind,date:addDays(todayISO(),-ago),kind,party:'bb',hist:[],at:nowS(),upd:1,...o};applyAmounts(e);db.entries.push(e)}
+    reindex();Overview.draw();
+  });
+  await p.waitForSelector('#fxAl .fxAlert.fxBad');
+  assert((await p.innerText('#fxAl')).includes('عميل متأخر في الدفع'));
+  await p.click('#fxAl [data-fx=late]');
+  assert.deepEqual(await p.locator('#modal .pt[data-p]').evaluateAll(x=>x.map(e=>e.dataset.p)),await p.evaluate(()=>lateParties().map(x=>x.id)));
+  await p.click('#modal .pt[data-p]');await p.waitForSelector('#p-party.on');
+  await p.evaluate(()=>{db.entries=db.entries.filter(e=>!e.id.startsWith('late_'));reindex()});
+  /* حالة المزامنة جنب التاريخ */
+  assert.deepEqual(await p.evaluate(()=>{
+    go('overview');route();const el=()=>[$('.fxStatus').dataset.s,$('.fxStatus').textContent], was=[syncErr,db.cfg.lastSync], out=[], top=$('#bSyncM'), cls=top.className;
+    top.className='homebtn lockbtn ok';syncErr='';db.cfg.lastSync=Date.now();Overview.sync();out.push(el()[0],el()[1].startsWith('اتحدّث '));
+    top.className='homebtn lockbtn bad';syncErr='x';Overview.sync();out.push(...el());[syncErr,db.cfg.lastSync]=was;top.className=cls;Overview.sync();return out;
+  }),['ok',true,'bad','مش واصل دلوقتي']);
+  /* الملايين بقروش على أصغر موبايل: مفيش رقم مقطوع ولا تمرير بالعرض */
+  await p.setViewportSize({width:320,height:844});
+  await p.evaluate(()=>{const e={id:'big_inv',date:todayISO(),kind:'inv',party:'aa',lines:[{name:'خرطوم مخلوط',qty:1,unit:'لفة',price:1234567825}],hist:[],at:nowS(),upd:1};applyAmounts(e);db.entries.push(e);reindex();Overview.draw()});
+  await p.waitForFunction(()=>$('#fxBody:not(.fxOld) [data-fx="weekly:sales"] b')?.textContent.includes('.25'));
+  assert.deepEqual(await p.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,...['weekly:sales','capital'].map(k=>{const b=$('#p-overview [data-fx="'+k+'"]'),n=b.querySelector('b').getBoundingClientRect(),r=b.getBoundingClientRect();return n.left>=r.left&&n.right<=r.right})]),[true,true,true]);
+  await p.evaluate(()=>{db.entries=db.entries.filter(e=>e.id!=='big_inv');reindex()});
+  await p.setViewportSize({width:390,height:844});
   await p.click('nav button[data-go=home]');
   await p.waitForSelector('#p-home.on');
   await p.click('#fxHome');await p.waitForSelector('#p-overview.on');

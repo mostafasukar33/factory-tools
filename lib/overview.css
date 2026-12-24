@@ -1,70 +1,93 @@
-/* ملخص المصنع: شكل الصورة اللي اختارها (14/12/2026): كريمي، كارت السيولة أسود ودهبي، كروت بيضا، أيقونات، وكايرو أتقل وزن للأرقام.
+/* ملخص المصنع: الرئيسية بشكل المربعات (اختاره بنفسه من صورتين، 24/12/2026): سطر التاريخ، سطر تنبيه لو فيه حاجة، كارت الفلوس الأسود
+   (معاه كام وليه وعليه)، 4 مربعات للأسبوع، وكارت الموردين لحد الجمعة. شاشة واحدة على الموبايل وعمودين على اللاب.
    الألوان متغيرات lib/ui.css بس، والخط --f1..--f5 بس */
 #p-overview,.fxDetail,.fxLinks{font-weight:600;font-variant-numeric:tabular-nums lining-nums}
 #p-overview{max-width:900px;margin:auto;padding-bottom:16px}
 #p-overview button,.fxDetail button,.fxLinks button{font:inherit;border:0;color:inherit;background:none;cursor:pointer;min-width:0;padding:0}
+#p-overview button{text-align:start}
+#p-overview b,#p-overview strong{font-weight:900;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .fxI{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal}
-.fxI svg{width:1.25em;height:1.25em}
 .fxBar,.fxRow,.fxHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .fxBar{margin:0 0 10px}
 .fxBar h2,.fxPanel h3,.fxHead h2,.fxSec h3{font-weight:800;margin:0}
-.fxBar h2,.fxHead h2{font-size:var(--f4);font-weight:900;line-height:1.3}
-.fxHead{margin:2px 2px 12px}
-.fxHead small{display:block;font-size:var(--f1);color:var(--sub);font-weight:700}
-#p-overview .fxStatus,.fxDetail .fxBar button{font-size:var(--f1);color:var(--gold-d);min-height:28px}
-.fxDetail .fxBar button{min-height:42px}
-#p-overview .fxBell{position:relative;width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);font-size:var(--f4);color:var(--ink)}
-#p-overview .fxBell.has{color:var(--gold-d)}
-.fxBell b{position:absolute;top:-4px;inset-inline-end:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:var(--card);font-size:var(--f1);font-weight:800;line-height:22px;padding:0 5px}
-.fxPanel,#p-overview .fxTop .fxCard,.fxDetail details{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;padding:14px;box-shadow:var(--shadow2)}
-.fxHero{border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--bar) 82%,var(--gold)),var(--bar) 62%);color:var(--on-bar);padding:16px;box-shadow:var(--shadow2);text-align:center;border:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}
-.fxHero>button,.fxPanel>button{width:100%}
-.fxHt{display:flex;align-items:center;justify-content:center;gap:8px;font-size:var(--f3);font-weight:800}
-.fxHt .fxI{width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold);font-size:var(--f3)}
-.fxHero strong{display:block;font-weight:900;font-size:var(--f5);line-height:1.35;margin:6px 0 12px;letter-spacing:.5px}
+.fxBar h2{font-size:var(--f4);font-weight:900;line-height:1.3}
+.fxDetail .fxBar button{font-size:var(--f1);color:var(--gold-d);min-height:42px}
+/* سطر التاريخ وحالة المزامنة (النقطة: أخضر = وصل، أحمر = واقفة) */
+.fxHead{margin:0 4px 8px}
+.fxHead h2{font-size:var(--f2)}
+#p-overview .fxStatus{display:flex;align-items:center;gap:6px;min-height:28px;font-size:var(--f1);color:var(--sub);font-weight:700}
+.fxStatus::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.fxStatus[data-s=ok]::before{background:var(--green)}
+#p-overview .fxStatus[data-s=bad]{color:var(--red)}.fxStatus[data-s=bad]::before{background:var(--red)}
+/* سطر التنبيه: بيظهر بس لو فيه وارد مستني أو تعارض أو عميل متأخر */
+#p-overview .fxAlert{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin-bottom:10px;padding:8px 14px;border-radius:14px;background:var(--gold-l);color:var(--gold-d);font-size:var(--f2);font-weight:800}
+#p-overview .fxAlert.fxBad{background:var(--red-l);color:var(--red)}
+.fxAlert span{flex:1}.fxGo{font-style:normal;opacity:.7}
+/* كارت الفلوس */
+.fxHero{border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--bar) 82%,var(--gold)),var(--bar) 62%);color:var(--on-bar);padding:12px 18px;box-shadow:var(--shadow2);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}
+.fxHero>button{display:block;width:100%}
+.fxHero span{display:block}
+.fxHt{font-size:var(--f2);font-weight:800;color:var(--gold)}
+#p-overview .fxHero strong{display:block;direction:rtl;font-size:var(--f5);line-height:1.3}
 .fxHero strong small{font-size:var(--f2);color:var(--gold);font-weight:800}
-.fxHero .fxPair span{font-size:var(--f2);color:var(--gold);font-weight:800}
-.fxHero .fxPair{border-top:1px solid color-mix(in srgb,var(--gold) 45%,transparent);padding-top:10px}
-.fxHero .fxTile b{font-weight:900}
-.fxPair,.fxThree,.fxFilters,.fxLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
-.fxTop{gap:10px}
-#p-overview .fxTop .fxCard{margin:12px 0 4px;display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:2px;padding:12px}
-.fxCard .fxI{width:36px;height:36px;border-radius:12px;font-size:var(--f3);margin-bottom:4px}
-.fxCard span{font-size:var(--f2);font-weight:800;color:var(--sub)}
-.fxCard b{font-size:var(--f4);font-weight:900;line-height:1.4}
-.fxCard small{font-size:var(--f1);color:var(--sub);font-weight:700}
-.fxGreen .fxI{background:var(--green-l);color:var(--green)}.fxGreen b{color:var(--green)}
-.fxRed .fxI{background:var(--red-l);color:var(--red)}.fxRed b{color:var(--red)}
-.fxTile b,.fxTile span{display:block;overflow-wrap:anywhere}
-.fxTile b{font-size:var(--f4);font-weight:900;line-height:1.5}
-.fxTile span{font-size:var(--f2)}
-.fxHero button+button{border-inline-start:1px solid color-mix(in srgb,var(--gold) 35%,transparent)!important}
-.fxSec{margin:18px 2px 8px}
-.fxSec h3{font-size:var(--f3);font-weight:900;border-inline-start:4px solid var(--gold);padding-inline-start:8px;line-height:1.3;margin-bottom:8px}
-.fxNote,.fxRow small,.fxStock small{display:block;font-size:var(--f1);color:var(--sub)}
-.fxFilters{grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;background:var(--row);border-radius:12px}
-#p-overview .fxFilters button{min-height:40px;font-size:var(--f2);font-weight:800}
-#p-overview button.fxOn{background:var(--card);border-radius:9px;box-shadow:var(--shadow);color:var(--gold-d)}
-.fxThree{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:13px}
-.fxThree span{font-size:var(--f1)}
-#p-overview .fxBox{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;box-shadow:var(--shadow)}
-.fxBox .fxI{width:40px;height:40px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-size:var(--f3)}
-.fxBox span{font-size:var(--f1);color:var(--sub);font-weight:800}
-.fxBox b{font-size:var(--f3);font-weight:900;overflow-wrap:anywhere}
-#p-overview .fxMore{width:100%;line-height:1.5;padding:4px!important;margin:8px 0 0;font-size:var(--f1);color:var(--sub);font-weight:700;text-align:start;min-height:36px;padding:0 4px}
+.fxWho{font-size:var(--f1);font-weight:700;opacity:.85}
+.fxPair,.fxLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fxHero .fxPair{gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--gold) 35%,transparent)}
+.fxTile span{font-size:var(--f1);font-weight:700;opacity:.8}
+.fxTile b{font-size:var(--f4);line-height:1.35}
+.fxTile.fxIn b{color:var(--on-green)}.fxTile.fxOut b{color:var(--on-red)}
+#p-overview .fxTile+.fxTile{border-inline-start:1px solid color-mix(in srgb,var(--gold) 30%,transparent);padding-inline-start:14px}
+/* الأسبوع: 4 مربعات، وتحت كل رقم نفس الأيام من الأسبوع اللي فات */
+.fxSec{display:flex;align-items:baseline;justify-content:space-between;margin:10px 4px 6px}
+.fxSec h3{font-size:var(--f3);font-weight:900}
+.fxSec small{font-size:var(--f1);color:var(--sub);font-weight:700}
+.fxTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#p-overview .fxBox{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:9px 14px}
+#p-overview :is(.fxBox,.fxPay){background:var(--card);border-radius:18px;box-shadow:var(--shadow2)}
+html[data-theme=dark] #p-overview :is(.fxBox,.fxPay){border:1px solid var(--line)}
+.fxBox span{font-size:var(--f2);font-weight:800}
+.fxBox .fxI{width:30px;height:30px;border-radius:11px;background:var(--b);color:var(--k)}
+.fxBox svg{width:18px;height:18px}
+.fxBox b,.fxBox small{grid-column:1/-1;justify-self:start}
+.fxBox b{font-size:var(--f4);line-height:1.5}
+.fxBox small{font-size:var(--f1);color:var(--sub);font-weight:700}
+.fx-sales{--k:var(--gold-d);--b:var(--gold-l)}.fx-pay{--k:var(--green);--b:var(--green-l)}.fx-raw{--k:var(--ink);--b:var(--row)}.fx-ppay{--k:var(--red);--b:var(--red-l)}
+#p-overview b.fxLong{font-size:var(--f3);line-height:1.9}
+/* المتاح للموردين لحد الجمعة: الشريط = المتاح (أخضر) والمحجوز (دهبي، وفي الليلي أغمق علشان يتفرق عن الأخضر لأي عين) */
+#p-overview .fxPay{display:block;width:100%;margin-top:10px;padding:12px 16px}
+.fxPayT{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#p-overview .fxPayT>span{font-size:var(--f2);font-weight:800;color:var(--ink)}
+.fxPayT b{font-size:var(--f4);line-height:1.4}
+.fxBarL{display:flex;gap:2px;height:12px;margin:10px 0 8px;border-radius:6px;overflow:hidden}
+.fxBarL i{min-width:0;background:var(--green)}.fxBarL i+i,.fxLg span+span::before{background:var(--gold)}
+html[data-theme=dark] .fxBarL i+i,html[data-theme=dark] .fxLg span+span::before{background:color-mix(in srgb,var(--gold) 55%,var(--card))}
+.fxLg{display:flex;justify-content:space-between;gap:10px;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.fxLg>span:first-child{flex:none}
+.fxLg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;background:var(--green)}
+#p-overview .fxPay .fxGap.neg{margin-top:8px}
+#p-overview .fxAll{display:block;width:100%;min-height:44px;margin-top:10px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--gold) 60%,transparent);color:var(--gold-d);font-size:var(--f2);font-weight:800;text-align:center}
+@media(min-width:1000px){
+ .fxHead{margin-bottom:12px}
+ .fxGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+ #fxBody{display:contents}
+ .fxHero{grid-column:1;padding:18px 24px}
+ #p-overview .fxPay{grid-column:1;margin:0;padding:16px 20px}
+ .fxWeek{grid-column:2;grid-row:1/span 2}
+ .fxWeek .fxSec{margin-top:0}
+ #p-overview .fxAll{margin-top:16px}
+}
+/* صفحة «التقارير»: 4 مجموعات */
+.fxReps{display:grid;gap:10px;margin-bottom:12px}
+.fxReps>.card{margin:0}
+.fxReps h3{margin:0 0 8px;font-size:var(--f3);font-weight:900}
+@media(max-width:999.98px){.fxReps .fxLinks button:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:1000px){.fxReps{grid-template-columns:1fr 1fr}}
+.fxPanel,.fxDetail details{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;padding:14px;box-shadow:var(--shadow2)}
+.fxPanel>button{width:100%}
 .fxPanel h3{font-size:var(--f3);margin:0 0 10px;display:flex;align-items:center;gap:6px}
 .fxPanel h3 small{font-size:var(--f1);color:var(--sub);font-weight:700}
-.fxPanel .fxThree{margin-bottom:6px}
-.fxCost .fxThree b{font-size:var(--f3)}
-#p-overview button.fxStock{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;background:var(--gold-l);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:18px;padding:14px;text-align:start;color:var(--ink);font-weight:800;box-shadow:var(--shadow)}
-.fxStock .fxI{width:46px;height:46px;border-radius:14px;background:var(--gold);color:var(--bar);font-size:var(--f4)}
-.fxStock span{flex:1;font-size:var(--f2);color:var(--sub)}
-#p-overview .fxStock b{display:block;white-space:nowrap;color:var(--gold-d);font-size:var(--f4);font-weight:900;line-height:1.4}
-.fxStock .fxGo{font-style:normal;font-size:var(--f4);color:var(--gold-d)}
-#p-overview button.fxLine{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border-top:1px solid var(--line);font-size:var(--f2);text-align:start}
-.fxLine .fxI{width:32px;height:32px;border-radius:10px;background:var(--row);color:var(--gold-d);font-size:var(--f2)}
-.fxLine span{flex:1}.fxLine b{font-weight:800}
-#p-overview button.fxWarn{width:100%;background:var(--gold-l);border:1px solid var(--field);border-radius:14px;padding:10px 12px;text-align:start;color:var(--gold-d);font-weight:800;margin-bottom:8px;font-size:var(--f2)}
+.fxNote,.fxRow small{display:block;font-size:var(--f1);color:var(--sub)}
+.fxReps button.fxWarn{width:100%;background:var(--gold-l);border:1px solid var(--field);border-radius:14px;padding:10px 12px;text-align:start;color:var(--gold-d);font:inherit;font-weight:800;margin-bottom:8px;font-size:var(--f2);cursor:pointer}
 .fxNote{margin:6px 0;line-height:1.6}
 .fxRow{min-height:44px;border-top:1px solid var(--line);padding:6px 0;font-size:var(--f2);text-align:start;overflow-wrap:anywhere}
 .fxRow b{font-weight:800;flex:none;max-width:53%;text-align:end}
@@ -72,8 +95,7 @@
 .fxDetail summary{cursor:pointer;color:var(--gold-d);font-weight:700;padding:6px}
 .fxDetail label{display:block;margin:8px 0}
 .fxDetail .fxBar{position:sticky;top:0;z-index:2;background:var(--card)}
-.fxLinks button,#p-overview .fxLinks button,.fxDetail button,#p-overview button.btn{min-height:48px;border-radius:12px;font-size:var(--f2);font-weight:800;background:var(--gold-l);color:var(--gold-d);padding:6px}
-#p-overview button.fxAll{width:100%;margin-top:8px;min-height:48px;border-radius:12px;border:1.5px solid var(--gold);color:var(--gold-d);font-size:var(--f2);font-weight:800}
+.fxLinks button,.fxDetail button{min-height:48px;border-radius:12px;font-size:var(--f2);font-weight:800;background:var(--gold-l);color:var(--gold-d);padding:6px}
 @media(max-width:999.98px){
  nav button[data-go]{font-size:min(var(--f1),3.32vw);font-weight:800}
  #dcLines{border:0;background:none}
@@ -108,21 +130,11 @@
  nav{padding-inline-start:calc(100% / 6)}
  #fxHome{position:absolute;inset-inline-start:0;top:0;bottom:env(safe-area-inset-bottom);width:calc(100% / 6);border-inline-end:1px solid color-mix(in srgb,var(--gold) 20%,transparent)}
 }
-#fxExtra>summary{cursor:pointer;text-align:center;background:var(--gold-l);color:var(--gold-d);font-weight:800;border-radius:14px;padding:12px}
-#fxBody .fxLine b{font-size:var(--f3);font-weight:900;max-width:53%;overflow-wrap:anywhere}
-.fxDelta{font-size:var(--f2);color:var(--gold-d)}
 .fxPlan label{display:block;margin:8px 0}
 .fxPlan input,.fxPlan select{width:100%;min-width:0}
 .fxPlan button{margin:4px}
-#p-overview .fxHero{padding:10px 14px}
-.fxHero>button{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.fxHero strong{margin:0}
-.fxHero .fxPair{margin-top:6px;padding-top:6px}
-.fxHero .fxPair button.fxTile{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
-#fxBody>.fxPanel{margin:8px 0;padding:10px 14px}
-#fxBody>.fxPanel h3{margin-bottom:4px}
-#fxBody>.fxPanel .fxNote{margin:3px 0}
-#fxBody>.fxPanel button.fxLine{min-height:44px}
+/* سطر في تقرير بيفتح تفاصيله (زي «المبيعات» في حركة الفترة) */
+.fxDetail button.fxTap{display:block;width:100%;min-height:0;padding:0;border-radius:0;background:none;color:inherit;font-weight:600}
 /* السيولة لحد الجمعة: العجز كبير وأحمر والفائض كبير وأخضر، والتحذير (جمعية مش متأكدة أو قسط متأخر) بالأحمر (بطلبه 16/12/2026) */
 .fxGap b{font-size:var(--f4);font-weight:900;max-width:60%}
 .fxGap.neg span,.fxGap.neg b{color:var(--red)}

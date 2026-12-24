@@ -1851,6 +1851,11 @@ html[data-theme=dark] .k3 .nt{background:var(--gold-l);border-color:var(--gold-d
     <button class="btn line" id="sDocGo" type="button">افحص دلوقتي</button>
     <span class="qh"><button class="qb" type="button" aria-label="شرح">؟</button><span class="qt" hidden>بيتأكد إن الحسابات راكبة على بعض: كل حركة ليها صاحب، ورصيد كل عميل وكل خزنة طالع نفس الرقم لما يتحسب بطريقتين، ومفيش تاريخ أو مبلغ مستحيل أو حركة شكلها متكررة. بيشتغل لوحده بعد أي تسجيل، ولو ظهرت مشكلة جديدة بيقولك على طول (وعلى تليجرام)، وكل أسبوع بيبعت تقرير. مبيصلّحش ولا بيغيّر أي حاجة لوحده.</span></span>
   </div>
+  <div class="card">
+    <h2>🏭 إعدادات المصنع</h2>
+    <button class="btn line" id="sFxF" type="button">الخلطات والأوزان وتصنيف الخامات</button>
+    <button class="btn line" id="sFxC" type="button" style="margin-top:8px">بنود التكلفة</button>
+  </div>
   <p class="sgrp">الربط بالتطبيقات التانية</p>
   <div class="card" id="sMkt"></div>
   <div class="card" id="sHsn"></div>
@@ -4614,7 +4619,7 @@ function qh(html) { return `<span class="qh"><button class="qb" type="button" ar
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.qb'); if (b) { const t = b.nextElementSibling; t.hidden = !t.hidden; } });
 function renderSyncBox() {
   renderSyncBox0(); syncDot();
-  if (db && $('#p-overview.on .fxStatus')) $('#p-overview .fxStatus').textContent = Overview.syncLabel();
+  if ($('#p-overview.on .fxStatus')) Overview.sync();
   if (db && $('#p-set.on') && $('#sStat')) renderSetStat();   // عدد "مستني" في الإعدادات يتحدث بعد المزامنة من غير ما تخرج وترجع
 }
 /* على الموبايل الشريط الكبير بيظهر بس لما فيه حاجة لازم تعملها (تعارض، سجل كبير، مفتاح مرفوض)، والباقي في النقطة اللي فوق */
@@ -4703,6 +4708,7 @@ function renderSettings() {
   $('#sChkDays').value = chkDays();
   $('#sChkSave').onclick = () => { const n = parseInt(normDigits($('#sChkDays').value), 10); if (!(n >= 0 && n <= 60)) return toast('اكتب عدد أيام من 0 لـ 60'); c.chkDays = n; saveDB(); toast('اتحفظ ✔'); };
   $('#sAudit').onclick = auditModal;
+  $('#sFxF').onclick = () => Overview.show('factory'); $('#sFxC').onclick = () => Overview.show('config');   // كانوا وسط تقارير الرئيسية (24/12/2026)
   $('#sPhone').value = c.phone || '';
   $('#sCoWeb').value = coWeb(); $('#sCoAddr').value = c.coAddr || ''; $('#sCoCr').value = c.coCr || ''; $('#sCoTax').value = c.coTax || '';
   if (!c.sheetKey) { c.sheetKey = makeKey(); saveDB(); }   // المفتاح السري بيتعمل لوحده على الجهاز (مش في الكود)
@@ -6929,13 +6935,8 @@ function renderReports() {
     });
   }; };
   if (home) {
-    $('#p-rep').innerHTML = head + (mob ? '<div class="rpbar2"><button class="k" id="rpPick" type="button">📊 الملخص <i>▾</i></button></div>' : '') + repCards();
-    if (typeof Overview!=='undefined') {
-      const block = document.createElement('div'); block.className='card'; block.innerHTML='<h3>تقارير المصنع</h3>'+Overview.links();
-      block.onclick=Overview.click; $('#p-rep').prepend(block);
-      block.insertAdjacentHTML('beforeend','<button type="button" class="btn line" id="supCompare">مقارنة الموردين</button>');
-      $('#supCompare').onclick = () => supRepModal();
-    }
+    $('#p-rep').innerHTML = head + (mob ? '<div class="rpbar2"><button class="k" id="rpPick" type="button">📊 الملخص <i>▾</i></button></div>' : '') + '<div id="rpFx"></div>' + repCards();
+    if (typeof Overview !== 'undefined') Overview.reports($('#rpFx'));   // تقارير المصنع في 4 مجموعات (بطلبه 24/12/2026، كانت على الرئيسية)
     bindPick();
     $$('#rpS button').forEach(b => b.onclick = () => { repSum = b.dataset.v; renderReports(); });
     $$('#p-rep .rcd').forEach(el => { el.onclick = () => repOpen(el.dataset.go); el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); repOpen(el.dataset.go); } }; });

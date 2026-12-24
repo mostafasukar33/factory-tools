@@ -19,7 +19,7 @@
 .fxStatus::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--gold)}
 .fxStatus[data-s=ok]::before{background:var(--green)}
 #p-overview .fxStatus[data-s=bad]{color:var(--red)}.fxStatus[data-s=bad]::before{background:var(--red)}
-/* سطر التنبيه: بيظهر بس لو فيه وارد مستني أو تعارض أو عميل متأخر */
+/* سطر التنبيه: بيظهر بس لو فيه وارد مستني أو تعارض */
 #p-overview .fxAlert{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin-bottom:10px;padding:8px 14px;border-radius:14px;background:var(--gold-l);color:var(--gold-d);font-size:var(--f2);font-weight:800}
 #p-overview .fxAlert.fxBad{background:var(--red-l);color:var(--red)}
 .fxAlert span{flex:1}.fxGo{font-style:normal;opacity:.7}
@@ -37,6 +37,9 @@
 .fxTile b{font-size:var(--f4);line-height:1.35}
 .fxTile.fxIn b{color:var(--on-green)}.fxTile.fxOut b{color:var(--on-red)}
 #p-overview .fxTile+.fxTile{border-inline-start:1px solid color-mix(in srgb,var(--gold) 30%,transparent);padding-inline-start:14px}
+/* المتأخرين في الدفع: خانة صغيرة هادية جوه الكارت (من غير أحمر، بطلبه 24/12/2026) */
+#p-overview .fxLateB{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin-top:10px;padding:4px 12px;border-radius:11px;background:color-mix(in srgb,var(--on-bar) 9%,transparent);font-size:var(--f1);font-weight:700}
+.fxLateB span{flex:1;opacity:.85}
 /* الأسبوع: 4 مربعات، وتحت كل رقم نفس الأيام من الأسبوع اللي فات */
 .fxSec{display:flex;align-items:baseline;justify-content:space-between;margin:10px 4px 6px}
 .fxSec h3{font-size:var(--f3);font-weight:900}
@@ -92,6 +95,7 @@ html[data-theme=dark] .fxBarL i+i,html[data-theme=dark] .fxLg span+span::before{
 .fxRow{min-height:44px;border-top:1px solid var(--line);padding:6px 0;font-size:var(--f2);text-align:start;overflow-wrap:anywhere}
 .fxRow b{font-weight:800;flex:none;max-width:53%;text-align:end}
 .fxRow small{font-weight:600}
+.fxRow.fxSub{min-height:36px;color:var(--sub)}
 .fxDetail summary{cursor:pointer;color:var(--gold-d);font-weight:700;padding:6px}
 .fxDetail label{display:block;margin:8px 0}
 .fxDetail .fxBar{position:sticky;top:0;z-index:2;background:var(--card)}

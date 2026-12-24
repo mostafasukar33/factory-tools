@@ -6473,14 +6473,14 @@ const kwExp = x => !x.del && x.type === 'exp' && !NOT_PL.has(x.cat) && !isJm(x) 
    اللي مفهمهوش أو فهمه غلط بيتظبط من «إعدادات المصنع» في ملخص المصنع (fxMat، بيكسب) أو القديم ويتحفظ في إعداد set اسمه matMap {الاسم: plastic|copper|no}.
    عرض بس: مبيلمسش أي حركة ولا رصيد */
 const MAT_G = {plastic: 'بلاستيك', color: 'ألوان', copper: 'نحاس'};   // الألوان لوحدها علشان سعرها أغلى كتير وميبانش "غريب" جنب البلاستيك
-const MAT_W = {copper: /نحاس|copper/, color: /ماستر|صبغ|الوان/, plastic: /سابك|لينير|لينر|خام|مسح|بولي|ايثيلين|بلاستيك|مبلور|مخرز|كسر|فرز|محبب|حبيبات|معاد|ريسايكل|بي في سي|\b(lldpe|ldpe|hdpe|pe|pp|pvc)\b/};
 const matKg = u => { const x = norm(u || ''); return x === 'طن' ? 1000 : /^(كيلو|كجم|كج|ك|كيلوجرام|كيلو جرام|kg)$/.test(x) ? 1 : 0; };
-function matOf(name, M = getSet('matMap', null) || {}) {
-  const k = norm(name || ''); if (!k) return null;
-  const fx = (getSet('fxMat', null) || {})[k]; if (fx) return fx === 'no' ? null : fx === 'color' ? 'color' : 'plastic';   // تصنيف «إعدادات المصنع» بيكسب (14/12/2026)
-  if (M[k]) return M[k] === 'no' ? null : M[k];
-  for (const g of Object.keys(MAT_W)) if (MAT_W[g].test(k)) return g;
-  return null;
+/* التصنيف نفسه في lib/factory.js (`Factory.material`/`bought`) من 24/12/2026: كان فيه قاموسين، وخامات بتتحسب هنا ومتتحسبش في ملخص المصنع والعكس.
+   unit = وحدة بند الشرا (الاسم اللي مش معروف بالكيلو = خامة)، ومن غيرها الاسم لوحده. R = تصنيفه بإيده (بيتبعت مرة واحدة في اللفات الكبيرة) */
+const matRules = () => typeof Overview === 'undefined' ? {} : Overview.matRules();
+function matOf(name, R = matRules(), unit = '') {
+  if (typeof Factory === 'undefined') return null;
+  const n = Factory.clean(name), g = n && (Factory.bought ? Factory.bought(n, Factory.clean(unit), R) : Factory.material(n, R));
+  return !g ? null : g === 'copper' || g === 'color' ? g : 'plastic';
 }
 /* الخامة الواحدة بأسامي مختلفة (بطلبه 31/10/2026): "سابك 222" و"طن سابك 222" و"خامه 222" و"خامه سابك 222" = سطر واحد في التقرير.
    بنشيل الكلام اللي مبيفرّقش بين نوع ونوع (طن، خامه، كيلو...)، ولو في الاسم رقم درجة واحد (3 أو 4 أرقام زي 222 و218 و488) هو اللي بيجمع،
@@ -6497,13 +6497,13 @@ function matKey(name) {
    (شكارة مثلاً): مبيدخلش في الأطنان ولا المتوسط (odd) وبيتعرض في "بنود سعرها غريب" علشان يتصلح من الفاتورة. حساب فرعي (noTot) مبيتعدّش (نسخته متنقلة للأساسي) */
 const MAT_TON = 500000;
 function matLines(f = '', t = '9999') {
-  const M = getSet('matMap', null) || {}, all = [], ppk = {};
+  const R = matRules(), all = [], ppk = {};
   for (const e of db.entries) {
     if (e.del || (e.kind !== 'pur' && e.kind !== 'rpur')) continue;
     const p = P.get(e.party); if (!p || p.sec !== 'sup' || p.noTot) continue;
     const sg = e.kind === 'rpur' ? -1 : 1, ls = (e.lines || []).filter(l => lineTot(l)), rev = ls.reduce((a, l) => a + lineTot(l), 0);
     ls.forEach(l => {
-      const g = matOf(l.name, M); if (!g) return;
+      const g = matOf(l.name, R, e.kind === 'pur' ? l.unit : ''); if (!g) return;
       const v = lineTot(l) - (rev && e.disc ? Math.round(e.disc * lineTot(l) / rev) : 0), u = matKg(l.unit), ton = u === 1 && (+l.price || 0) >= MAT_TON, kg = (+l.qty || 0) * (ton ? 1000 : u);
       const x = {e, l, g, kg: sg * kg, v: sg * v, ton}; all.push(x);
       if (kg > 0) (ppk[g] = ppk[g] || []).push(v / kg);
@@ -6511,7 +6511,7 @@ function matLines(f = '', t = '9999') {
   }
   const med = {}; for (const g in ppk) { const a = ppk[g].sort((x, y) => x - y); med[g] = a[Math.floor(a.length / 2)]; }
   return all.filter(x => {
-    if (x.kg && med[x.g]) { const r = Math.abs(x.v / x.kg) / med[x.g]; if (r > 6 || r < 1 / 6) { x.odd = true; x.kg = 0; } }
+    if (x.kg && med[x.g]) { const r = Math.abs(x.v / x.kg) / med[x.g], lim = x.ton ? 3 : 6; if (r > lim || r < 1 / lim) { x.odd = true; x.kg = 0; } }   // سعر الطن أضيق: «1 كيلو بـ 20 ألف» إجمالي مش طن
     return x.e.date >= f && x.e.date <= t;
   });
 }
@@ -6578,7 +6578,7 @@ function matReport(f, t) {
     ...(G.nkV ? [['بنود مش بالكيلو (مش في الأطنان)', fmtP(G.nkV)]] : [])];
   return {title: `خامات ${MAT_G[g] || ''} ${({sup: 'بالمورد', month: 'بالشهر'})[repMatKind] || 'بالخامة'}`, period: rangeText(f, t), cols, rows, sum, groups: gs, g, odd: G.odd,
     fin: [`${MAT_G[g] || 'الخامات'} اللي اتشرى`, ton(G.kg)],
-    note: 'من فواتير الشراء عند الموردين اللي بالكيلو أو الطن، والمرتجع بيتخصم. البرنامج بيعرف الخامة من اسمها (سابك، لينير، خامة، مسح، مبلور، كسر، ماستر...)، واللي مش فاهمه بتظبطه مرة واحدة من "تصنيف الخامات" (في إعدادات المصنع). '
+    note: 'من فواتير الشراء عند الموردين اللي بالكيلو أو الطن، والمرتجع بيتخصم. أي حاجة بالكيلو أو الطن بتتحسب خامة إلا بضاعة التجارة واللفف الجاهزة، ولو صنف في مكان غلط غيّره مرة واحدة من "تصنيف الخامات" (في إعدادات المصنع). '
       + 'الخامة الواحدة المكتوبة بأكتر من شكل (سابك 222 وطن سابك 222 وخامه 222) بتتجمع في سطر واحد. '
       + 'الكمية هنا = اللي اتشرى في الفترة، وده استهلاك المصنع تقريباً (من غير جرد خامات).'
       + (pay ? ' "خد دفعات" = كل اللي دفعته للموردين في الفترة (حتى لو عن فواتير قديمة)، والمورد اللي بيجيب كذا نوع دفعاته في النوع اللي بيجيب منه أكتر.' : '')

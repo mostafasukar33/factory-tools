@@ -51,6 +51,24 @@ assert.equal(read().sums.labor,500);
 assert.equal(F.analyze(data,'2027-01-01','2027-01-10').load,null);
 for(const name of ['بقر','كسر','ستريتش','بكر لو','مبلور'])assert.equal(F.material(F.clean(name)),'recycle');
 assert.equal(F.material(F.clean('خامة بيور')),'pure');
+/* 24/12/2026: كلمة الخامة بتكسب كلمة الجودة، والنحاس والبكر والصابغة خامات، والشغل الجاهز والتجارة لأ */
+for(const [name,kind] of [['خامه 3000 بيور','pure'],['خامه','pure'],['معبأ 3000','pure'],['750 ك ناشف و 250 ك طرى 61','pure'],['مبلور لوكس','recycle'],['بكر متنوع','recycle'],['بكر استرش','recycle'],
+  ['كسر الوان','recycle'],['كسر مواسير','recycle'],['نحاس مستورد 0.5','copper'],['نحلس 0.5','copper'],['صابغه اصفر','color'],['شكاره فسفوري','color'],['بولي ايثيلين','plastic'],
+  ['خرطوم بيور',''],['لفه 25 مم ابيض 10 ك',''],['سلك نحاس 3 مم',''],['كابل 3*70 نحاس',''],['سوسته رصاصي',''],['بكره شنبر',''],['كرتونه ماجيك مجوز',''],['علبه الوان','']])assert.equal(F.material(F.clean(name)),kind,name);
+assert.equal(F.material(F.clean('جلوكوز'),{'جلوكوز':'plastic'}),'plastic');assert.equal(F.material(F.clean('سابك'),{'سابك':'plastic'}),'pure');
+// اسم خامة جديد عمره ما اتكتب: بالكيلو أو الطن = خامة، وبأي وحدة تانية لأ، والمصاريف والتجارة لأ حتى لو بالكيلو
+assert.deepEqual([['خامس جديد','كيلو'],['خامس جديد','طن'],['خامس جديد','وحده'],['سوسته','كيلو'],['لفه 30 متر','كيلو'],['نقل','كيلو']].map(([n,u])=>F.bought(F.clean(n),u)),['plastic','plastic','','','','']);
+assert.equal(F.bought('خامس جديد','كيلو',{'خامس جديد':'no'}),'');
+{ // كل فلوس الشرا بتبان: خامات (حتى من غير وزن) + باقي المشتريات = المشتريات بعد المرتجع
+  const buy=(id,kind,...lines)=>({...doc('sup',kind,line('x',1,1)),id,value:lines.reduce((n,l)=>n+l.value,0),lines}), blank=(id,value,raw)=>({...buy(id,'pur'),value,raw});
+  const d={...data,docs:[buy('b1','pur',line('خامه 3000 بيور',900,7000,'كيلو'),line('نحاس 0.5',10,60000,'كيلو'),line('سوسته',50,3000,'كيلو'),line('صابغه',2,250000,'وحدة'),line('بكر متنوع',1,600000,'كيلو')),
+    buy('b2','rpur',line('كسر وسط',10,4500,'كيلو'),line('خرطوم مخلوط',3,30000,'لفة')),blank('b3',500000,true),blank('b4',90000,false)]};
+  const a=F.analyze(d,'2026-12-01','2026-12-14'), t=l=>l.reduce((n,x)=>n+x.value,0);
+  assert.equal(t(a.raws),900*7000+10*60000+2*250000+600000-10*4500+500000);
+  assert.equal(t(a.raws)+t(a.others),a.sums.purchases);
+  assert.equal(a.sums.incoming,890);   // النحاس مش من وزن الخراطيم، والسعر المكتوب إجمالي وزنه مش معروف
+  assert.equal(a.prices.pure,7000);
+}
 assert.equal(F.product(line('خرطوم الواسط',1,100,'كيلو'),'mkt').type,'mid');
 const vm=require('node:vm');
 const hs={window:{},addDays:()=> '2026-12-04'};

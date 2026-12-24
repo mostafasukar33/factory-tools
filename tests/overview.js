@@ -273,11 +273,29 @@ const fs=require('node:fs'), path=require('node:path');
     const detail=await p.innerText('.fxDetail');
     assert(names.every(n=>detail.includes(n))&&!detail.includes(absent),detail);
     assert((await p.locator('.fxDetail .fxRow b').first().innerText()).includes(amount));
-    assert.equal(await p.locator('.fxDetail .fxRow').count(),key==='sales'||key==='raw'?3:2);
+    assert.equal(await p.locator('.fxDetail .fxRow').count(),key==='sales'?3:key==='raw'?7:2);   // الخامات: الإجمالي ونوعين وبندين، والحبر مقفول تحت، وكل المشتريات
     await snap('week-'+key);
     await p.click('.fxDetail [data-fx=close]');
   }
   assert.equal(await state(),untouched);
+  /* 24/12/2026: مورد جديد وخامة اسمها فيه «بيور»، ونحاس، وشكارة من غير وزن، وفاتورة بالإجمالي: كله بيتحسب، والباقي بيبان لوحده */
+  await p.evaluate(()=>{
+    db.parties.push({id:'nw',name:'مورد جديد تجريبي',sec:'sup',del:false,upd:1});
+    const add=(id,lines,o={})=>{const e={id,party:'nw',kind:'pur',date:todayISO(),lines,hist:[],at:nowS(),upd:1,...o};if(lines.length)applyAmounts(e);db.entries.push(e)}, L=(name,qty,unit,price)=>({name,qty,unit,price});
+    add('nw1',[L('خامه 3000 بيور',900,'كيلو',7000),L('مبلور لوكس',100,'كيلو',5000),L('نحاس 0.5',10,'كيلو',60000)]);
+    add('nw2',[L('شكاره بكر',1,'وحدة',300000),L('سوسته رصاصى',100,'كيلو',3000),L('ماجيك',2,'وحدة',30000)]);
+    add('nw3',[],{cr:250000,dr:0,mkNL:1});reindex();dataVer++;Overview.draw();
+  });
+  await p.waitForFunction(()=>$('#fxBody:not(.fxOld) [data-fx="weekly:raw"] b')?.textContent==='148,000');   // 68,500 القديم + 63,000 + 5,000 + 6,000 + 3,000 + 2,500
+  await p.click('[data-fx="weekly:raw"]');
+  const raw=await p.innerText('.fxDetail');
+  for(const x of ['148,000','مورد جديد تجريبي','خامه 3000 بيور','نحاس','فاتورة بالإجمالي','مشتريات مش خامات · 4,200','كل اللي اشتريته من الموردين','152,200'])assert(raw.includes(x),x);
+  assert(!raw.includes('ماجيك 1')&&await p.locator('.fxDetail details .fxRow').count()===3);   // السوستة والماجيك والحبر
+  await p.click('.fxDetail [data-fx=close]');
+  assert.deepEqual(await p.evaluate(async()=>(await docRun(true)).bad.filter(x=>x.k==='raw:week').length),0);
+  assert.equal(await p.evaluate(()=>{const f=Overview.purchases;Overview.purchases=(...a)=>({...f(...a),raw:1});return docRun(true).then(r=>{Overview.purchases=f;return r.bad.filter(x=>x.k==='raw:week').length})}),1);
+  await p.evaluate(()=>{db.entries=db.entries.filter(e=>!/^nw\d/.test(e.id));db.parties=db.parties.filter(x=>x.id!=='nw');reindex();dataVer++;Overview.draw()});
+  await p.waitForFunction(()=>$('#fxBody:not(.fxOld) [data-fx="weekly:raw"] b')?.textContent==='68,500');
   assert.equal(await p.locator('[data-fx=liquidity] .fxAlarm').count(),0);
   await p.click('[data-fx=liquidity]');
   const alarm=await p.innerText('.fxDetail .fxAlarm');
@@ -324,15 +342,17 @@ const fs=require('node:fs'), path=require('node:path');
     const r=await docRun(true);return r.warn.filter(x=>x.k.startsWith('liq:late')).map(x=>x.t);
   });
   assert.equal(late.length,1);assert(late[0].includes('جمعية غايبة'),late[0]);
-  /* سطر التنبيه: مفيش حاجة = مفيش سطر. عميل متأخر = سطر أحمر بيفتح أساميهم والدوس على الاسم يفتح حسابه */
-  assert.equal(await p.locator('#p-overview .fxAlert').count(),0);
+  /* المتأخرين: خانة صغيرة جوه الكارت الأسود (من غير أحمر ولا سطر فوق)، بتفتح أساميهم والدوس على الاسم يفتح حسابه، ومفيش متأخرين = مفيش خانة */
+  assert.equal(await p.locator('#p-overview :is(.fxAlert,.fxLateB)').count(),0);
   await p.evaluate(()=>{
     for(const [kind,ago,o] of [['open',90,{dr:900000,cr:0}],['pay',60,{amt:1000,vault:db.vaults[0].id}]]){const e={id:'late_'+kind,date:addDays(todayISO(),-ago),kind,party:'bb',hist:[],at:nowS(),upd:1,...o};applyAmounts(e);db.entries.push(e)}
     reindex();Overview.draw();
   });
-  await p.waitForSelector('#fxAl .fxAlert.fxBad');
-  assert((await p.innerText('#fxAl')).includes('عميل متأخر في الدفع'));
-  await p.click('#fxAl [data-fx=late]');
+  await p.waitForSelector('.fxHero .fxLateB');
+  assert.equal((await p.innerText('.fxLateB')).replace(/\s+/g,' '),'متأخرين في الدفع 1 ‹');
+  assert.equal(await p.locator('#fxAl .fxAlert').count(),0);
+  assert.notEqual(await p.$eval('.fxLateB',b=>getComputedStyle(b).color),await css('color','--red'));
+  await p.click('.fxLateB');
   assert.deepEqual(await p.locator('#modal .pt[data-p]').evaluateAll(x=>x.map(e=>e.dataset.p)),await p.evaluate(()=>lateParties().map(x=>x.id)));
   await p.click('#modal .pt[data-p]');await p.waitForSelector('#p-party.on');
   await p.evaluate(()=>{db.entries=db.entries.filter(e=>!e.id.startsWith('late_'));reindex()});

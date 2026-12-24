@@ -260,6 +260,15 @@ const fs=require('node:fs'), path=require('node:path');
   });
   await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
   assert((await p.innerText('.fxHero strong')).includes('85,580'));
+  /* الكارت الأسود (بطلبه بالصورة 24/12/2026): المصنع كله، وقصاده مصطفى وأحمد كل واحد ومبلغه (ومجموعهم = المصنع كله)، والرقمين على خط واحد، وليا وعليا خانتين قد بعض وأكبر */
+  const hero=await p.evaluate(()=>{
+    const q=s=>[...document.querySelectorAll('.fxHero '+s)],r=e=>e.getBoundingClientRect(),n=e=>toP(e.textContent),a=q('.hcP b'),b=q('.hcB'),size=e=>getComputedStyle(e).fontSize;
+    return {names:q('.hcP>span').map(e=>e.textContent),sum:n(a[0])+n(a[1])===n(q('strong b')[0]),me:n(a[0])===vaultBal(''),ah:n(a[1])===vaultBal(MKV),line:Math.abs(r(a[0]).left-r(a[1]).left)<1,
+      side:r(a[0]).right<r(q('strong')[0]).left,same:Math.abs(r(b[0]).width-r(b[1]).width)<1&&r(b[0]).height===r(b[1]).height,big:size(b[0].querySelector('b'))===size(b[1].querySelector('b'))&&parseFloat(size(b[0].querySelector('b')))>=22};
+  });
+  assert.deepEqual(hero,{names:['مصطفى','أحمد'],sum:true,me:true,ah:true,line:true,side:true,same:true,big:true});
+  // ملف شكل قديم (أو لسه موصلش) مبيكسرش الكارت: ترتيبه جاي مع كوده
+  assert.deepEqual(await p.evaluate(()=>{const l=document.querySelector('link[href*="overview.css"]'),d=s=>getComputedStyle(document.querySelector('.fxHero '+s)).display;l.disabled=true;const x=[d('.hcT'),d('.hcP'),d('.hcW')];l.disabled=false;return x}),['flex','grid','grid']);
   const untouched=await state();
   for(const [key,amount,names,absent] of [
     ['sales','49,500',['تاجر تجريبي','مشروع تجريبي'],'مورد تجريبي'],
@@ -342,17 +351,19 @@ const fs=require('node:fs'), path=require('node:path');
     const r=await docRun(true);return r.warn.filter(x=>x.k.startsWith('liq:late')).map(x=>x.t);
   });
   assert.equal(late.length,1);assert(late[0].includes('جمعية غايبة'),late[0]);
-  /* المتأخرين: خانة صغيرة جوه الكارت الأسود (من غير أحمر ولا سطر فوق)، بتفتح أساميهم والدوس على الاسم يفتح حسابه، ومفيش متأخرين = مفيش خانة */
-  assert.equal(await p.locator('#p-overview :is(.fxAlert,.fxLateB)').count(),0);
+  /* المتأخرين مش في الرئيسية خالص (شالهم مرتين بطلبه). مكانهم: كارت العملاء على الموبايل، ومجموعة «العملاء» في التقارير، والاتنين بيفتحوا أساميهم */
+  assert.equal(await p.locator('#p-overview .fxAlert').count(),0);
   await p.evaluate(()=>{
     for(const [kind,ago,o] of [['open',90,{dr:900000,cr:0}],['pay',60,{amt:1000,vault:db.vaults[0].id}]]){const e={id:'late_'+kind,date:addDays(todayISO(),-ago),kind,party:'bb',hist:[],at:nowS(),upd:1,...o};applyAmounts(e);db.entries.push(e)}
     reindex();Overview.draw();
   });
-  await p.waitForSelector('.fxHero .fxLateB');
-  assert.equal((await p.innerText('.fxLateB')).replace(/\s+/g,' '),'متأخرين في الدفع 1 ‹');
-  assert.equal(await p.locator('#fxAl .fxAlert').count(),0);
-  assert.notEqual(await p.$eval('.fxLateB',b=>getComputedStyle(b).color),await css('color','--red'));
-  await p.click('.fxLateB');
+  await p.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]');
+  assert(!(await p.innerText('#p-overview')).includes('متأخر')&&await p.locator('#p-overview .fxAlert').count()===0);
+  await p.evaluate(()=>go('home'));await p.waitForSelector('#p-home.on #hkLate');
+  await p.click('#hkLate');assert.equal(await p.locator('#modal .pt[data-p]').count(),1);await p.evaluate(()=>closeModal());
+  await p.evaluate(()=>{repKind='home';go('rep')});await p.waitForSelector('#fxCus [data-fx=late]');
+  assert.equal(await p.innerText('#fxCus'),'متأخرين في الدفع · 1 ‹');
+  await p.click('#fxCus [data-fx=late]');
   assert.deepEqual(await p.locator('#modal .pt[data-p]').evaluateAll(x=>x.map(e=>e.dataset.p)),await p.evaluate(()=>lateParties().map(x=>x.id)));
   await p.click('#modal .pt[data-p]');await p.waitForSelector('#p-party.on');
   await p.evaluate(()=>{db.entries=db.entries.filter(e=>!e.id.startsWith('late_'));reindex()});

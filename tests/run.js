@@ -4437,6 +4437,20 @@ const T0 = Date.now();
       await X.waitForSelector('#lkP'); await unlock(X);
       eq('الحسابات: البيانات زي ما هي (كلمة السر بتفتح نفس القاعدة)', await X.evaluate(() => [!!db, $('#lock').classList.contains('on')]), [true, false]);
       await X.close();
+
+      /* نسخة جديدة فيها كود وشكل مع بعض، وملف الشكل بيوصل متأخر: الصفحة متتفتحش أبداً بالكود الجديد والشكل القديم
+         (24/12/2026: خانة في الكارت الأسود طلعت مكسرة على موبايله علشان الـ reload كان بيحصل مع أول ملف يوصل) */
+      SRV.body = {'lib/overview.js': orig('lib/overview.js') + '\n;window.__js = 2;', 'lib/overview.css': orig('lib/overview.css') + '\n:root{--cssv:2}'};
+      SRV.slow = {'lib/overview.css': 3000};
+      [X] = await open('accounts.html'); await X.waitForSelector('#lkP');
+      const mix = [];
+      for (const end = now() + 20000; now() < end && mix.at(-1) !== '2/2';) {
+        const st = await X.evaluate(() => document.readyState !== 'complete' || !window.Overview && typeof Overview === 'undefined' ? '' : (window.__js || 1) + '/' + (+getComputedStyle(document.documentElement).getPropertyValue('--cssv') || 1)).catch(() => '');
+        if (st && mix.at(-1) !== st) mix.push(st);
+        await new Promise(r => setTimeout(r, 50));
+      }
+      eq('الحسابات: الكود والشكل بيتغيروا مع بعض، ومفيش لحظة الكود فيها جديد والشكل قديم', mix, ['1/1', '2/2']);
+      await X.close();
       SRV.slow = {}; SRV.body = {};
 
       /* باقي الأدوات: الشبكة أولاً زي الأول (نسخة جديدة بتظهر على طول) */

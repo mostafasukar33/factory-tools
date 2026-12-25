@@ -1859,6 +1859,10 @@ html[data-theme=dark] .k3 .nt{background:var(--gold-l);border-color:var(--gold-d
   <p class="sgrp">الربط بالتطبيقات التانية</p>
   <div class="card" id="sMkt"></div>
   <div class="card" id="sHsn"></div>
+  <div class="card">
+    <h2>📊 أداة الإحصائيات</h2>
+    <button class="btn line" id="sStats" type="button">اللينك والرقم السري</button>
+  </div>
   <button class="sadvT" id="sAdvT" type="button">⚙ إعدادات متقدمة <i>▾</i></button>
   <div class="card sadv">
     <h2>🔗 النسخة على Google Sheet</h2>
@@ -4470,6 +4474,7 @@ async function srvSync(manual) {
         await (await import('./lib/partner-link.js')).afterSync(d0);
       } catch { if (db === d0) toast('تعذر تحديث روابط الشراكة'); }
     }, 500);
+    if (getSet('statsBox', null)?.box) setTimeout(() => whenStill(() => { if (db === d0) import('./lib/stats-link.js').then(m => m.afterSync(d0), () => {}); }), 900);   // أداة الإحصائيات (stats.html)
     if (manual) toast(st.got ? `اتبعت كل حاجة، ونزل ${st.got} سجل جديد ✔` : 'كل حاجة متزامنة ✔');
     if (typeof tgAfterSync === 'function') setTimeout(() => tgAfterSync(), 2500);
     setTimeout(() => sheetBk(), 300);   // الشيت ورا السيرفر على طول (بطلبه 24/12/2026)
@@ -8200,6 +8205,7 @@ function moreItems() {
   const pw = pending + db.ivrs.filter(r => r.del && r.pendingCancel && ivGet(r.iv)?.mode === 'k').length;   // فواتير الشراكة على زرارها بس (مش مرتين)
   return [
     ['rep', '📊', 'التقارير', 'الأرباح والمكسب والخامات والمصروفات'],
+    ['stats', '📊', 'الإحصائيات', 'كل الأرقام في أداة لوحدها على موبايلك'],
     ['jrd', '📦', 'الجرد والمساهمين', 'عدّ اللي عندك واعرف صافي المصنع', w],
     ['ptn', '🤝', 'الشراكة', 'شريك في عميل: الفواتير والتكلفة والأرباح', pw],
     ['part', '👥', 'الشركاء', 'مسحوبات ومرتب كل شريك'],
@@ -8214,8 +8220,11 @@ function moreItems() {
 function renderMore() {
   $('#p-more').innerHTML = `<div class="sech"><span>المزيد</span></div><div class="mog">${moreItems().map(([k, ic, t, d, n]) =>
     `<button type="button" class="moc" data-mo="${k}"><span class="mo-i">${ic}</span><b>${t}${n ? ` <i class="mo-n">${n}</i>` : ''}</b><small>${d}</small></button>`).join('')}</div>`;
-  $$('#p-more [data-mo]').forEach(b => b.onclick = () => { const k = b.dataset.mo; if (k === 'find') searchModal(''); else if (k === 'cats') vaultSettings(); else if (k === 'cl') loadClaude(); else if (k === 'doc') docOpen(); else if (k === 'tg') tgModal(); else if (k === 'ptn') ptnHome(); else go(k); });
+  $$('#p-more [data-mo]').forEach(b => b.onclick = () => { const k = b.dataset.mo; if (k === 'find') searchModal(''); else if (k === 'cats') vaultSettings(); else if (k === 'cl') loadClaude(); else if (k === 'doc') docOpen(); else if (k === 'tg') tgModal(); else if (k === 'ptn') ptnHome(); else if (k === 'stats') statsOpen(); else go(k); });
 }
+/* أداة الإحصائيات (stats.html): اللينك والرقم السري (lib/stats-link.js، بيتحمّل وقت الدوسة) */
+const statsOpen = () => import('./lib/stats-link.js').then(m => m.manage()).catch(() => toast('منفعش يتفتح دلوقتي. اتأكد من النت وجرّب تاني'));
+$('#sStats').onclick = statsOpen;
 $('#bCl').onclick = $('#nCl').onclick = () => loadClaude();
 $('#bTheme').onclick = () => { uiSet({theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'}); if ($('#uiTheme')) bindUI(); };
 uiApply();

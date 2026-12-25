@@ -145,6 +145,7 @@ const openParty = async (A, name) => { await A.evaluate(n => go('p/' + liveParti
    node tests/run.js --changed    → بيختار لوحده من الملفات اللي اتغيرت عن origin/main (الطريقة العادية)
    node tests/run.js --only=mkt   → حركة السوق: ١ و٢ وأول ١٠ و١٦–٢٢ (زي MARKET_ONLY=1 القديم)
    node tests/run.js --only=acc   → كل حاجة ما عدا السوق (١–١٤): الحسابات والدفتر والـPDF والمزامنة
+   node tests/run.js --only=stats → أداة الإحصائيات بس (~25 ثانية)
    node tests/run.js --only=smoke → ١ و٢ + كل الصفحات بتفتح من غير أخطاء (لتعديلات الشكل بس)
    ممكن أكتر من واحد بفاصلة: --only=acc,mkt = كله
    --dry مع أي واحد منهم = يقول هيشغّل إيه بس */
@@ -173,7 +174,8 @@ function changedModes() {
     else if (f === 'market.html' || f === 'market.webmanifest') m = 'mkt';
     else if (f === 'cash.html') m = 'acc';
     else if (f === 'payroll.html' || f === 'payroll.webmanifest' || f === 'tests/payroll.js') m = 'payroll';
-    else if (/^(tests\/(run|gasmock|speed|partner)\.js|lib\/|sw\.js|fonts\/)/.test(f)) m = 'full';
+    else if (/^(tests\/(run|gasmock|speed|partner|portal)\.js|lib\/|sw\.js|fonts\/)/.test(f)) m = 'full';
+    else if (/^(stats\.(html|webmanifest)|tests\/stats\.js|partner\/wire\.js)$/.test(f)) m = 'stats';
     else if (/^server\/(src|test)\//.test(f)) { m = 'acc'; modes.add('srv'); }   // سيرفر المصنع: اختباره لوحده + قسم ١٠هـ (في acc)
     else if (/\.(html|webmanifest)$/.test(f) || /^(icons|calculator)\//.test(f)) m = 'smoke';
     if (m) { modes.add(m); why.push(`${f} → ${m}`); }
@@ -366,6 +368,11 @@ const T0 = Date.now();
       if (MODES.length === 1 && MODES[0] === 'partner') {
         await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
       }
+    }
+    if (RUN.base || MODES.includes('stats')) {
+      sec('أداة الإحصائيات (stats.html)');
+      await require('./stats')(srv => newDevice(browser, base, sheets, srv), unlock, eq);
+      if (MODES.length === 1 && MODES[0] === 'stats') { await browser.close(); srv.close(); process.exit(fails ? 1 : 0); }
     }
     sec('١) كلمة السر والتشفير');
     const A = global.__A = await D1.page('accounts.html');
@@ -2968,7 +2975,7 @@ const T0 = Date.now();
       const rows = $$('#modal .pt[data-p]').length; $('#modal .pt[data-p]').click(); const h = location.hash; tab = 'mkt'; go('home'); renderHome();
       return [a === b, noPt, rows, h === '#p/' + p.id, !$('#hkLate') || typeof $('#hkLate').onclick === 'function']; }), [true, true, 1, true, true]);
     await A.click('nav button[data-go=more]'); await A.settle(200);
-    eq('المزيد: كروت بسطر شرح (التقارير والجرد والشراكة والشركاء والإعدادات…) وهو المتعلّم تحت', await A.evaluate(() => [location.hash, $$('#p-more .moc').map(b => b.dataset.mo).join(','), $$('#p-more .moc').every(b => b.querySelector('small').textContent.length > 5), $('nav button.on').dataset.go]), ['#more', 'rep,jrd,ptn,part,find,cats,cl,doc,tg,set', true, 'more']);
+    eq('المزيد: كروت بسطر شرح (التقارير والجرد والشراكة والشركاء والإعدادات…) وهو المتعلّم تحت', await A.evaluate(() => [location.hash, $$('#p-more .moc').map(b => b.dataset.mo).join(','), $$('#p-more .moc').every(b => b.querySelector('small').textContent.length > 5), $('nav button.on').dataset.go]), ['#more', 'rep,stats,jrd,ptn,part,find,cats,cl,doc,tg,set', true, 'more']);
     await A.click('#p-more [data-mo=jrd]'); await A.settle(200);
     eq('الجرد من المزيد بيفتح الجرد والمزيد لسه متعلّم', await A.evaluate(() => [location.hash, $('nav button.on').dataset.go, !$('#hJrd')]), ['#jrd', 'more', true]);
     eq('الوقت المتسجل من ساعة الموبايل (حتى لو الشيت رد بوقت مختلف)', await A.evaluate(() => { const t0 = Date.now(); srvClock({t: t0 + 5 * 36e5}, t0); const r = {}; touch(r); return [Math.abs(r.upd - Date.now()) < 3000, Math.abs(nowS() - Date.now()) < 3000]; }), [true, true]);
@@ -4332,7 +4339,7 @@ const T0 = Date.now();
       await A.setViewportSize({width: 1280, height: 860}); await A.settle(400);
       eq('اللاب توب: القايمة الجانبية ظاهرة', await A.evaluate(() => getComputedStyle(document.querySelector('nav')).display !== 'none'), true);
       await A.setViewportSize({width: 400, height: 860});
-      for (const f of ['index.html', 'market.html', 'quote.html', 'prices.html', 'delivery.html', 'cost.html', 'calculator/index.html', 'payroll.html']) { const X = await D1.page(f); await X.settle(800); await X.close(); }
+      for (const f of ['index.html', 'market.html', 'quote.html', 'prices.html', 'delivery.html', 'cost.html', 'calculator/index.html', 'payroll.html', 'stats.html']) { const X = await D1.page(f); await X.settle(800); await X.close(); }
     }
     if (RUN.sw) sec('٢٣) sw.js: الحسابات والسوق بيفتحوا بسرعة والنت مقطوع أو بطيء، والنسخة الجديدة بتوصل لوحدها');
     if (RUN.sw) {

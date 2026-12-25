@@ -31,6 +31,19 @@ export async function channel(box, secret) {
     async open(data, purpose='summary') {
       const bytes = decode(data);
       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(options(bytes.slice(0,12),purpose),key,bytes.slice(12))));
+    },
+    /* أداة الإحصائيات (lib/stats-link.js وstats.html): نفس التشفير بس مضغوط، علشان الأرقام كتير. أول بايت: 1 = مضغوط */
+    async sealZ(value) {
+      const raw = utf.encode(JSON.stringify(value)), zip = typeof CompressionStream !== 'undefined';
+      const body = zip ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()) : raw;
+      const plain = new Uint8Array(1+body.length); plain[0] = zip?1:0; plain.set(body,1);
+      const iv = crypto.getRandomValues(new Uint8Array(12)), data = new Uint8Array(await crypto.subtle.encrypt(options(iv,'stats'),key,plain));
+      const out = new Uint8Array(12+data.length); out.set(iv); out.set(data,12);
+      return encode(out);
+    },
+    async openZ(data) {
+      const bytes = decode(data), plain = new Uint8Array(await crypto.subtle.decrypt(options(bytes.slice(0,12),'stats'),key,bytes.slice(12))), body = plain.slice(1);
+      return JSON.parse(plain[0] ? await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(body));
     }
   };
 }

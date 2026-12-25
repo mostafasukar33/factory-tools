@@ -5,6 +5,7 @@ node tests/run.js --changed     # العادي: بيختار لوحده من ا�
 node tests/run.js               # كله (حوالي دقيقتين وربع؛ قسم ٢٣ بيشتغل في نفس الوقت في عملية تانية، وSW_SERIAL=1 يرجّعه ورا الباقي)
 node tests/run.js --only=mkt    # حركة السوق (حوالي دقيقة ونص) — زي MARKET_ONLY=1 القديم
 node tests/run.js --only=acc    # كل حاجة ما عدا السوق (حوالي دقيقة)
+node tests/run.js --only=stats  # أداة الإحصائيات بس (حوالي 25 ثانية)
 node tests/run.js --only=smoke  # تعديل شكل بس: الصفحات بتفتح من غير أخطاء (حوالي 15 ثانية)
 node tests/run.js --changed --dry   # يقول هيشغّل إيه بس
 node tests/speed.js             # السرعة: حسابات كبيرة على معالج أبطأ 4 مرات (حوالي نص دقيقة، --changed بيشغّله مع الحسابات وlib)
@@ -44,6 +45,7 @@ node tests/shots.js --list                           # أسامي الشاشات
 | `payroll.html` | `tests/payroll.js` |
 | `server/` (سيرفر المصنع) | `server/test/core.js` + acc (فيه قسم ١٠هـ) |
 | `lib/` أو `sw.js` أو `fonts/` أو ملفات الاختبار نفسها | كله |
+| `stats.html` أو `tests/stats.js` أو `partner/wire.js` | stats |
 | أي صفحة تانية (`index.html`، `quote.html`، ...) | smoke |
 | ملفات كلام بس (`.md`) | ولا حاجة |
 

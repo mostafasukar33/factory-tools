@@ -114,6 +114,10 @@ const srv = http.createServer((q, r) => {
   await measure('مكسب الفاتورة من ملخص المصنع (أول مرة من غير كاش)', `async () => { dataVer++; Overview.margin('mkt', todayISO(), [{name: 'خرطوم تجربة', unit: 'لفة', qty: 5, price: 50000}], 0); }`);
   await measure('متابعة الشريك بالتكلفة بعد كل حفظ', 'async () => { if (Partner.sync()) throw Error("المتابعة غيّرت حاجة من غير أي تعديل"); }');
   await measure('تجهيز ملخص الرابط المشفر', "async () => { JSON.stringify(Partner.summary(db.ivps.find(v => v.id === 'ip_spk'))); }");
+  /* أداة الإحصائيات بتتجهز في الخلفية بعد كل مزامنة فيها جديد: وقتها، وحجمها بعد الضغط والتشفير لازم يعدّي من السيرفر (1.6 مليون حرف) */
+  await measure('تجهيز أرقام أداة الإحصائيات', "async () => { window.__st = await (await import('./lib/stats-link.js')).build(); }");
+  const stLen = await A.evaluate(async () => { const w = await import('./partner/wire.js'), k = w.url64(w.random()); return (await (await w.channel(k, k)).sealZ(window.__st)).length; });
+global.__stLen = stLen;
   await measure('صفحة الشريك بالتكلفة', `async () => { history.replaceState(null, '', '#jrd/iv/ip_spk'); route(); await Promise.resolve(); if (!document.querySelector('#ptList .cth')) throw Error('صفحة الشريك مفتحتش'); }`);
 
   /* فتح البرنامج: من بعد كلمة السر لحد ما القايمة تظهر (فيها فك التشفير، وده ثابت ومقصود علشان الأمان) */
@@ -132,6 +136,7 @@ const srv = http.createServer((q, r) => {
   R.push(['فتح البرنامج بكلمة السر (من غير وقت كلمة السر الثابت ' + (kdf / 1000).toFixed(1) + ' ثانية)', Math.round(open - kdf), OPEN_LIMIT]);
   let fails = 0;
   for (const [n, ms, lim = LIMIT] of R) { const ok = ms <= lim; if (!ok) fails++; console.log(`  ${ok ? '✔' : '✖'} ${n}: ${(ms / 1000).toFixed(2)} ثانية${ok ? '' : ` (الحد ${lim / 1000} ثانية)`}`); }
+  { const n = global.__stLen, ok = n < 1550000; if (!ok) fails++; console.log(`  ${ok ? '✔' : '✖'} حجم أرقام الإحصائيات: ${Math.round(n / 1000)} ألف حرف (الحد 1550)`); }
   if (errs.length) { fails++; console.log('  ✖ أخطاء في الصفحة:', errs.slice(0, 3).join(' | ')); }
   await browser.close(); srv.close();
   console.log(fails ? `\n✖ ${fails} حاجة أبطأ من الحد` : '\n✔ كله أسرع من الحد');

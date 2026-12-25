@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#15130F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الإحصائيات">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>الإحصائيات - فلاش أون</title>
+<link rel="manifest" href="stats.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="lib/ui.css">
+<script>
+/* المظهر: نفس مفتاح باقي البرنامج (fo_ui)، قبل ما الصفحة تترسم */
+function uiGet() { try { return Object.assign({theme: 'auto', fs: '1'}, JSON.parse(localStorage.getItem('fo_ui') || '{}')); } catch (e) { return {theme: 'auto', fs: '1'}; } }
+function uiApply() { const u = uiGet(), r = document.documentElement; r.dataset.theme = u.theme === 'dark' || (u.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; r.style.setProperty('--z', u.fs); }
+uiApply();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', uiApply); } catch (e) {}
+</script>
+<!-- أداة الإحصائيات (بطلبه 25/12/2026): للفرجة بس. الأرقام بتيجي جاهزة ومتصنفة من الحسابات (lib/stats-link.js) متشفرة على سيرفر المصنع،
+     والصفحة دي بتفكها وتجمع وترسم. مفيهاش أي زرار بيسجل أو يعدل، ومبتلمسش قاعدة الحسابات خالص. -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+html,body{margin:0;overscroll-behavior-y:none}
+body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:var(--f2);line-height:1.5;min-height:100vh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--on-bar);padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
+.topR{display:flex;align-items:center;gap:10px;max-width:1240px;margin:auto}
+.topR h1{margin:0;font-size:var(--f3);font-weight:800;line-height:1.3}
+.topR small{display:block;font-size:var(--f1);font-weight:600;opacity:.75}
+.topR .sp{flex:1}
+.ib{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--on-bar) 12%,transparent)}
+.ib svg{width:21px;height:21px}
+.ib.run svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(-360deg)}}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:1240px;margin:auto;padding:12px 14px calc(92px + env(safe-area-inset-bottom));zoom:var(--z)}
+/* الفترة */
+.seg{display:grid;grid-template-columns:repeat(5,1fr);background:var(--row);border-radius:14px;padding:4px;gap:2px}
+.seg button{min-height:42px;border-radius:11px;font-weight:700;text-align:center;white-space:nowrap;color:var(--sub);font-size:var(--f1)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:800;box-shadow:var(--shadow)}
+.seg.n2{grid-template-columns:repeat(2,1fr);margin:0 14px 8px}.seg.n3{grid-template-columns:repeat(3,1fr);margin:0 14px 8px}
+.per{display:flex;align-items:center;justify-content:center;gap:4px;margin:6px 0 10px;font-weight:700}
+.per>span{min-width:190px;text-align:center}
+.per button{width:44px;height:40px;text-align:center;font-size:var(--f4);font-weight:700;border-radius:10px;color:var(--gold-d)}
+.per button:disabled{opacity:.25;cursor:default}
+/* الكارت الأسود */
+.hero{background:var(--bar);color:var(--on-bar);border-radius:20px;padding:16px 18px;margin-bottom:12px}
+.hero>button{display:block;width:100%}
+.hero .l{font-weight:700;opacity:.8}
+.hero .v{font-size:var(--f5);font-weight:900;line-height:1.3}
+.hero .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.hero .two>button{border-radius:14px;padding:9px 12px;background:color-mix(in srgb,var(--on-bar) 9%,transparent)}
+.hero .two b{display:block;font-size:var(--f4);font-weight:800;line-height:1.4}
+.hero .g{color:var(--on-green)}.hero .r{color:var(--on-red)}.hero .t{color:var(--on-tr)}.hero .a{color:var(--on-ah)}
+.n{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;font-weight:800}
+.n small{font-size:.8em;font-weight:700}
+.n.u{direction:rtl}
+/* المربعات */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media (max-width:759.98px){.tile:last-child:nth-child(odd){grid-column:1/-1}}
+.tile{background:var(--card);border-radius:16px;padding:11px 13px;box-shadow:var(--shadow2);min-width:0;display:block;width:100%}
+html[data-theme=dark] :is(.tile,.box){border:1px solid var(--line)}
+.tile span{display:block;font-weight:700;color:var(--sub)}
+.tile b{display:block;font-size:var(--f4);line-height:1.45;text-align:right}
+.tile b.n{direction:ltr;text-align:right}
+.tile b.lg{font-size:var(--f3);line-height:1.88}
+.tile b.u{direction:rtl}
+.tile em{font-style:normal;display:block;font-size:var(--f1);color:var(--sub);font-weight:600}
+.tile em b{display:inline;font-size:inherit;line-height:inherit;font-weight:800}
+.pnm{text-align:center;color:var(--sub);font-size:var(--f1);font-weight:600;margin:-8px 0 10px}
+.up{color:var(--green)!important}.dn{color:var(--red)!important}
+.neg{color:var(--red)}.pos{color:var(--green)}
+/* الأقسام */
+.cols{display:grid;gap:12px;align-items:start}
+.box{background:var(--card);border-radius:18px;box-shadow:var(--shadow2);overflow:hidden;min-width:0}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:13px 14px 8px}
+.bh h2{font-size:var(--f3);font-weight:800}
+.bh .n{font-size:var(--f3)}
+.nt{padding:0 14px 10px;color:var(--sub);font-size:var(--f1);font-weight:600}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;width:100%;padding:9px 14px;border-top:1px solid var(--line);min-height:50px}
+button.rw:active{background:var(--row)}
+.rw>span{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.rw>span small{display:block;color:var(--sub);font-size:var(--f1);font-weight:600}
+.rw>.n{font-size:var(--f3);text-align:left}
+.rw .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--row);margin-top:5px;overflow:hidden}
+.rw .bar i{display:block;height:100%;background:var(--gold);border-radius:3px 0 0 3px}
+.rw.tot{background:var(--row)}.rw.tot>span{font-weight:800}
+.all{display:block;width:100%;text-align:center;padding:12px;border-top:1px solid var(--line);font-weight:800;color:var(--gold-d)}
+.emp{padding:18px 14px;border-top:1px solid var(--line);color:var(--sub);text-align:center;font-weight:600}
+/* الرسم */
+.ch{padding:0 14px 12px}
+.rd{display:flex;flex-wrap:wrap;gap:0 16px;min-height:26px;font-weight:700;font-size:var(--f1);color:var(--sub)}
+.rd b{color:var(--ink);font-size:var(--f2)}
+.rd i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.plot{position:relative;display:flex;height:158px;margin-top:14px}.plot,.xl{margin-inline-end:58px}
+.plot .gl{position:absolute;inset-inline:0;height:1px;background:var(--line);pointer-events:none}
+.plot .gl.z{background:var(--field)}
+.plot .gl small{position:absolute;inset-inline-end:-58px;width:54px;text-align:left;top:-.6em;font-size:var(--f1);line-height:1.2;color:var(--sub);font-weight:600;white-space:nowrap}
+.plot button{position:relative;flex:1;min-width:0;height:100%}
+.plot button i{position:absolute;left:50%;transform:translateX(-50%);width:min(24px,calc(100% - 4px))}
+.plot button i.p{border-radius:4px 4px 0 0}.plot button i.m{border-radius:0 0 4px 4px}
+.plot button.on::before{content:'';position:absolute;inset:-4px 0;border-radius:8px;background:var(--row)}
+.xl{display:flex;margin-top:6px}.xl span{flex:1;min-width:0;text-align:center;font-size:var(--f1);color:var(--sub);font-weight:600;white-space:nowrap}
+/* التبويبات تحت (موبايل) وفوق (لاب) */
+.tabs{position:fixed;z-index:19;bottom:0;inset-inline:0;background:var(--bar);display:grid;grid-template-columns:repeat(6,1fr);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+.tabs button{color:var(--on-bar);opacity:.65;display:grid;justify-items:center;gap:1px;min-height:50px;align-content:center;font-size:var(--f1);font-weight:700;border-radius:12px;white-space:nowrap}
+.tabs svg{width:22px;height:22px}
+.tabs .on{opacity:1;color:var(--gold)}
+/* النافذة */
+#sh{position:fixed;inset:0;z-index:40;background:#0008;display:none;align-items:flex-end;justify-content:center}
+#sh.on{display:flex}
+.shb{background:var(--card);width:100%;max-width:620px;max-height:90dvh;border-radius:22px 22px 0 0;overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom);zoom:var(--z)}
+.shh{position:sticky;top:0;z-index:2;background:var(--card);display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.shh h2{flex:1;font-size:var(--f3);font-weight:800;min-width:0;overflow-wrap:anywhere}
+.shh button{width:42px;height:42px;border-radius:12px;background:var(--row);text-align:center;font-weight:800;flex:none}
+.shb .rw:first-child{border-top:0}.shb h3{padding:16px 14px 6px;font-size:var(--f2);font-weight:800;color:var(--gold-d)}
+.long .rw{content-visibility:auto;contain-intrinsic-size:auto 56px}
+/* أول مرة */
+.pin{max-width:380px;margin:9vh auto 0;text-align:center;display:grid;gap:14px;padding:0 10px}
+.pin img{width:84px;border-radius:18px;margin:auto}
+.pin h2{font-size:var(--f4);font-weight:800}
+.inp{width:100%;min-height:54px;border:1.5px solid var(--field);border-radius:14px;background:var(--card);text-align:center;font-weight:700;padding:6px 12px;-webkit-user-select:text;user-select:text}
+#pinI{font-size:var(--f4);letter-spacing:.2em}
+.btn{min-height:52px;border-radius:14px;background:var(--gold);color:#1C1A15;font-weight:800;text-align:center;width:100%}
+.btn.ln{background:var(--row);color:var(--ink)}
+.pad{padding:14px;display:grid;gap:10px}
+.pad label{font-weight:700}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;font-weight:700;width:100%}
+.tg b{color:var(--gold-d)}
+@media (min-width:760px){.tiles{grid-template-columns:repeat(3,1fr)}.tiles:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,1fr)}.hero .two{grid-template-columns:repeat(4,1fr)}#sh{align-items:center}.shb{border-radius:22px}}
+@media (min-width:1000px){
+  main{padding:16px 20px 40px}
+  .tabs{position:static;max-width:1240px;margin:8px auto 0;padding:0;background:none;grid-template-columns:repeat(6,1fr);gap:4px}
+  .tabs button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;font-size:var(--f2)}
+  .tabs .on{background:color-mix(in srgb,var(--on-bar) 12%,transparent)}
+  .cols{display:block;columns:2;column-gap:16px}.cols>.box{break-inside:avoid;margin-bottom:16px}.cols>.w{column-span:all}
+  .perW{display:grid;grid-template-columns:480px 1fr;align-items:center;margin-bottom:12px}.per{margin:0}
+  .plot{height:200px}
+  .tile{padding:14px 16px}
+}
+@media (prefers-reduced-motion:reduce){.ib.run svg{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="topR">
+  <a class="ib" href="./" aria-label="رجوع للرئيسية" style="color:inherit"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg></a>
+  <div><h1>الإحصائيات</h1><small id="st" role="status">…</small></div><span class="sp"></span>
+  <button class="ib" id="bRef" type="button" aria-label="هات آخر أرقام"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <button class="ib" id="bSet" type="button" aria-label="الإعدادات"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+</div><nav class="tabs" id="tabs" hidden></nav></header>
+<main id="m"></main>
+<div id="sh"><div class="shb" role="dialog" aria-modal="true" aria-labelledby="shT"></div></div>
+<script type="module">
+import {channel, request, lookupOf, unwrap} from './partner/wire.js';
+const BASE = window.__srvUrl || 'https://factory-sync.mostafasukar33.workers.dev/';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const LS = {get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); return true; } catch (e) { return false; } }};
+/* fo_stats_v1 = الصندوق والمفتاح (بعد أول رقم سري)، fo_stats_c = آخر أرقام وصلت متشفرة زي ما هي، fo_stats_ask = اطلب الرقم كل مرة */
+const KEY = 'fo_stats_v1', CACHE = 'fo_stats_c', ASK = 'fo_stats_ask';
+
+/* ---------- أرقام وتواريخ (الفلوس بالقرش زي الحسابات) ---------- */
+const N0 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0}), N2 = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}), NQ = new Intl.NumberFormat('en-US', {maximumFractionDigits: 1});
+const fmt = p => { p = Math.round(+p || 0); const a = Math.abs(p); return (p < 0 ? '-' : '') + (a % 100 ? N2 : N0).format(a / 100); };
+const mny = p => fmt(p).replace(/\.\d+$/, '<small>$&</small>');
+const num = (p, c = '') => `<b class="n ${c}">${mny(p)}</b>`;
+const raw = (t, c = '') => `<b class="n u ${c}">${t}</b>`;   // رقم ووحدته (كيلو، يوم)
+const short = p => { const a = Math.abs(p) / 100, s = p < 0 ? '-' : ''; return s + (a >= 1e6 ? NQ.format(a / 1e6) + ' مليون' : a >= 1000 ? N0.format(a / 1000) + ' ألف' : N0.format(a)); };
+const kgT = v => Math.abs(v) >= 1000 ? NQ.format(v / 1000) + ' طن' : N0.format(v) + ' كيلو';
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const dn = s => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5), iso = n => new Date(n * 864e5).toISOString().slice(0, 10), add = (s, n) => iso(dn(s) + n);
+const dmy = s => `<bdi dir="ltr">${+s.slice(8)}/${+s.slice(5, 7)}/${s.slice(0, 4)}</bdi>`;
+const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], WD = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const mName = m => MON[+m.slice(5, 7) - 1], mEnd = m => iso(dn(mAdd(m, 1) + '-01') - 1), mAdd = (m, n) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
+const dow = s => new Date(s + 'T00:00:00Z').getUTCDay(), wk = s => add(s, -((dow(s) + 1) % 7));   // الأسبوع سبت → جمعة
+const days = n => n === 0 ? 'النهارده' : n === 1 ? 'امبارح' : n === 2 ? 'من يومين' : `من ${n} ${n <= 10 ? 'أيام' : 'يوم'}`;
+
+/* ---------- الفترة ---------- */
+let D = null, per = 'month', off = 0, cf = '', ct = '', page = 'home', custSeg = 'all';
+function range() {
+  const t = today();
+  if (per === 'day') { const d = add(t, off), p = add(d, -1); return {f: d, t: d, pf: p, pt: p, pn: off ? 'اليوم اللي قبله' : 'امبارح', nm: (off ? '' : 'النهارده · ') + WD[dow(d)] + ' ' + dmy(d)}; }
+  if (per === 'week') { const f = add(wk(t), 7 * off), z = off ? add(f, 6) : t; return {f, t: z, pf: add(f, -7), pt: add(z, -7), pn: 'الأسبوع اللي قبله', nm: `من ${dmy(f)} لـ ${dmy(z)}`}; }
+  if (per === 'month') { const m = mAdd(t.slice(0, 7), off), q = mAdd(m, -1), z = off ? mEnd(m) : t; return {f: m + '-01', t: z, pf: q + '-01', pt: off ? mEnd(q) : q + '-' + pad(Math.min(+t.slice(8), +mEnd(q).slice(8))), pn: mName(q) + (off ? '' : ' لنفس اليوم'), nm: mName(m) + ' ' + m.slice(0, 4)}; }
+  if (per === 'year') { const y = +t.slice(0, 4) + off; return {f: y + '-01-01', t: off ? y + '-12-31' : t, pf: (y - 1) + '-01-01', pt: off ? (y - 1) + '-12-31' : add((y - 1) + '-' + (t.slice(5) === '02-29' ? '02-28' : t.slice(5)), 0), pn: (y - 1) + (off ? '' : ' لنفس اليوم'), nm: 'سنة ' + y}; }
+  const f = cf || t.slice(0, 8) + '01', z = ct || t, n = dn(z) - dn(f) + 1; return {f, t: z, pf: add(f, -n), pt: add(f, -1), pn: 'نفس المدة اللي قبلها', nm: `من ${dmy(f)} لـ ${dmy(z)}`};
+}
+
+/* ---------- الجمع. KIND زي KINDS في lib/stats-link.js، والمعادلات زي profitOf (الحسابات بتقارنهم قبل ما تبعت) ---------- */
+const INV = 0, RINV = 1, ADJ = 2, PAY = 3, PUR = 6, RPUR = 7, PPAY = 8;
+const KN = ['فاتورة', 'مرتجع', 'خصم أو تسوية', 'دفعة', 'شيك مرتجع', 'حركة قديمة', 'فاتورة شرا', 'مرتجع للمورد', 'دفعة للمورد'];
+let memo = new Map();
+const once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+const inc = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+const sup = p => D.parties[p][1] === 'sup';
+function agg(f, t) {
+  return once('a' + f + t, () => {
+    const a = dn(f), z = dn(t), r = {sales: 0, cs: 0, purch: 0, exp: 0, inc: 0, sal: 0, draw: 0, iv: 0, col: 0, paid: 0, ninv: 0, inv: 0, ret: 0, adj: 0, mkt: 0, site: 0, cust: new Map(), sup: new Map(), item: new Map(), cat: new Map(), incCat: new Map(), part: new Map(), cash: new Map(), cin: 0, cout: 0};
+    const P = (m, p) => m.get(p) || m.set(p, {s: 0, c: 0, n: 0}).get(p);
+    for (const [d, p, k, v, , L] of D.e) {
+      if (d < a || d > z) continue;
+      if (sup(p)) { const o = P(r.sup, p); if (k === PPAY) { r.paid += v; o.c += v; } else { o.s -= v; if (k === PUR || k === RPUR || k === ADJ) r.purch -= v; } continue; }
+      const o = P(r.cust, p);
+      if (k === PAY) { r.col -= v; o.c -= v; } else o.s += v;
+      if (k < 3) { r.sales += v; r[D.parties[p][1]] += v; }
+      if (k === INV) { r.ninv++; r.inv += v; o.n++; } else if (k === RINV) r.ret -= v; else if (k === ADJ) r.adj -= v;
+      if (L) for (let i = 0; i < L.length; i += 3) { const x = r.item.get(L[i]) || r.item.set(L[i], {q: 0, v: 0}).get(L[i]); x.q += L[i + 1]; x.v += L[i + 2]; }
+    }
+    for (const [d, k, c, v] of D.x) { if (d < a || d > z) continue; r[['exp', 'inc', 'cs', 'sal', 'draw'][k]] += v; if (k === 0) inc(r.cat, c, v); else if (k === 1) inc(r.incCat, c, v); else if (k > 2) inc(r.part, c, v); }
+    for (const [d, v] of D.iv) if (d >= a && d <= z) r.iv += v;
+    for (const [d, g, , v] of D.m) { if (d < a || d > z) continue; inc(r.cash, g, v); if (g < 4) r.cin += v; else r.cout += v; }
+    r.sales += r.cs; r.net = r.sales + r.inc - r.purch - r.exp - r.sal;
+    return r;
+  });
+}
+/* آخر 12 شهر (من أول شهر فيه شغل) */
+const months = () => once('mo', () => { const n = today().slice(0, 7), first = D.e.concat(D.x).reduce((a, r) => Math.min(a, r[0]), 1e9), out = []; for (let i = -11; i <= 0; i++) { const m = mAdd(n, i); if (first < 1e9 && mEnd(m) >= iso(first)) out.push(m); } return out.length ? out : [n]; });
+const mAgg = m => agg(m + '-01', m === today().slice(0, 7) ? today() : mEnd(m));
+/* آخر دفعة وعادة الدفع: نفس payInfo في الحسابات بالظبط */
+const people = () => once('pp', () => {
+  const t = dn(today()), M = D.parties.map((p, i) => ({i, name: p[0], sec: p[1], bal: p[2], del: p[3], pay: new Set(), inv: new Set()}));
+  for (const [d, p, k] of D.e) { if (k === PAY) M[p].pay.add(d); else if (k === INV) M[p].inv.add(d); }
+  for (const p of M) {
+    const ds = [...p.pay].sort((a, b) => a - b).slice(-6), iv = [...p.inv].sort((a, b) => a - b).slice(-6);
+    if (ds.length) { p.ago = Math.max(0, t - ds.at(-1)); p.avg = ds.length >= 3 ? Math.round((ds.at(-1) - ds[0]) / (ds.length - 1)) : 0; p.late = p.sec !== 'sup' && !p.del && p.bal > 0 && (p.avg ? p.ago > Math.max(p.avg * 1.5, 7) : p.ago > 30); }
+    if (iv.length) { p.iago = Math.max(0, t - iv.at(-1)); p.iavg = iv.length >= 3 ? Math.round((iv.at(-1) - iv[0]) / (iv.length - 1)) : 0; p.stop = p.sec !== 'sup' && !p.del && p.iavg > 0 && p.iago > Math.max(p.iavg * 2, 21) && p.iago <= 365; }
+  }
+  return M;
+});
+const facIn = R => once('f' + R.f + R.t, () => {
+  const a = dn(R.f), z = dn(R.t), r = {raw: 0, kg: 0, out: 0, by: new Map(), sup: new Map(), type: new Map(), list: []};
+  for (const x of D.fac.raw) { if (x[0] < a || x[0] > z) continue; r.raw += x[4]; r.kg += x[3]; r.list.push(x); const o = r.by.get(x[5]) || r.by.set(x[5], {kg: 0, v: 0}).get(x[5]); o.kg += x[3]; o.v += x[4]; }
+  for (const [d, k, kg, v] of D.fac.sold) { if (d < a || d > z) continue; r.out += kg; const o = r.type.get(k) || r.type.set(k, {kg: 0, v: 0}).get(k); o.kg += kg; o.v += v; }
+  return r;
+});
+
+/* ---------- قطع الشاشة ---------- */
+/* تحت كل رقم: زاد أو قلّ كام في المية، وكان كام في الفترة اللي قبلها (اسمها مكتوب مرة واحدة فوق، R.pn). sh = طريقة كتابة القديم */
+const cmp = (x, y, good, pn, sh = short) => { if (!y) return '<em>قبلها: مفيش</em>'; if (Math.round(x) === Math.round(y)) return '<em>زي اللي قبلها</em>'; const up = x > y, p = Math.round(Math.abs(x - y) * 100 / Math.abs(y)); return `<em><b class="${good ? (up === good > 0 ? 'up' : 'dn') : ''}">${up ? '▲' : '▼'} ${p > 999 ? '' : p + '%'}</b> كان ${sh(y)}</em>`; };
+const tile = (l, v, sub = '', act = '', html = '') => { const s = html || mny(v), u = /[\u0600-\u06FF]/.test(html) ? ' u' : '', len = s.replace(/<[^>]*>/g, '').length; return `<button type="button" class="tile" ${act ? `data-a="${act}"` : ''}><span>${l}</span><b class="n${u}${len > 11 ? ' lg' : ''}${v < 0 ? ' neg' : ''}">${s}</b>${sub}</button>`; };
+const row = (name, val, sub = '', act = '', share = null, cls = '') => `<${act ? 'button type="button"' : 'div'} class="rw ${cls}" ${act ? `data-a="${act}"` : ''}><span>${name}${sub ? `<small>${sub}</small>` : ''}</span>${val}${share == null ? '' : `<span class="bar"><i style="width:${Math.max(1, Math.min(100, share * 100))}%"></i></span>`}</${act ? 'button' : 'div'}>`;
+const box = (h, body, o = {}) => `<section class="box ${o.w ? 'w' : ''}"><div class="bh"><h2>${h}</h2>${o.tot == null ? '' : num(o.tot, o.tot < 0 ? 'neg' : '')}</div>${o.nt ? `<p class="nt">${o.nt}</p>` : ''}${body || `<div class="emp">${o.no || 'مفيش حركات في الفترة دي'}</div>`}${o.all ? `<button type="button" class="all" data-a="${o.all}">${o.allT || 'الكل ‹'}</button>` : ''}</section>`;
+const top = (rows, n = 7) => rows.slice(0, n).join('');
+const maxOf = (l, f) => Math.max(1, ...l.map(x => Math.abs(f(x))));
+/* أعمدة بالشهور. ser = [{n اسم, c لون, v قيم بالقرش}]. لو سلسلتين: الأولى فوق الخط والتانية تحته، فالمكان بيفرّق مش اللون بس */
+let charts = {};
+function chart(id, h, ms, ser, o = {}) {
+  const two = ser.length > 1, up = ser[0].v.map(v => Math.max(0, v)), dw = two ? ser[1].v.map(v => Math.max(0, v)) : ser[0].v.map(v => Math.max(0, -v));
+  const nice = v => { if (!v) return 0; const b = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 7.5, 10].find(k => k * b >= v) * b; }, U = nice(Math.max(...up)), W = nice(Math.max(...dw)), T = U + W || 1, z = W / T * 100;
+  charts[id] = {ms, ser, two}; const g = (b, t, c = '') => `<div class="gl ${c}" style="bottom:${b}%"><small>${t}</small></div>`;
+  return box(h, `<div class="ch" data-ch="${id}"><div class="rd"></div><div class="plot">${U ? g(100, short(U)) : ''}${W ? g(0, short(two ? W : -W)) : ''}${g(z, '', 'z')}${ms.map((m, i) => `<button type="button" data-i="${i}" aria-label="${mName(m)} ${ser.map(s => s.n + ' ' + fmt(s.v[i])).join('، ')}">${up[i] ? `<i class="p" style="bottom:${z}%;height:${up[i] / T * 100}%;background:${ser[0].c}"></i>` : ''}${dw[i] ? `<i class="m" style="top:${100 - z}%;height:${dw[i] / T * 100}%;background:${two ? ser[1].c : 'var(--red)'}"></i>` : ''}</button>`).join('')}</div><div class="xl">${ms.map(m => `<span>${ms.length > 7 ? +m.slice(5) : mName(m)}</span>`).join('')}</div></div>`, {w: o.w, all: 'tbl:' + id, allT: 'الأرقام شهر بشهر ‹'});
+}
+function pick(el, i) {
+  const c = charts[el.dataset.ch]; if (!c) return;
+  [...el.querySelectorAll('.plot button')].forEach((b, k) => b.classList.toggle('on', k === i));
+  el.querySelector('.rd').innerHTML = `<span>${mName(c.ms[i])} ${c.ms[i].slice(0, 4)}</span>` + c.ser.map(s => `<span>${c.two ? `<i style="background:${s.c}"></i>` : ''}${s.n} <b class="n">${mny(s.v[i])}</b></span>`).join('');
+}
+
+/* ---------- الصفحات ---------- */
+const TABS = [['home', 'الملخص', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['sales', 'المبيعات', '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11L21 7H6"/>'], ['money', 'الفلوس', '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'], ['cust', 'العملاء', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'], ['sup', 'الموردين', '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'], ['fac', 'المصنع', '<path d="M2 20V9l6 4V9l6 4V5h6v15z"/><path d="M6 17h2M11 17h2M16 17h2"/>']];
+const old = () => D.day !== today() ? `محسوبة يوم ${dmy(D.day)}` : '';
+const bills = n => n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n + (n < 11 ? ' فواتير' : ' فاتورة');
+const custRows = (r, by = 's') => { const l = [...r.cust].filter(x => x[1][by] > 0).sort((a, b) => b[1][by] - a[1][by]), T = l.reduce((n, x) => n + x[1][by], 0), mx = maxOf(l, x => x[1][by]); return l.map(([p, o]) => row(esc(D.parties[p][0]), num(o[by]), `${Math.round(o[by] * 100 / T)}%${by === 's' && o.n ? ` · ${bills(o.n)}` : ''}`, 'p:' + p, o[by] / mx)); };
+const itemRows = r => { const l = [...r.item].filter(x => x[1].v).sort((a, b) => b[1].v - a[1].v), mx = maxOf(l, x => x[1].v); return l.map(([i, o]) => row(esc(D.items[i][0] || 'من غير اسم'), num(o.v, o.v < 0 ? 'neg' : ''), `${NQ.format(o.q)} ${esc(D.items[i][1])}${o.q ? ` · متوسط ${fmt(o.v / o.q)}` : ''}`, 'i:' + i, Math.max(0, o.v) / mx)); };
+const mapRows = (m, act) => { const l = [...m].sort((a, b) => b[1] - a[1]), T = l.reduce((n, x) => n + x[1], 0), mx = maxOf(l, x => x[1]); return l.map(([k, v]) => row(esc(D.S[k]), num(v), T ? Math.round(v * 100 / T) + '%' : '', act + ':' + k, v / mx)); };
+const profitRows = a => row('المبيعات بعد المرتجع والخصم', num(a.sales)) + (a.inc ? row('إيرادات تانية', num(a.inc)) : '') + row('المشتريات', num(-a.purch)) + row('المصروفات', num(-a.exp), '', 'xc') + (a.sal ? row('مرتبات الشركاء', num(-a.sal)) : '') + row('صافي الربح', num(a.net, a.net < 0 ? 'neg' : 'pos'), '', '', null, 'tot') + (a.draw ? row('مسحوبات الشركاء', num(-a.draw)) : '') + (a.iv ? row('أرباح المساهمين', num(-a.iv)) : '') + (a.draw || a.iv ? row('الباقي بعدهم', num(a.net - a.draw - a.iv), '', '', null, 'tot') : '');
+const PNOTE = 'المبيعات ناقص المشتريات والمصروفات في نفس الفترة، من غير فرق المخزون. لو اشتريت خامة كتير ولسه ماتباعتش، الربح هيبان أقل.';
+const VIEW = {
+  home(a, b, R) {
+    const n = D.now, ms = months();
+    return `<div class="hero"><button type="button" data-a="go:money"><span class="l">الفلوس اللي في المصنع دلوقتي</span><div class="v n" style="text-align:right">${mny(n.me + n.mk)}</div></button>
+      <div class="two">${n.has ? `<button type="button" data-a="go:money"><span class="t">${esc(D.names[0])}</span><b class="n" style="text-align:right">${mny(n.me)}</b></button><button type="button" data-a="go:money"><span class="a">${esc(D.names[1])}</span><b class="n" style="text-align:right">${mny(n.mk)}</b></button>` : ''}
+      <button type="button" data-a="go:cust"><span class="g">ليك عند العملاء</span><b class="n" style="text-align:right">${mny(n.mkt + n.site)}</b></button><button type="button" data-a="go:sup"><span class="r">عليك للموردين</span><b class="n" style="text-align:right">${mny(n.sup)}</b></button></div></div>
+      ${n.wait ? `<p class="nt">فيه ${n.wait} حركة من ${esc(D.names[1])} لسه في الوارد، ومش محسوبة هنا.</p>` : ''}
+      <div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1, R.pn), 'go:sales')}${tile('اتحصّل من العملاء', a.col, cmp(a.col, b.col, 1, R.pn), 'col')}${tile(a.net < 0 ? 'صافي الخسارة' : 'صافي الربح', a.net, cmp(a.net, b.net, 1, R.pn), 'profit')}
+      ${tile('المشتريات', a.purch, cmp(a.purch, b.purch, 0, R.pn), 'go:sup')}${tile('اتدفع للموردين', a.paid, cmp(a.paid, b.paid, 0, R.pn), 'paid')}${tile('المصروفات', a.exp, cmp(a.exp, b.exp, -1, R.pn), 'xc')}</div>
+      <div class="cols">${chart('s', 'المبيعات شهر بشهر', ms, [{n: 'المبيعات', c: 'var(--gold)', v: ms.map(m => mAgg(m).sales)}])}${chart('p', 'صافي الربح شهر بشهر', ms, [{n: 'صافي الربح', c: 'var(--green)', v: ms.map(m => mAgg(m).net)}])}</div>`;
+  },
+  sales(a, b, R) {
+    const ms = months(), c = custRows(a), it = itemRows(a), T = a.sales || 1;
+    return `<div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1, R.pn))}${tile('عدد الفواتير', a.ninv, cmp(a.ninv, b.ninv, 1, R.pn, v => N0.format(v)), '', N0.format(a.ninv))}${tile('متوسط الفاتورة', a.ninv ? a.inv / a.ninv : 0, a.ninv && b.ninv ? cmp(a.inv / a.ninv, b.inv / b.ninv, 1, R.pn) : '')}${tile('المرتجعات', a.ret, cmp(a.ret, b.ret, -1, R.pn), a.ret ? 'ret' : '')}</div>
+      <div class="cols">${box('البيع راح فين', [['عملاء السوق', a.mkt], ['عملاء المواقع', a.site], ['بيع كاش من المصنع', a.cs]].filter(x => x[1]).map(x => row(x[0], num(x[1]), Math.round(x[1] * 100 / T) + '%', '', x[1] / T)).join(''), {tot: a.sales, nt: a.adj ? `بعد خصومات ${fmt(a.adj)}` : ''})}
+      ${chart('s', 'المبيعات شهر بشهر', ms, [{n: 'المبيعات', c: 'var(--gold)', v: ms.map(m => mAgg(m).sales)}])}
+      ${box('أكتر العملاء شرا', top(c), {all: c.length > 7 ? 'custAll' : ''})}${box('أكتر الأصناف بيع', top(it), {all: it.length > 7 ? 'itemAll' : '', nt: D.cut && R.f < D.cut ? `الأصناف من ${dmy(D.cut)} بس` : ''})}</div>`;
+  },
+  money(a, b, R) {
+    const n = D.now, ms = months(), C = k => [...a.cash].filter(x => k ? x[0] < 4 : x[0] > 3).sort((x, y) => y[1] - x[1]), q = D.liq, x = mapRows(a.cat, 'cat');
+    const cr = l => { const mx = maxOf(l, z => z[1]); return l.map(([g, v]) => row(D.cash[g], num(v), '', 'cash:' + g, v / mx)).join(''); };
+    return `<div class="tiles">${tile('دخل', a.cin, cmp(a.cin, b.cin, 1, R.pn))}${tile('طلع', a.cout, cmp(a.cout, b.cout, 0, R.pn))}${tile('الفرق', a.cin - a.cout, '<em>دخل ناقص طلع</em>')}</div>
+      <div class="cols">${box('الفلوس موجودة فين دلوقتي', n.vaults.filter(v => v[1] || n.vaults.length < 3).map(v => row(esc(v[0]), num(v[1], v[1] < 0 ? 'neg' : ''))).join('') + (n.has ? row('مع ' + esc(D.names[1]), num(n.mk, n.mk < 0 ? 'neg' : '')) : ''), {tot: n.me + n.mk})}
+      ${q ? box('السيولة لحد الجمعة', (q.weeks ? row(q.available < 0 ? 'المحجوز أكتر من اللي معاك بـ' : 'تقدر تدفع للموردين', num(Math.abs(q.available), q.available < 0 ? 'neg' : 'pos'), '', '', null, 'tot') : '') + row('مصاريف متوقعة', num(q.spend)) + row('أقساط وجمعيات', num(q.held + q.guess), '', q.pending.length ? 'pend' : '') + row('احتياطي', num(q.reserve)) + (q.weeks ? row(q.balance < 0 ? 'عجز متوقع' : 'فائض متوقع', num(Math.abs(q.balance), q.balance < 0 ? 'neg' : 'pos'), 'بعد دفعات الموردين المعتادة ' + fmt(q.need)) : ''), {nt: old()}) : ''}
+      ${box('دخل منين', cr(C(1)), {tot: a.cin})}${box('طلع في إيه', cr(C(0)), {tot: a.cout, nt: 'كل اللي خرج من الخزن، فممكن يزيد عن مصروفات الأرباح (زي الفلوس اللي بتروح لحسن أو الجمعيات).'})}
+      ${chart('c', 'دخل وطلع شهر بشهر', ms, [{n: 'دخل', c: 'var(--green)', v: ms.map(m => mAgg(m).cin)}, {n: 'طلع', c: 'var(--red)', v: ms.map(m => mAgg(m).cout)}])}
+      ${box('المصروفات بالبند', top(x, 8), {tot: a.exp, all: x.length > 8 ? 'xc' : ''})}${a.part.size ? box('الشركاء خدوا كام', mapRows(a.part, 'part').join(''), {tot: a.sal + a.draw, nt: 'مرتبات ومسحوبات'}) : ''}</div>`;
+  },
+  cust(a, b, R) {
+    const P = people(), n = D.now, L = P.filter(p => p.sec !== 'sup' && !p.del && p.bal && (custSeg === 'all' || p.sec === custSeg)).sort((x, y) => y.bal - x.bal), mx = maxOf(L, p => p.bal), late = P.filter(p => p.late).sort((x, y) => y.bal - x.bal);
+    const y = agg(add(today(), -365), today()), stop = P.filter(p => p.stop).sort((p, q) => (y.cust.get(q.i)?.s || 0) - (y.cust.get(p.i)?.s || 0));
+    const lt = late.map(p => row(esc(p.name), num(p.bal), `آخر دفعة ${days(p.ago)}${p.avg ? ` · عادته كل ${p.avg} يوم` : ''}`, 'p:' + p.i)), so = stop.map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i));
+    const all = L.map(p => row(esc(p.name), num(p.bal, p.bal < 0 ? 'neg' : ''), p.bal < 0 ? 'ليه عندنا' : p.ago == null ? 'مدفعش قبل كده' : 'آخر دفعة ' + days(p.ago), 'p:' + p.i, Math.max(0, p.bal) / mx)), co = custRows(a, 'c');
+    return `<div class="tiles">${tile('ليك عندهم دلوقتي', n.mkt + n.site, `<em>السوق ${short(n.mkt)} · المواقع ${short(n.site)}</em>`)}${tile('متأخرين في الدفع', late.length, `<em>عليهم ${short(late.reduce((s, p) => s + p.bal, 0))}</em>`, late.length ? 'late' : '', N0.format(late.length))}${tile('اتحصّل', a.col, cmp(a.col, b.col, 1, R.pn), 'col')}${tile('اشتروا بـ', a.sales - a.cs, cmp(a.sales - a.cs, b.sales - b.cs, 1, R.pn), 'custAll')}</div>
+      <div class="cols">${box('متأخرين في الدفع', top(lt), {nt: 'عليهم فلوس وعدّوا الميعاد اللي متعودين يدفعوا فيه.', no: 'مفيش حد متأخر', all: lt.length > 7 ? 'late' : ''})}${box('وقفوا شرا', top(so), {nt: 'بقالهم ضعف المدة المعتادة من غير فاتورة. الرقم = اشتروا بكام في آخر سنة.', no: 'مفيش حد وقف', all: so.length > 7 ? 'stop' : ''})}
+      <section class="box"><div class="bh"><h2>كل واحد عليه كام</h2>${num(L.reduce((s, p) => s + p.bal, 0))}</div><div class="seg n3">${[['all', 'الكل'], ['mkt', 'السوق'], ['site', 'المواقع']].map(([k, t]) => `<button type="button" data-a="seg:${k}" class="${custSeg === k ? 'on' : ''}">${t}</button>`).join('')}</div>${top(all, 12) || '<div class="emp">مفيش أرصدة</div>'}${all.length > 12 ? '<button type="button" class="all" data-a="balAll">الكل ‹</button>' : ''}</section>
+      ${box('مين دفع في الفترة دي', top(co, 12), {tot: a.col, all: co.length > 12 ? 'col' : ''})}</div>`;
+  },
+  sup(a, b, R) {
+    const P = people(), n = D.now, L = P.filter(p => p.sec === 'sup' && !p.del && p.bal).sort((x, y) => x.bal - y.bal), mx = maxOf(L, p => p.bal), ms = months();
+    const all = L.map(p => row(esc(p.name), num(-p.bal, p.bal > 0 ? 'neg' : ''), p.bal > 0 ? 'لينا عنده' : '', 'p:' + p.i, Math.max(0, -p.bal) / mx)), mv = supRows(a);
+    return `<div class="tiles">${tile('عليك ليهم دلوقتي', n.sup)}${tile('سحبت منهم', a.purch, cmp(a.purch, b.purch, 0, R.pn))}${tile('دفعت لهم', a.paid, cmp(a.paid, b.paid, 0, R.pn), 'paid')}${tile(a.purch > a.paid ? 'الدين زاد' : 'الدين قلّ', Math.abs(a.purch - a.paid), '<em>في الفترة دي</em>')}</div>
+      <div class="cols">${box('عليك كام لكل واحد', top(all, 12), {tot: L.reduce((s, p) => s - p.bal, 0), no: 'مفيش عليك حاجة', all: all.length > 12 ? 'supAll' : ''})}${box('سحبت ودفعت في الفترة دي', top(mv, 12), {nt: 'الرقم = سحبت منه بكام، وتحت الاسم دفعت له كام.', all: mv.length > 12 ? 'supMv' : ''})}
+      ${chart('u', 'سحبت ودفعت شهر بشهر', ms, [{n: 'سحبت', c: 'var(--gold)', v: ms.map(m => mAgg(m).purch)}, {n: 'دفعت', c: 'var(--tr)', v: ms.map(m => mAgg(m).paid)}], {w: 1})}</div>`;
+  },
+  fac(a, b, R) {
+    const ms = months(), F = D.fac; let h = '';
+    if (F) {
+      const x = facIn(R), y = facIn({f: R.pf, t: R.pt}), c = F.cost, by = [...x.by].sort((p, q) => q[1].v - p[1].v), ty = [...x.type].filter(z => z[1].kg).sort((p, q) => q[1].kg - p[1].kg), mk = maxOf(ty, z => z[1].kg), mv = maxOf(by, z => z[1].v);
+      h = `${box('تكلفة الكيلو', (c.mixes.some(m => m[3] != null) ? c.mixes.filter(m => m[3] != null) : c.mixes).map(m => row(esc(m[0]), num(m[1] ?? m[2]), (m[3] != null ? `بيتباع بمتوسط ${fmt(m[3])}` : 'مفيش بيع بوزن معروف') + (m[2] != null && m[2] !== m[1] ? ` · متوسط التكلفة ${fmt(m[2])}` : ''))).join('') + (c.load != null ? row('منها مصاريف المصنع على الكيلو', num(c.load), '', 'cost', null, 'tot') : ''), {nt: 'بأسعار الخامة النهارده ومصاريف آخر 60 يوم. تقدير. ' + old(), no: 'البيانات مش كفاية'})}
+        ${box('الخامات اللي اتشرت', by.map(([k, o]) => row(esc(F.mats[k]), num(o.v), o.kg ? `${kgT(o.kg)} · الكيلو ${fmt(o.v / o.kg)}` : '', 'raw:' + k, Math.max(0, o.v) / mv)).join(''), {tot: x.raw, nt: R.f < F.from ? `من ${dmy(F.from)} بس` : ''})}
+        ${box('خرج من المصنع بالوزن', ty.map(([k, o]) => row(esc(F.types[k]), raw(kgT(o.kg)), o.v ? `الكيلو اتباع بـ ${fmt(o.v / o.kg)}` : '', '', o.kg / mk)).join(''), {nt: 'البيع اللي وزنه معروف بس. ' + (y.out ? `الفترة اللي قبلها ${kgT(y.out)}.` : '')})}
+        ${F.stock ? box('المخزون التقديري', (kgT(F.stock[0]) === kgT(F.stock[1]) ? row('موجود حوالي', raw(kgT(F.stock[0]))) : row('أقل تقدير', raw(kgT(F.stock[0]))) + row('أعلى تقدير', raw(kgT(F.stock[1])))), {nt: `تقدير من آخر عدّ يوم ${F.stock[2] ? dmy(F.stock[2]) : '—'}. ${old()}`}) : ''}`;
+    }
+    const x = F && facIn(R), y = F && facIn({f: R.pf, t: R.pt});
+    return `<div class="tiles">${tile(a.net < 0 ? 'صافي الخسارة' : 'صافي الربح', a.net, cmp(a.net, b.net, 1, R.pn), 'profit')}${F ? tile('اشتريت خامات', x.raw, cmp(x.raw, y.raw, 0, R.pn)) + tile('خرج بالوزن', x.out, cmp(x.out, y.out, 1, R.pn, kgT), '', kgT(x.out)) : ''}</div>
+      <div class="cols">${box('الربح جه منين', profitRows(a), {nt: PNOTE})}${chart('p', 'صافي الربح شهر بشهر', ms, [{n: 'صافي الربح', c: 'var(--green)', v: ms.map(m => mAgg(m).net)}])}${h}</div>`;
+  }
+};
+const supRows = r => { const l = [...r.sup].filter(x => x[1].s || x[1].c).sort((x, y) => y[1].s - x[1].s || y[1].c - x[1].c); return l.map(([p, o]) => row(esc(D.parties[p][0]), num(o.s, o.s < 0 ? 'neg' : ''), 'دفعت له ' + fmt(o.c), 'p:' + p)); };
+
+/* ---------- النوافذ (التفاصيل). كل نافذة [العنوان، المحتوى] وبتترسم من جديد لو وصلت أرقام جديدة ---------- */
+const moves = (l, n = 400) => l.sort((a, b) => b[0] - a[0]).slice(0, n).map(x => row(x[1], x[2], x[3], x[4] || '')).join('') + (l.length > n ? `<div class="emp">آخر ${n} حركة من ${N0.format(l.length)}</div>` : '') || '<div class="emp">مفيش حركات في الفترة دي</div>';
+const within = f => { const R = range(), a = dn(R.f), z = dn(R.t); return f.filter(x => x[0] >= a && x[0] <= z); };
+const day = d => dmy(iso(d));
+const SHEET = {
+  profit: () => ['الربح جه منين', `<p class="nt" style="padding-top:12px">${PNOTE}</p>` + profitRows(agg(range().f, range().t))],
+  xc: () => ['المصروفات بالبند', mapRows(agg(range().f, range().t).cat, 'cat').join('') || '<div class="emp">مفيش مصروفات في الفترة دي</div>'],
+  custAll: () => ['العملاء اشتروا بكام', custRows(agg(range().f, range().t)).join('')],
+  itemAll: () => ['الأصناف اتباعت بكام', itemRows(agg(range().f, range().t)).join('')],
+  col: () => ['مين دفع', custRows(agg(range().f, range().t), 'c').join('') || '<div class="emp">مفيش تحصيل في الفترة دي</div>'],
+  supMv: () => ['سحبت ودفعت', supRows(agg(range().f, range().t)).join('')],
+  paid: () => ['دفعات الموردين', moves(within(D.e).filter(x => x[2] === PPAY).map(x => [x[0], esc(D.parties[x[1]][0]), num(x[3]), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), 'p:' + x[1]]))],
+  ret: () => ['المرتجعات', moves(within(D.e).filter(x => x[2] === RINV).map(x => [x[0], esc(D.parties[x[1]][0]), num(-x[3]), day(x[0]), 'p:' + x[1]]))],
+  late: () => ['متأخرين في الدفع', people().filter(p => p.late).sort((x, y) => y.bal - x.bal).map(p => row(esc(p.name), num(p.bal), `آخر دفعة ${days(p.ago)}${p.avg ? ` · عادته كل ${p.avg} يوم` : ''}`, 'p:' + p.i)).join('')],
+  stop: () => { const y = agg(add(today(), -365), today()); return ['وقفوا شرا', people().filter(p => p.stop).sort((p, q) => (y.cust.get(q.i)?.s || 0) - (y.cust.get(p.i)?.s || 0)).map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i)).join('')]; },
+  balAll: () => ['كل واحد عليه كام', people().filter(p => p.sec !== 'sup' && !p.del && p.bal && (custSeg === 'all' || p.sec === custSeg)).sort((x, y) => y.bal - x.bal).map(p => row(esc(p.name), num(p.bal, p.bal < 0 ? 'neg' : ''), p.bal < 0 ? 'ليه عندنا' : p.ago == null ? 'مدفعش قبل كده' : 'آخر دفعة ' + days(p.ago), 'p:' + p.i)).join('')],
+  supAll: () => ['عليك كام لكل واحد', people().filter(p => p.sec === 'sup' && !p.del && p.bal).sort((x, y) => x.bal - y.bal).map(p => row(esc(p.name), num(-p.bal, p.bal > 0 ? 'neg' : ''), p.bal > 0 ? 'لينا عنده' : '', 'p:' + p.i)).join('')],
+  pend: () => ['أقساط وجمعيات لحد الجمعة', D.liq.pending.map(x => row(esc(x[0]), num(x[2]), dmy(x[1]))).join('')],
+  cost: () => ['مصاريف المصنع في آخر 60 يوم', D.fac.cost.parts.sort((a, b) => b[1] - a[1]).map(x => row(esc(x[0]), num(x[1]), D.fac.cost.out ? `على الكيلو ${fmt(x[1] / D.fac.cost.out)}` : '')).join('') + row('الإجمالي', num(D.fac.cost.total), '', '', null, 'tot') + (D.fac.months.length ? '<h3>مصاريف الكيلو شهر بشهر</h3>' + D.fac.months.slice().reverse().map(m => row(mName(m[0]) + ' ' + m[0].slice(0, 4), m[2] == null ? raw('—') : num(m[2]), 'خرج ' + kgT(m[1]))).join('') : '')],
+  cat: k => [esc(D.S[k]), moves(within(D.x).filter(x => x[1] === 0 && x[2] === +k).map(x => [x[0], esc(D.S[x[4]] || D.S[k]), num(x[3]), day(x[0])]))],
+  part: k => [esc(D.S[k]), moves(within(D.x).filter(x => x[1] > 2 && x[2] === +k).map(x => [x[0], x[1] === 3 ? 'مرتب' : 'مسحوبات', num(x[3]), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : '')]))],
+  cash: g => [D.cash[g], moves(within(D.m).filter(x => x[1] === +g).map(x => [x[0], esc(x[4] >= 0 ? D.parties[x[4]][0] : D.S[x[5]]), num(x[3]), day(x[0]) + (x[2] ? ' · ' + esc(D.names[1]) : ''), x[4] >= 0 ? 'p:' + x[4] : '']))],
+  raw: k => [esc(D.fac.mats[k]), moves(within(D.fac.raw).filter(x => x[5] === +k).map(x => [x[0], esc(D.S[x[2]]), num(x[4]), [x[1] >= 0 ? esc(D.parties[x[1]][0]) : '', day(x[0]), x[3] ? kgT(x[3]) + ' · الكيلو ' + fmt(x[4] / x[3]) : ''].filter(Boolean).join(' · ')]))],
+  tbl: id => { const c = charts[id]; return ['شهر بشهر', c.ms.map((m, i) => i).reverse().map(i => c.two ? `<h3>${mName(c.ms[i])} ${c.ms[i].slice(0, 4)}</h3>` + c.ser.map(s => row(s.n, num(s.v[i]))).join('') : row(mName(c.ms[i]) + ' ' + c.ms[i].slice(0, 4), num(c.ser[0].v[i], c.ser[0].v[i] < 0 ? 'neg' : ''))).join('')]; },
+  i(k) {
+    const by = new Map(); let q = 0, v = 0;
+    for (const [, p, kd, , , L] of within(D.e)) if (L && kd < 2) for (let i = 0; i < L.length; i += 3) if (L[i] === +k) { const o = by.get(p) || by.set(p, [0, 0]).get(p); o[0] += L[i + 1]; o[1] += L[i + 2]; q += L[i + 1]; v += L[i + 2]; }
+    const u = esc(D.items[k][1]);
+    return [esc(D.items[k][0]), row('اتباع', raw(NQ.format(q) + (u ? ` <small>${u}</small>` : ''))) + row('بكام', num(v)) + (q ? row('متوسط السعر', num(v / q)) : '') + '<h3>مين اشتراه</h3>' + [...by].sort((a, b) => b[1][1] - a[1][1]).map(([p, o]) => row(esc(D.parties[p][0]), num(o[1]), `${NQ.format(o[0])} ${u}`, 'p:' + p)).join('')];
+  },
+  p(k) {
+    k = +k; const p = people()[k], R = range(), s = p.sec === 'sup', o = agg(R.f, R.t)[s ? 'sup' : 'cust'].get(k) || {s: 0, c: 0}, it = new Map();
+    for (const [, q, kd, , , L] of within(D.e)) if (q === k && L && kd !== ADJ) for (let i = 0; i < L.length; i += 3) { const x = it.get(L[i]) || it.set(L[i], [0, 0]).get(L[i]); x[0] += L[i + 1]; x[1] += L[i + 2]; }
+    const l = D.e.filter(x => x[1] === k).map(x => [x[0], KN[x[2]], num(Math.abs(x[3]), x[2] === PAY || x[2] === PPAY ? 'pos' : ''), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : '')]), b = s ? -p.bal : p.bal;
+    return [esc(p.name), row(s ? (b < 0 ? 'لينا عنده' : 'عليك له دلوقتي') : b < 0 ? 'ليه عندنا دلوقتي' : 'عليه دلوقتي', num(Math.abs(b)), '', '', null, 'tot') + (!s && p.ago != null ? row('آخر دفعة', raw(p.ago + ' <small>يوم</small>'), p.avg ? `عادته كل ${p.avg} يوم` : '') : '') + (!s && p.iago != null ? row('آخر فاتورة', raw(p.iago + ' <small>يوم</small>'), p.iavg ? `عادته كل ${p.iavg} يوم` : '') : '') +
+      `<h3>${R.nm}</h3>` + row(s ? 'سحبت منه' : 'اشترى بـ', num(o.s)) + row(s ? 'دفعت له' : 'دفع', num(o.c)) + (it.size ? `<h3>${s ? 'سحبت منه إيه' : 'اشترى إيه'}</h3>` + [...it].sort((x, y) => y[1][1] - x[1][1]).slice(0, 30).map(([i, x]) => row(esc(D.items[i][0]), num(x[1]), `${NQ.format(x[0])} ${esc(D.items[i][1])}`)).join('') : '') + '<h3>آخر الحركات</h3>' + moves(l, 60)];
+  },
+  dates: () => ['اختار الفترة', `<div class="pad"><label>من<input class="inp" type="date" id="dF" max="${today()}" value="${cf || today().slice(0, 8) + '01'}"></label><label>لحد<input class="inp" type="date" id="dT" max="${today()}" value="${ct || today()}"></label><p id="dE" class="neg" role="alert"></p><button class="btn" type="button" data-a="setDates">اعرض</button></div>`],
+  set: () => ['الإعدادات', `<div class="pad"><button type="button" class="tg" data-a="theme"><span>الشكل</span><b>${{auto: 'زي الموبايل', light: 'فاتح', dark: 'غامق'}[uiGet().theme] || 'زي الموبايل'}</b></button><button type="button" class="tg" data-a="ask"><span>اطلب الرقم السري كل مرة</span><b>${LS.get(ASK) ? 'شغال' : 'مقفول'}</b></button><button type="button" class="btn ln" data-a="out">اخرج من الجهاز ده</button></div>`]
+};
+let stack = [];
+function drawSheet(keep) {
+  const el = $('#sh'), b = $('.shb'), s = stack.at(-1); el.classList.toggle('on', !!s); document.body.style.overflow = s ? 'hidden' : ''; if (!s) return;
+  const y = keep ? b.scrollTop : s.y || 0, [h, html] = SHEET[s.k](s.v);
+  b.innerHTML = `<div class="shh"><h2 id="shT">${h}</h2><button type="button" data-a="back" aria-label="رجوع">✕</button></div><div class="long">${html || '<div class="emp">مفيش حاجة</div>'}</div>`; b.scrollTop = y;
+}
+function open(k, v) { if (stack.length) stack.at(-1).y = $('.shb').scrollTop; stack.push({k, v}); history.pushState({n: stack.length}, ''); drawSheet(); }
+addEventListener('popstate', e => { const n = e.state?.n || 0; if (stack.length > n) { stack.length = n; drawSheet(); } });
+
+/* ---------- الرسم والتنقل ---------- */
+function route() { const h = location.hash.slice(1); page = VIEW[h] ? h : 'home'; draw(); }
+function draw() {
+  if (!D) return;
+  const R = range(), a = agg(R.f, R.t), b = agg(R.pf, R.pt); charts = {};
+  $('#tabs').hidden = false;
+  $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button type="button" data-a="go:${k}" class="${page === k ? 'on' : ''}" ${page === k ? 'aria-current="page"' : ''}><svg class="i" viewBox="0 0 24 24">${i}</svg>${n}</button>`).join('');
+  $('#m').innerHTML = `<div class="perW"><div class="seg" id="per">${[['day', 'النهارده'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['year', 'السنة'], ['custom', 'من لـ']].map(([k, n]) => `<button type="button" data-a="per:${k}" class="${per === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="per"><button type="button" data-a="step:-1" aria-label="اللي قبلها" ${per === 'custom' ? 'disabled' : ''}>›</button><span>${R.nm}</span><button type="button" data-a="step:1" aria-label="اللي بعدها" ${off >= 0 || per === 'custom' ? 'disabled' : ''}>‹</button></div></div><p class="pnm">المقارنة بـ ${R.pn}</p>` + VIEW[page](a, b, R);
+  $$('[data-ch]').forEach(el => pick(el, charts[el.dataset.ch].ms.length - 1));
+}
+document.addEventListener('click', e => {
+  const bar = e.target.closest('.plot button'); if (bar) return pick(bar.closest('[data-ch]'), +bar.dataset.i);
+  if (e.target.id === 'sh') return history.back();
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const [k, ...r] = el.dataset.a.split(':'), v = r.join(':');
+  if (k === 'back') return history.back();
+  if (k === 'go') { if (page !== v) { location.hash = v; } return window.scrollTo(0, 0); }
+  if (k === 'per') { if (v === 'custom') return open('dates'); per = v; off = 0; return draw(); }
+  if (k === 'step') { off = Math.min(0, off + +v); return draw(); }
+  if (k === 'seg') { custSeg = v; return draw(); }
+  if (k === 'setDates') { const f = $('#dF').value, t = $('#dT').value; if (!f || !t || f > t || t > today()) return void ($('#dE').textContent = 'راجع التاريخ'); cf = f; ct = t; per = 'custom'; off = 0; draw(); return history.back(); }
+  if (k === 'theme') { const o = ['auto', 'light', 'dark'], u = uiGet(); u.theme = o[(o.indexOf(u.theme) + 1) % 3]; LS.set('fo_ui', JSON.stringify(u)); uiApply(); return drawSheet(true); }
+  if (k === 'ask') { const on = !LS.get(ASK); LS.set(ASK, on ? '1' : ''); LS.set(KEY, on ? '' : code); if (on) LS.set(CACHE, ''); else save(); return drawSheet(true); }
+  if (k === 'out') { LS.set(KEY, ''); LS.set(CACHE, ''); return location.replace(location.pathname); }
+  if (SHEET[k]) open(k, v);
+});
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('.plot button'); if (b) pick(b.closest('[data-ch]'), +b.dataset.i); });
+document.addEventListener('focusin', e => { const b = e.target.closest?.('.plot button'); if (b) pick(b.closest('[data-ch]'), +b.dataset.i); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length) history.back(); });
+addEventListener('hashchange', () => { if (!stack.length) { route(); window.scrollTo(0, 0); } });
+$('#bSet').onclick = () => { if (D && !stack.length) open('set'); };
+$('#bRef').onclick = () => pull(true);
+
+/* ---------- الدخول والتحديث ---------- */
+let code = LS.get(KEY), wire = null, tag = '', upd = 0, blob = '', busy = false, net = true;
+const save = () => { if (blob && !LS.get(ASK)) LS.set(CACHE, JSON.stringify([code.split('.')[0], tag, upd, blob])) || LS.set(CACHE, ''); };
+function status() {
+  if (!D) return;
+  const d = new Date(upd), t = d.toLocaleTimeString('ar-EG-u-nu-latn', {hour: 'numeric', minute: '2-digit'}), same = d.toDateString() === new Date().toDateString();
+  $('#st').textContent = (net ? 'آخر تغيير وصل ' : 'مفيش نت · آخر أرقام ') + (same ? t : `${d.getDate()}/${d.getMonth() + 1} ${t}`);
+}
+const quiet = () => { if (document.activeElement?.matches?.('input')) return; const y = scrollY; draw(); window.scrollTo(0, y); drawSheet(true); };
+/* الأرقام الجديدة ممكن ترتيب الأسامي فيها يتغير، فالنافذة المفتوحة بتتبع الاسم نفسه مش رقمه، ولو الاسم اتشال بتتقفل */
+const nameOf = (o, k, v) => k === 'p' ? o.parties[v]?.slice(0, 2).join('|') : k === 'i' ? o.items[v]?.join('|') : o.S[v];
+const idxOf = (o, k, n) => (k === 'p' ? o.parties.map(x => x.slice(0, 2).join('|')) : k === 'i' ? o.items.map(x => x.join('|')) : o.S).indexOf(n);
+async function show(data, t, u) {
+  const o = await wire.openZ(data);
+  for (const x of stack) if (/^(p|i|cat|part)$/.test(x.k)) x.v = idxOf(o, x.k, nameOf(D, x.k, x.v));
+  if (stack.some(x => x.v === -1)) { const n = stack.length; stack = []; drawSheet(); history.go(-n); }
+  D = o; memo = new Map(); tag = t; upd = u; blob = data;
+}
+async function pull(hand) {
+  if (busy || !code || !wire) return; busy = true; if (hand) $('#bRef').classList.add('run');
+  try {
+    const j = await request({op: 'read', box: code.split('.')[0], tag}, BASE); net = true;
+    if (j.data) { const first = !D; await show(j.data, j.tag, j.updated); save(); if (first) route(); else quiet(); }
+    status();
+  } catch (e) {
+    if (e.message === 'gone') { LS.set(KEY, ''); LS.set(CACHE, ''); code = ''; D = null; stack = []; drawSheet(); ask('الأداة اتقفلت أو الرقم السري اتغير. اكتب الرقم الجديد.'); }
+    else { net = false; status(); if (!D) { $('#m').innerHTML = '<div class="pin"><h2>النت مش واصل</h2><button type="button" class="btn" id="again">جرّب تاني</button></div>'; $('#again').onclick = () => pull(true); } }
+  } finally { busy = false; $('#bRef').classList.remove('run'); }
+}
+function ask(note = '') {
+  $('#tabs').hidden = true; $('#st').textContent = 'فلاش أون';
+  $('#m').innerHTML = `<form class="pin" id="pinF"><img src="icons/icon-192.png" alt=""><h2>اكتب الرقم السري</h2><input class="inp" id="pinI" inputmode="numeric" autocomplete="off" maxlength="8" dir="ltr" aria-label="الرقم السري" placeholder="••••••••"><button class="btn" id="pinG">دخول</button><p id="pinM" class="neg" role="alert">${esc(note)}</p><p class="nt">الرقم موجود في برنامج الحسابات: المزيد ← الإحصائيات</p></form>`;
+  const i = $('#pinI'), msg = t => $('#pinM').textContent = t;
+  i.oninput = () => { i.value = i.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 8); };
+  $('#pinF').onsubmit = async e => {
+    e.preventDefault(); if (!/^\d{8}$/.test(i.value)) return msg('الرقم السري 8 أرقام');
+    $('#pinG').disabled = true; msg('');
+    try {
+      const j = await request({op: 'find', lookup: await lookupOf(i.value)}, BASE);
+      code = j.box + '.' + await unwrap(i.value, j.salt, j.wrapped); if (!LS.get(ASK)) LS.set(KEY, code);
+      i.blur(); tag = ''; await start();
+    } catch (x) { msg(x.message === 'nopin' ? 'الرقم مش صح' : x.message === 'wait' ? 'محاولات غلط كتير. جرّب بعد ساعة' : 'النت مش واصل. جرّب تاني'); const g = $('#pinG'); if (g) g.disabled = false; }
+  };
+}
+async function start() {
+  if (!/^[\w-]{43}\.[\w-]{43}$/.test(code)) return ask();
+  const [b, s] = code.split('.'); wire = await channel(b, s);
+  try { const c = JSON.parse(LS.get(CACHE) || 'null'); if (c && c[0] === b) { await show(c[3], c[1], c[2]); route(); status(); } } catch (e) { LS.set(CACHE, ''); }   // المحفوظ بيتفتح على طول والجديد في الخلفية
+  if (!D) $('#m').innerHTML = '<div class="emp" style="border:0">بيجيب الأرقام…</div>';
+  await pull();
+}
+window.St = {get D() { return D; }, agg, people, range};   // للاختبار
+history.replaceState({n: 0}, '');
+start();
+setInterval(() => { if (!document.hidden) pull(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (D && dayWas !== today()) { dayWas = today(); memo = new Map(); quiet(); } pull(); } });
+let dayWas = today();
+addEventListener('online', () => pull());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).catch(() => {});
+</script>
+</body>
+</html>

@@ -142,6 +142,7 @@ button.mr:active{background:var(--row)}
 .mr.mh{min-height:0;padding-block:6px;color:var(--sub);font-size:var(--f1)}.mr.mh b{text-align:left;font-weight:700}
 .mr.tot{background:var(--row)}.mr.tot>span{font-weight:800}
 .inp.fi{text-align:start;font-size:var(--f3);margin-bottom:12px}
+.dot::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gold);margin-inline-end:8px}.dot.risk::before{background:var(--red)}
 /* أول مرة */
 .pin{max-width:380px;margin:9vh auto 0;text-align:center;display:grid;gap:14px;padding:0 10px}
 .pin img{width:84px;border-radius:18px;margin:auto}
@@ -264,9 +265,17 @@ function put(o, x, T) {
   if (k === T.pay) { o.c -= v; return; }
   o.s += v; if (k === T.doc) { o.n++; o.inv += v; } else if (k === T.back) o.ret -= v; else if (k === ADJ) o.adj -= v; else o.oth += v;
 }
+/* حركات كل حساب مرة واحدة لكل الحسابات (أرقامها في D.e)، الأحدث فوق */
+const ents = k => once('E', () => { const m = new Map(); D.e.forEach((x, i) => { (m.get(x[1]) || m.set(x[1], []).get(x[1])).push(i); }); for (const l of m.values()) l.sort((a, b) => D.e[b][0] - D.e[a][0]); return m; }).get(k) || [];
+/* الدين من إمتى [لحد 30 يوم، 60، أكتر، رصيد أول المدة]: الدفعات بتسدد الأقدم الأول، فاللي باقي هو أحدث فواتير */
+const ageOf = k => once('A' + k, () => {
+  const s = sup(k), sg = s ? -1 : 1, a = [0, 0, 0, 0], t = dn(today()); let left = Math.max(0, sg * D.parties[k][2]);
+  for (const i of ents(k)) { if (left <= 0) break; const x = D.e[i], v = sg * x[3]; if (x[2] === (s ? PPAY : PAY) || v <= 0) continue; const w = Math.min(left, v), g = t - x[0]; a[g <= 30 ? 0 : g <= 60 ? 1 : 2] += w; left -= w; }
+  a[3] = left; return a;
+});
 const party = k => once('P' + k, () => {
-  const p = D.parties[k], s = sup(k), T = {s, sg: s ? -1 : 1, pay: s ? PPAY : PAY, doc: s ? PUR : INV, back: s ? RPUR : RINV, E: [], M: new Map(), age: [0, 0, 0, 0]};
-  T.bal = T.sg * p[2]; D.e.forEach((x, i) => { if (x[1] === k) T.E.push(i); }); T.E.sort((a, b) => D.e[b][0] - D.e[a][0]);
+  const p = D.parties[k], s = sup(k), T = {s, sg: s ? -1 : 1, pay: s ? PPAY : PAY, doc: s ? PUR : INV, back: s ? RPUR : RINV, E: ents(k), M: new Map(), age: ageOf(k)};
+  T.bal = T.sg * p[2];
   T.lp = T.E.find(i => D.e[i][2] === T.pay); T.ld = T.E.find(i => D.e[i][2] === T.doc);
   const now = today().slice(0, 7), mo = i => iso(D.e[i][0]).slice(0, 7);
   if (T.E.length) {
@@ -276,10 +285,6 @@ const party = k => once('P' + k, () => {
     for (const o of T.M.values()) { o.end = end; end -= o.s - o.c; o.beg = end; }
     T.open = end;   // رصيد أول المدة
   } else T.open = T.bal;
-  /* الدين من إمتى: الدفعات بتسدد الأقدم الأول، فاللي باقي هو أحدث فواتير */
-  let left = Math.max(0, T.bal); const t = dn(today());
-  for (const i of T.E) { if (left <= 0) break; const x = D.e[i], v = T.sg * x[3]; if (x[2] === T.pay || v <= 0) continue; const w = Math.min(left, v), g = t - x[0]; T.age[g <= 30 ? 0 : g <= 60 ? 1 : 2] += w; left -= w; }
-  T.age[3] = left;
   return T;
 });
 const partyIn = (k, f, t) => once('Q' + [k, f, t], () => {
@@ -335,12 +340,49 @@ const itemRows = r => { const l = [...r.item].filter(x => x[1].v).sort((a, b) =>
 const mapRows = (m, act) => { const l = [...m].sort((a, b) => b[1] - a[1]), T = l.reduce((n, x) => n + x[1], 0), mx = maxOf(l, x => x[1]); return l.map(([k, v]) => row(esc(D.S[k]), num(v), T ? Math.round(v * 100 / T) + '%' : '', act + ':' + k, v / mx)); };
 const profitRows = a => row('المبيعات بعد المرتجع والخصم', num(a.sales)) + (a.inc ? row('إيرادات تانية', num(a.inc)) : '') + row('المشتريات', num(-a.purch)) + row('المصروفات', num(-a.exp), '', 'xc') + (a.sal ? row('مرتبات الشركاء', num(-a.sal)) : '') + row('صافي الربح', num(a.net, a.net < 0 ? 'neg' : 'pos'), '', '', null, 'tot') + (a.draw ? row('مسحوبات الشركاء', num(-a.draw)) : '') + (a.iv ? row('أرباح المساهمين', num(-a.iv)) : '') + (a.draw || a.iv ? row('الباقي بعدهم', num(a.net - a.draw - a.iv), '', '', null, 'tot') : '');
 const PNOTE = 'المبيعات ناقص المشتريات والمصروفات في نفس الفترة، من غير فرق المخزون. لو اشتريت خامة كتير ولسه ماتباعتش، الربح هيبان أقل.';
+/* ---------- محتاج متابعة، أولوية التحصيل، زاد وقلّ (بطلبه 25/12/2026، من تصميم كودكس) ---------- */
+const nCust = n => n === 1 ? 'عميل واحد' : n === 2 ? 'عميلين' : n + (n < 11 ? ' عملاء' : ' عميل');
+const liqRows = () => { const q = D.liq; return (q.weeks ? row(q.available < 0 ? 'المحجوز أكتر من اللي معاك بـ' : 'تقدر تدفع للموردين', num(Math.abs(q.available), q.available < 0 ? 'neg' : 'pos'), '', '', null, 'tot') : '') + row('مصاريف متوقعة', num(q.spend)) + row('أقساط وجمعيات', num(q.held + q.guess), '', q.pending.length ? 'pend' : '') + row('احتياطي', num(q.reserve)) + (q.weeks ? row(q.balance < 0 ? 'عجز متوقع' : 'فائض متوقع', num(Math.abs(q.balance), q.balance < 0 ? 'neg' : 'pos'), 'بعد دفعات الموردين المعتادة ' + fmt(q.need)) : ''); };
+/* خامة غليت: آخر شراء من نفس المورد في آخر 30 يوم أغلى 3% أو أكتر من اللي قبله (أقل من كده زحمة على الفاضي) */
+const rises = () => once('rises', () => { const l = [], t = dn(today()); for (const [q, a] of mats()) for (const [p, h] of a) { const y = h.find(x => x[0] < h[0][0]); if (!D.parties[p][3] && y && t - h[0][0] <= 30 && h[0][1] >= y[1] * 1.03) l.push({q, p, now: h[0], was: y, up: h[0][1] / y[1] - 1}); } return l.sort((a, b) => b.up - a.up); });
+function follow() {
+  const q = D.liq, P = people(), late = P.filter(p => p.late), stop = P.filter(p => p.stop), up = rises(), loss = (D.fac?.cost.mixes || []).filter(m => m[3] != null && (m[1] ?? m[2]) != null && m[3] < (m[1] ?? m[2])), l = [];
+  const add1 = (name, val, sub, act, risk) => l.push(row(`<span class="dot ${risk ? 'risk' : ''}">${name}</span>`, val, sub, act));
+  if (q?.weeks && q.balance < 0) add1('عجز متوقع لحد الجمعة', num(-q.balance, 'neg'), old() || 'بعد المصاريف ودفعات الموردين', 'liq', 1);
+  if (late.length) add1('متأخرين في الدفع', num(late.reduce((s, p) => s + p.bal, 0), 'neg'), nCust(late.length), 'late', 1);
+  if (loss.length) add1('بيتباع أقل من تكلفته', raw(loss.length), loss.map(m => esc(m[0])).join('، ') + ' · تقدير', 'go:fac', 1);
+  if (stop.length) add1('وقفوا شرا', raw(stop.length), stop.slice(0, 2).map(p => esc(p.name)).join('، ') + (stop.length > 2 ? '…' : ''), 'stop');
+  if (up.length) add1('خامات غليت', raw(up.length), esc(matN(up[0].q)) + ` زادت ${Math.round(up[0].up * 100)}%`, 'rises');
+  return box('محتاج متابعة', l.join(''), {no: 'كله تمام، مفيش حاجة محتاجة متابعة'});
+}
+/* تكلم مين الأول: المتأخر عن عادته، وبعده اللي دينه الأقدم من شهرين أكبر، وبعده الرصيد */
+const debtors = () => once('debtors', () => people().filter(p => p.sec !== 'sup' && !p.del && p.bal > 0).map(p => ({p, age: ageOf(p.i)})).sort((a, b) => (b.p.late ? 1 : 0) - (a.p.late ? 1 : 0) || b.age[2] + b.age[3] - a.age[2] - a.age[3] || b.p.bal - a.p.bal));
+const prioRows = () => debtors().map(({p, age}) => row(esc(p.name), num(p.bal), [p.late ? '<b class="neg">متأخر</b>' : '', p.ago == null ? 'مدفعش قبل كده' : 'آخر دفعة ' + days(p.ago), age[2] + age[3] ? `أقدم من شهرين ${short(age[2] + age[3])}` : ''].filter(Boolean).join(' · '), 'p:' + p.i));
+function ageBox() {
+  const s = [0, 0, 0, 0]; for (const x of debtors()) x.age.forEach((v, i) => s[i] += v); const T = s.reduce((a, b) => a + b, 0);
+  return box('ديون العملاء من إمتى', T ? ['أقل من شهر', 'من شهر لشهرين', 'أكتر من شهرين', 'رصيد أول المدة'].map((n, i) => i < 3 || s[i] ? row(n, num(s[i], i > 1 && s[i] ? 'neg' : ''), Math.round(s[i] * 100 / T) + '%', '', s[i] / T) : '').join('') : '', {tot: T, nt: 'اللي عليهم فلوس بس، ومحسوبة إن كل دفعة بتسدد الأقدم الأول.', no: 'مفيش ديون على العملاء'});
+}
+/* زاد وقلّ: الفترة المختارة قصاد اللي قبلها، بما فيه اللي اختفى خالص. الأصناف كلها، العملاء اللي قلّوا، المصروفات اللي زادت */
+const CHG = {
+  item: ['أصناف بيعها زاد أو قلّ', r => r.item, x => x.v, k => D.items[k][0] || 'من غير اسم', 'i', () => true, 1],
+  cust: ['عملاء شراهم قلّ', r => r.cust, x => x.s, k => D.parties[k][0], 'p', (d, k) => d < 0 && !D.parties[k][3] && !people()[k].stop, 1],
+  exp: ['مصروفات زادت', r => r.cat, x => x, k => D.S[k], 'cat', d => d > 0, -1]
+};
+const chgCut = (t, R) => t === 'item' && D.cut && R.pf < D.cut;
+function chgRows(t) {
+  const [, of, val, name, act, keep, good] = CHG[t], R = range(), a = of(agg(R.f, R.t)), b = of(agg(R.pf, R.pt)), v = (m, k) => m.has(k) ? val(m.get(k)) : 0;
+  if (chgCut(t, R)) return [];
+  return [...new Set([...a.keys(), ...b.keys()])].map(k => ({k, x: v(a, k), y: v(b, k)})).filter(o => Math.abs(o.x - o.y) >= 100 && keep(o.x - o.y, o.k)).sort((m, n) => Math.abs(n.x - n.y) - Math.abs(m.x - m.y))
+    .map(({k, x, y}) => { const d = x - y, p = y > 0 && x >= 0 ? Math.round(Math.abs(d) * 100 / y) : 0; return row(esc(name(k)), num(d, d * good > 0 ? 'pos' : 'neg'), `${d > 0 ? '▲ زاد' : '▼ قلّ'}${p && p <= 999 ? ` ${p}%` : ''} · كان ${fmt(y)} وبقى ${fmt(x)}`, act + ':' + k); });
+}
+const chgBox = t => { const l = chgRows(t), R = range(); return box(CHG[t][0], top(l, 5), {nt: 'المقارنة بـ ' + R.pn, no: chgCut(t, R) ? `تفاصيل الأصناف من ${dmy(D.cut)} بس` : 'مفيش', all: l.length > 5 ? 'chg:' + t : ''}); };
 const VIEW = {
   home(a, b, R) {
     const n = D.now, ms = months();
     return `<div class="hero"><button type="button" data-a="go:money"><span class="l">الفلوس اللي في المصنع دلوقتي</span><div class="v n" style="text-align:right">${mny(n.me + n.mk)}</div></button>
       <div class="two">${n.has ? `<button type="button" data-a="go:money"><span class="t">${esc(D.names[0])}</span><b class="n" style="text-align:right">${mny(n.me)}</b></button><button type="button" data-a="go:money"><span class="a">${esc(D.names[1])}</span><b class="n" style="text-align:right">${mny(n.mk)}</b></button>` : ''}
       <button type="button" data-a="go:cust"><span class="g">ليك عند العملاء</span><b class="n" style="text-align:right">${mny(n.mkt + n.site)}</b></button><button type="button" data-a="go:sup"><span class="r">عليك للموردين</span><b class="n" style="text-align:right">${mny(n.sup)}</b></button></div></div>
+      <div style="margin-bottom:12px">${follow()}</div>
       ${n.wait ? `<p class="nt">فيه ${n.wait} حركة من ${esc(D.names[1])} لسه في الوارد، ومش محسوبة هنا.</p>` : ''}
       <div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1, R.pn), 'go:sales')}${tile('اتحصّل من العملاء', a.col, cmp(a.col, b.col, 1, R.pn), 'col')}${tile(a.net < 0 ? 'صافي الخسارة' : 'صافي الربح', a.net, cmp(a.net, b.net, 1, R.pn), 'profit')}
       ${tile('المشتريات', a.purch, cmp(a.purch, b.purch, 0, R.pn), 'go:sup')}${tile('اتدفع للموردين', a.paid, cmp(a.paid, b.paid, 0, R.pn), 'paid')}${tile('المصروفات', a.exp, cmp(a.exp, b.exp, -1, R.pn), 'xc')}</div>
@@ -351,25 +393,25 @@ const VIEW = {
     return `<div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1, R.pn))}${tile('عدد الفواتير', a.ninv, cmp(a.ninv, b.ninv, 1, R.pn, v => N0.format(v)), '', N0.format(a.ninv))}${tile('متوسط الفاتورة', a.ninv ? a.inv / a.ninv : 0, a.ninv && b.ninv ? cmp(a.inv / a.ninv, b.inv / b.ninv, 1, R.pn) : '')}${tile('المرتجعات', a.ret, cmp(a.ret, b.ret, -1, R.pn), a.ret ? 'ret' : '')}</div>
       <div class="cols">${box('البيع راح فين', [['عملاء السوق', a.mkt], ['عملاء المواقع', a.site], ['بيع كاش من المصنع', a.cs]].filter(x => x[1]).map(x => row(x[0], num(x[1]), Math.round(x[1] * 100 / T) + '%', '', x[1] / T)).join(''), {tot: a.sales, nt: a.adj ? `بعد خصومات ${fmt(a.adj)}` : ''})}
       ${chart('s', 'المبيعات شهر بشهر', ms, [{n: 'المبيعات', c: 'var(--gold)', v: ms.map(m => mAgg(m).sales)}])}
-      ${box('أكتر العملاء شرا', top(c), {all: c.length > 7 ? 'custAll' : ''})}${box('أكتر الأصناف بيع', top(it), {all: it.length > 7 ? 'itemAll' : '', nt: D.cut && R.f < D.cut ? `الأصناف من ${dmy(D.cut)} بس` : ''})}</div>`;
+      ${chgBox('item')}${box('أكتر العملاء شرا', top(c), {all: c.length > 7 ? 'custAll' : ''})}${box('أكتر الأصناف بيع', top(it), {all: it.length > 7 ? 'itemAll' : '', nt: D.cut && R.f < D.cut ? `الأصناف من ${dmy(D.cut)} بس` : ''})}</div>`;
   },
   money(a, b, R) {
     const n = D.now, ms = months(), C = k => [...a.cash].filter(x => k ? x[0] < 4 : x[0] > 3).sort((x, y) => y[1] - x[1]), q = D.liq, x = mapRows(a.cat, 'cat');
     const cr = l => { const mx = maxOf(l, z => z[1]); return l.map(([g, v]) => row(D.cash[g], num(v), '', 'cash:' + g, v / mx)).join(''); };
     return `<div class="tiles">${tile('دخل', a.cin, cmp(a.cin, b.cin, 1, R.pn))}${tile('طلع', a.cout, cmp(a.cout, b.cout, 0, R.pn))}${tile('الفرق', a.cin - a.cout, '<em>دخل ناقص طلع</em>')}</div>
       <div class="cols">${box('الفلوس موجودة فين دلوقتي', n.vaults.filter(v => v[1] || n.vaults.length < 3).map(v => row(esc(v[0]), num(v[1], v[1] < 0 ? 'neg' : ''))).join('') + (n.has ? row('مع ' + esc(D.names[1]), num(n.mk, n.mk < 0 ? 'neg' : '')) : ''), {tot: n.me + n.mk})}
-      ${q ? box('السيولة لحد الجمعة', (q.weeks ? row(q.available < 0 ? 'المحجوز أكتر من اللي معاك بـ' : 'تقدر تدفع للموردين', num(Math.abs(q.available), q.available < 0 ? 'neg' : 'pos'), '', '', null, 'tot') : '') + row('مصاريف متوقعة', num(q.spend)) + row('أقساط وجمعيات', num(q.held + q.guess), '', q.pending.length ? 'pend' : '') + row('احتياطي', num(q.reserve)) + (q.weeks ? row(q.balance < 0 ? 'عجز متوقع' : 'فائض متوقع', num(Math.abs(q.balance), q.balance < 0 ? 'neg' : 'pos'), 'بعد دفعات الموردين المعتادة ' + fmt(q.need)) : ''), {nt: old()}) : ''}
+      ${q ? box('السيولة لحد الجمعة', liqRows(), {nt: old()}) : ''}
       ${box('دخل منين', cr(C(1)), {tot: a.cin})}${box('طلع في إيه', cr(C(0)), {tot: a.cout, nt: 'كل اللي خرج من الخزن، فممكن يزيد عن مصروفات الأرباح (زي الفلوس اللي بتروح لحسن أو الجمعيات).'})}
       ${chart('c', 'دخل وطلع شهر بشهر', ms, [{n: 'دخل', c: 'var(--green)', v: ms.map(m => mAgg(m).cin)}, {n: 'طلع', c: 'var(--red)', v: ms.map(m => mAgg(m).cout)}])}
-      ${box('المصروفات بالبند', top(x, 8), {tot: a.exp, all: x.length > 8 ? 'xc' : ''})}${a.part.size ? box('الشركاء خدوا كام', mapRows(a.part, 'part').join(''), {tot: a.sal + a.draw, nt: 'مرتبات ومسحوبات'}) : ''}</div>`;
+      ${chgBox('exp')}${box('المصروفات بالبند', top(x, 8), {tot: a.exp, all: x.length > 8 ? 'xc' : ''})}${a.part.size ? box('الشركاء خدوا كام', mapRows(a.part, 'part').join(''), {tot: a.sal + a.draw, nt: 'مرتبات ومسحوبات'}) : ''}</div>`;
   },
   cust(a, b, R) {
     const P = people(), n = D.now, L = P.filter(p => p.sec !== 'sup' && !p.del && p.bal && (custSeg === 'all' || p.sec === custSeg)).sort((x, y) => y.bal - x.bal), mx = maxOf(L, p => p.bal), late = P.filter(p => p.late).sort((x, y) => y.bal - x.bal);
     const y = agg(add(today(), -365), today()), stop = P.filter(p => p.stop).sort((p, q) => (y.cust.get(q.i)?.s || 0) - (y.cust.get(p.i)?.s || 0));
-    const lt = late.map(p => row(esc(p.name), num(p.bal), `آخر دفعة ${days(p.ago)}${p.avg ? ` · عادته كل ${p.avg} يوم` : ''}`, 'p:' + p.i)), so = stop.map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i));
+    const pr = prioRows(), so = stop.map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i));
     const all = L.map(p => row(esc(p.name), num(p.bal, p.bal < 0 ? 'neg' : ''), p.bal < 0 ? 'ليه عندنا' : p.ago == null ? 'مدفعش قبل كده' : 'آخر دفعة ' + days(p.ago), 'p:' + p.i, Math.max(0, p.bal) / mx)), co = custRows(a, 'c');
     return `<div class="tiles">${tile('ليك عندهم دلوقتي', n.mkt + n.site, `<em>السوق ${short(n.mkt)} · المواقع ${short(n.site)}</em>`)}${tile('متأخرين في الدفع', late.length, `<em>عليهم ${short(late.reduce((s, p) => s + p.bal, 0))}</em>`, late.length ? 'late' : '', N0.format(late.length))}${tile('اتحصّل', a.col, cmp(a.col, b.col, 1, R.pn), 'col')}${tile('اشتروا بـ', a.sales - a.cs, cmp(a.sales - a.cs, b.sales - b.cs, 1, R.pn), 'custAll')}</div>
-      <div class="cols">${box('متأخرين في الدفع', top(lt), {nt: 'عليهم فلوس وعدّوا الميعاد اللي متعودين يدفعوا فيه.', no: 'مفيش حد متأخر', all: lt.length > 7 ? 'late' : ''})}${box('وقفوا شرا', top(so), {nt: 'بقالهم ضعف المدة المعتادة من غير فاتورة. الرقم = اشتروا بكام في آخر سنة.', no: 'مفيش حد وقف', all: so.length > 7 ? 'stop' : ''})}
+      <div class="cols">${box('تكلم مين الأول', top(pr, 5), {nt: 'المتأخر الأول، وبعده صاحب الدين الأقدم.', no: 'مفيش حد عليه فلوس', all: pr.length > 5 ? 'prio' : ''})}${ageBox()}${chgBox('cust')}${box('وقفوا شرا', top(so), {nt: 'بقالهم ضعف المدة المعتادة من غير فاتورة. الرقم = اشتروا بكام في آخر سنة.', no: 'مفيش حد وقف', all: so.length > 7 ? 'stop' : ''})}
       <section class="box"><div class="bh"><h2>كل واحد عليه كام</h2>${num(L.reduce((s, p) => s + p.bal, 0))}</div><div class="seg n3">${[['all', 'الكل'], ['mkt', 'السوق'], ['site', 'المواقع']].map(([k, t]) => `<button type="button" data-a="seg:${k}" class="${custSeg === k ? 'on' : ''}">${t}</button>`).join('')}</div>${top(all, 12) || '<div class="emp">مفيش أرصدة</div>'}${all.length > 12 ? '<button type="button" class="all" data-a="balAll">الكل ‹</button>' : ''}</section>
       ${box('مين دفع في الفترة دي', top(co, 12), {tot: a.col, all: co.length > 12 ? 'col' : ''})}</div>`;
   },
@@ -446,6 +488,10 @@ const SHEET = {
   stop: () => { const y = agg(add(today(), -365), today()); return ['وقفوا شرا', people().filter(p => p.stop).sort((p, q) => (y.cust.get(q.i)?.s || 0) - (y.cust.get(p.i)?.s || 0)).map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i)).join('')]; },
   balAll: () => ['كل واحد عليه كام', people().filter(p => p.sec !== 'sup' && !p.del && p.bal && (custSeg === 'all' || p.sec === custSeg)).sort((x, y) => y.bal - x.bal).map(p => row(esc(p.name), num(p.bal, p.bal < 0 ? 'neg' : ''), p.bal < 0 ? 'ليه عندنا' : p.ago == null ? 'مدفعش قبل كده' : 'آخر دفعة ' + days(p.ago), 'p:' + p.i)).join('')],
   supAll: () => ['عليك كام لكل واحد', people().filter(p => p.sec === 'sup' && !p.del && p.bal).sort((x, y) => x.bal - y.bal).map(p => row(esc(p.name), num(-p.bal, p.bal > 0 ? 'neg' : ''), p.bal > 0 ? 'لينا عنده' : '', 'p:' + p.i)).join('')],
+  liq: () => ['السيولة لحد الجمعة', liqRows()],
+  prio: () => ['تكلم مين الأول', prioRows().join('')],
+  rises: () => ['خامات غليت', '<p class="nt" style="padding-top:12px">آخر شراء من نفس المورد في آخر 30 يوم، أغلى 3% أو أكتر من اللي قبله.</p>' + rises().map(x => row(esc(matN(x.q)), num(x.now[1]), `${esc(D.parties[x.p][0])} · ▲ زاد ${Math.round(x.up * 100)}% · كان ${fmt(x.was[1])}`, `mat:${x.p}:${x.q}`)).join('')],
+  chg: t => [CHG[t][0], `<p class="nt" style="padding-top:12px">${range().nm}، والمقارنة بـ ${range().pn}</p>` + chgRows(t).join('')],
   pend: () => ['أقساط وجمعيات لحد الجمعة', D.liq.pending.map(x => row(esc(x[0]), num(x[2]), dmy(x[1]))).join('')],
   cost: () => ['مصاريف المصنع في آخر 60 يوم', D.fac.cost.parts.sort((a, b) => b[1] - a[1]).map(x => row(esc(x[0]), num(x[1]), D.fac.cost.out ? `على الكيلو ${fmt(x[1] / D.fac.cost.out)}` : '')).join('') + row('الإجمالي', num(D.fac.cost.total), '', '', null, 'tot') + (D.fac.months.length ? '<h3>مصاريف الكيلو شهر بشهر</h3>' + D.fac.months.slice().reverse().map(m => row(mName(m[0]) + ' ' + m[0].slice(0, 4), m[2] == null ? raw('—') : num(m[2]), 'خرج ' + kgT(m[1]))).join('') : '')],
   cat: k => [esc(D.S[k]), moves(within(D.x).filter(x => x[1] === 0 && x[2] === +k).map(x => [x[0], esc(D.S[x[4]] || D.S[k]), num(x[3]), day(x[0])]))],

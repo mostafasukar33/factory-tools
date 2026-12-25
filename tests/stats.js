@@ -35,7 +35,8 @@ module.exports = async function stats(device, unlock, eq) {
       if (n % 3 === 0) pay('sup' + n % 2, d, 900000 + n * 1000, 'v_main');
       if (n % 7 === 0) E(c, 'adj', d, {cr: 5000 + n});
     }
-    doc('sup3', 'pur', 20, [{name: 'خامة سابك بيور', unit: 'كيلو', qty: 100, price: 6100}]); doc('mkt1', 'inv', 10, [{name: I[0][0], unit: I[0][1], qty: 3, price: 61000}]);
+    doc('sup3', 'pur', 20, [{name: 'خامة سابك بيور', unit: 'كيلو', qty: 100, price: 6100}]); doc('sup2', 'pur', 1, [{name: 'نحاس أحمر', unit: 'كيلو', qty: 5, price: 45000}]); doc('sup3', 'pur', 15, [{name: 'صبغة تجربة', unit: 'كيلو', qty: 10, price: 10000}]); doc('sup3', 'pur', 4, [{name: 'صبغة تجربة', unit: 'كيلو', qty: 10, price: 10100}]);   // النحاس غلي 7% والصبغة 1% بس
+    doc('mkt1', 'inv', 10, [{name: I[0][0], unit: I[0][1], qty: 3, price: 61000}]);
     doc('mkt99', 'inv', 3, [L(0, 900)]);
     let j = 0; const T = (type, cat, d, amt, note, o) => db.txs.push(Object.assign({id: 't_st' + j++, type, cat, date: back(d), amt, note, vault: 'v_main', to: ''}, base, o));
     const ce = catsL('exp').map(c => c.id);
@@ -107,6 +108,19 @@ module.exports = async function stats(device, unlock, eq) {
     for (; m <= todayISO().slice(0, 7); m = next(m)) { const q = l.filter(e => e.date.slice(0, 7) === m), pay = q.filter(e => e.kind === (s ? 'ppay' : 'pay')).reduce((n, e) => n + e.amt, 0), all = q.reduce((n, e) => n + (e.dr || 0) - (e.cr || 0), 0) * g; out.unshift([m, all + pay, pay, g * balance(p.id, next(m) + '-01')]); }
     return [p.name, out]; })));
   eq('عمر الدين: مجموعه = الرصيد', await B.evaluate(() => St.D.parties.map((p, i) => St.party(i)).filter(T => T.age.reduce((a, b) => a + b, 0) !== Math.max(0, T.bal)).length), 0);
+  /* محتاج متابعة، أولوية التحصيل، ديون العملاء من إمتى، زاد وقلّ */
+  const vals = (h, s = '#m') => B.evaluate(([h, s]) => { const b = [...document.querySelectorAll(s + ' .box')].find(x => x.querySelector('h2').textContent === h); return b && [...b.querySelectorAll('.rw')].map(r => [r.querySelector('span').firstChild.textContent, Math.round(+r.querySelector(':scope>.n').textContent.replace(/,/g, '') * 100) / 100]); }, [h, s]);
+  const tab = async p => { await B.click(`.tabs [data-a="go:${p}"]`); await B.waitForSelector(`.tabs .on[data-a="go:${p}"]`); };
+  await tab('home'); const fl = new Map(await vals('محتاج متابعة')), lateSum = await A.evaluate(() => { const b = allBalances(); return lateParties().reduce((n, p) => n + b.get(p.id), 0) / 100; });
+  eq('محتاج متابعة: المتأخرين والعجز = الحسابات، والخامة اللي غلت 1% مبتتحسبش', [fl.get('متأخرين في الدفع'), fl.get('عجز متوقع لحد الجمعة'), fl.get('خامات غليت'), fl.has('بيتباع أقل من تكلفته')], [lateSum, await A.evaluate(() => { const q = Overview.liquidity().q; return q.weeks && q.balance < 0 ? Math.round(-q.balance) / 100 : undefined; }), 1, false]);
+  await tab('cust'); const ages = await vals('ديون العملاء من إمتى');
+  eq('ديون العملاء من إمتى = مجموع صفحات العملاء والأرصدة', [ages.map(x => x[1]), Math.round(ages.reduce((n, x) => n + x[1], 0) * 100)], await (async () => [await B.evaluate(() => { const s = [0, 0, 0, 0]; St.D.parties.forEach((p, i) => { if (p[1] !== 'sup' && p[2] > 0) St.party(i).age.forEach((v, k) => s[k] += v); }); return s.filter((v, i) => i < 3 || v).map(v => v / 100); }), await A.evaluate(() => { const b = allBalances(); return liveParties().filter(p => p.sec !== 'sup' && !p.noTot).reduce((n, p) => n + Math.max(0, b.get(p.id)), 0); })])());
+  await B.click('#m [data-a=prio]'); await B.waitForSelector('#sh.on .rw');
+  eq('تكلم مين الأول: المتأخرين كلهم فوق', await B.evaluate(() => { const L = new Set(St.people().filter(p => p.late).map(p => p.name)), n = [...document.querySelectorAll('#sh .rw>span')].map(e => L.has(e.firstChild.data)); return [L.size > 0, n.slice(0, L.size).every(Boolean), n.length]; }), [true, true, await B.evaluate(() => St.people().filter(p => p.sec !== 'sup' && p.bal > 0).length)]);
+  await B.click('#sh [data-a=back]'); await B.waitForSelector('#sh:not(.on)', {state: 'attached'});
+  await tab('sales'); await B.click('[data-a="per:month"]');
+  eq('أصناف زادت وقلّت: مجموع الفروق = فرق المبيعات بالأصناف', await B.evaluate(() => { const R = St.range(), s = (f, t) => [...St.agg(f, t).item.values()].reduce((n, x) => n + x.v, 0); return Math.round(s(R.f, R.t) - s(R.pf, R.pt)) / 100; }), Math.round((await vals('أصناف بيعها زاد أو قلّ')).reduce((n, x) => n + x[1], 0) * 100) / 100);
+  await B.click('[data-a="per:year"]');
   /* البحث: من غير همزات، والعميل والمورد */
   const find = async (q, w) => { await B.click('#bFind'); await B.fill('#fI', q); await B.waitForFunction(w => document.querySelector('#fR .rw span')?.firstChild.data === w, w); };
   const back = async () => { const h = await B.textContent('#shT'); await B.click('#sh [data-a=back]'); await B.waitForFunction(h => !document.querySelector('#sh.on') || document.querySelector('#shT').textContent !== h, h); };

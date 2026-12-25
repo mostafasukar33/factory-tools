@@ -78,7 +78,6 @@ html[data-theme=dark] :is(.tile,.box){border:1px solid var(--line)}
 .tile b.u{direction:rtl}
 .tile em{font-style:normal;display:block;font-size:var(--f1);color:var(--sub);font-weight:600}
 .tile em b{display:inline;font-size:inherit;line-height:inherit;font-weight:800}
-.pnm{text-align:center;color:var(--sub);font-size:var(--f1);font-weight:600;margin:-8px 0 10px}
 .up{color:var(--green)!important}.dn{color:var(--red)!important}
 .neg{color:var(--red)}.pos{color:var(--green)}
 /* الأقسام */
@@ -108,9 +107,7 @@ button.rw:active{background:var(--row)}
 .plot .gl.z{background:var(--field)}
 .plot .gl small{position:absolute;inset-inline-end:-58px;width:54px;text-align:left;top:-.6em;font-size:var(--f1);line-height:1.2;color:var(--sub);font-weight:600;white-space:nowrap}
 .plot button{position:relative;flex:1;min-width:0;height:100%}
-.plot button i{position:absolute;left:50%;transform:translateX(-50%);width:min(24px,calc(100% - 4px))}
-.plot button i.p{border-radius:4px 4px 0 0}.plot button i.m{border-radius:0 0 4px 4px}
-.plot button.on::before{content:'';position:absolute;inset:-4px 0;border-radius:8px;background:var(--row)}
+.plot button i{position:absolute;left:50%;transform:translateX(-50%);border-radius:3px;width:min(22px,70%)}
 .xl{display:flex;margin-top:6px}.xl span{flex:1;min-width:0;text-align:center;font-size:var(--f1);color:var(--sub);font-weight:600;white-space:nowrap}
 /* التبويبات تحت (موبايل) وفوق (لاب) */
 .tabs{position:fixed;z-index:19;bottom:0;inset-inline:0;background:var(--bar);display:grid;grid-template-columns:repeat(6,1fr);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
@@ -166,6 +163,89 @@ button.mr:active{background:var(--row)}
   .tile{padding:14px 16px}
 }
 @media (prefers-reduced-motion:reduce){.ib.run svg{animation:none}}
+/* الملخص ومقارنة الفترات */
+:root{--bar:#102339;--on-bar:#f6f8fc;--bg:#f2f5f8;--ink:#13263b;--sub:#526378;--row:#e9eef4;--line:#dfe6ed;--gold-d:#866012}
+html[data-theme=dark]{--bar:#11243a;--bg:#091524;--card:#14283e;--line:#2a4056;--ink:#f1f5fa;--sub:#aec1d5;--row:#20374f;--field:#415771}
+.overview{display:grid;gap:12px;margin-bottom:16px}
+.balance{margin:0;background:linear-gradient(120deg,#173c5a,#102339);box-shadow:var(--shadow2);display:grid;align-content:center;gap:4px}
+.balance .l{color:var(--gold);opacity:1}
+.balance .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.balance .two button{padding:8px;min-width:0;font-size:var(--f1)}
+.balance .two b{font-size:var(--f3)}
+.alerts .bh span{font-size:var(--f1);color:var(--sub)}
+.notice{padding:9px 14px;min-height:44px;display:flex;gap:10px;align-items:center;width:100%;font-weight:700;border-top:1px solid var(--line);color:var(--sub)}
+.notice span{flex:1;color:var(--ink)}
+.notice i,.split i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);flex:none}
+.notice.risk i{background:var(--red)}
+.notice.good i{background:var(--green)}
+.controls{display:flex;gap:6px;justify-content:center;align-items:stretch;margin:0 0 12px}
+.controls button{font-size:var(--f1);font-weight:800;padding:7px 10px;border-radius:11px;min-height:40px;text-align:center}
+.ref{background:var(--card);color:var(--tr);border:1px solid var(--line)}
+.report{background:var(--bar);color:var(--on-bar);flex:none}
+.summary{border-inline-start:4px solid var(--gold);padding:9px 14px;margin-bottom:12px;background:var(--card);border-radius:12px;overflow-wrap:anywhere}
+.summary strong{font-size:var(--f3)}
+.summary p{font-weight:600;color:var(--sub)}
+.tile em{overflow-wrap:anywhere}
+.tile{height:100%;align-content:start}
+.tile:not([data-a]){cursor:default}
+.tile[data-a]>span:after{content:' ‹';color:var(--gold-d)}
+.split{display:flex;gap:14px;padding:8px 14px 16px;align-items:center}
+.ring{width:32%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring:after{content:'';width:62%;aspect-ratio:1;background:var(--card);border-radius:50%}
+.split>div+div{flex:1;min-width:0}
+.split button{display:flex;gap:6px;align-items:center;width:100%;font-size:var(--f1);font-weight:700;min-height:36px;overflow-wrap:anywhere}
+.split b{margin-inline-start:auto}
+.plot{margin-top:20px;margin-bottom:12px;direction:rtl}
+.plot .curve{position:absolute;width:100%;height:100%;pointer-events:none;overflow:visible}
+.plot.pair button i{width:min(18px,37%)}
+.plot button i.dot{border-radius:50%;width:7px;height:7px;transform:translate(-50%,-50%)}
+.plot button.on::before{content:'';position:absolute;inset:-4px 0;border-radius:8px;background:color-mix(in srgb,var(--tr) 10%,transparent)}
+.rd>span:first-child{width:100%;padding-bottom:3px}
+.rd{min-height:48px}
+.xl span{display:flex;justify-content:center}
+.tools{grid-template-columns:1fr 1fr}
+.tools p{grid-column:1/-1}
+#paper header,.printCopy header{padding:16px;background:var(--bar);color:var(--on-bar)}
+#paper .intro,.printCopy .intro,.printCopy h3{padding:12px 14px}
+#paper .rw{content-visibility:visible}
+.printCopy{position:fixed;left:-10000px;top:0;width:760px;background:white;color:#13263b;--line:#dfe6ed;--sub:#526378}
+@media(min-width:1000px){
+  .overview{grid-template-columns:1fr 1fr;gap:16px}
+  .balance{padding:18px 24px}
+  .balance .two b{font-size:var(--f4)}
+  .balance .two button{font-size:var(--f2)}
+  .filters{display:flex;gap:12px;margin-bottom:14px;align-items:center}
+  .perW{flex:1;grid-template-columns:minmax(330px,1.4fr) minmax(290px,1fr);margin:0}
+  .filters .controls{margin:0}
+  .controls{justify-content:flex-end}
+  .summary{display:flex;align-items:baseline;gap:16px}
+  .summary strong{flex:none}
+}
+@media(max-width:759px){
+  .overview{gap:10px;margin-bottom:10px}
+  .alerts .bh{padding-block:8px}
+  .notice{font-size:var(--f1);min-height:40px;padding-block:7px}
+  .filters .per{margin-block:0}
+  .summary{padding-block:8px}
+  .summary p{font-size:var(--f1)}
+}
+@media(max-width:400px){
+  main{padding-inline:10px}
+  .topR{gap:5px}
+  .balance{padding:10px 12px}
+  .balance .two{margin-top:3px}
+  .balance .two button{padding-block:5px}
+  .balance .two b{font-size:var(--f3)}
+  .tile{padding:10px}
+  .controls button{padding-inline:6px}
+}
+@media print{
+  body:has(#paper){overflow:visible!important;background:white;color:black;--sub:#333}
+  body:has(#paper) :is(.top,main,.shh,.tools){display:none}
+  #sh:has(#paper),.shb:has(#paper){display:block;position:static;max-height:none;max-width:none;overflow:visible;background:white;zoom:1}
+  #paper header{color:black;background:white}
+  #paper .rw{break-inside:avoid;min-height:0;padding-block:5px}
+}
 </style>
 </head>
 <body>
@@ -206,7 +286,7 @@ const days = n => n === 0 ? 'النهارده' : n === 1 ? 'امبارح' : n ==
 
 /* ---------- الفترة ---------- */
 let D = null, per = 'month', off = 0, cf = '', ct = '', page = 'home', custSeg = 'all';
-function range() {
+function baseRange() {
   const t = today();
   if (per === 'day') { const d = add(t, off), p = add(d, -1); return {f: d, t: d, pf: p, pt: p, pn: off ? 'اليوم اللي قبله' : 'امبارح', nm: (off ? '' : 'النهارده · ') + WD[dow(d)] + ' ' + dmy(d)}; }
   if (per === 'week') { const f = add(wk(t), 7 * off), z = off ? add(f, 6) : t; return {f, t: z, pf: add(f, -7), pt: add(z, -7), pn: 'الأسبوع اللي قبله', nm: `من ${dmy(f)} لـ ${dmy(z)}`}; }
@@ -231,8 +311,8 @@ function agg(f, t) {
       if (sup(p)) { const o = P(r.sup, p); if (k === PPAY) { r.paid += v; o.c += v; } else { o.s -= v; if (k === PUR || k === RPUR || k === ADJ) r.purch -= v; } continue; }
       const o = P(r.cust, p);
       if (k === PAY) { r.col -= v; o.c -= v; } else o.s += v;
-      if (k < 3) { r.sales += v; r[D.parties[p][1]] += v; }
-      if (k === INV) { r.ninv++; r.inv += v; o.n++; } else if (k === RINV) r.ret -= v; else if (k === ADJ) r.adj -= v;
+      if (k < 3) { o.sales = (o.sales || 0) + v; r.sales += v; r[D.parties[p][1]] += v; }
+      if (k === INV) { r.ninv++; r.inv += v; o.n++; } else if (k === RINV) { r.ret -= v; o.returns = (o.returns || 0) - v; } else if (k === ADJ) r.adj -= v;
       if (L) for (let i = 0; i < L.length; i += 3) { const x = r.item.get(L[i]) || r.item.set(L[i], {q: 0, v: 0}).get(L[i]); x.q += L[i + 1]; x.v += L[i + 2]; }
     }
     for (const [d, k, c, v] of D.x) { if (d < a || d > z) continue; r[['exp', 'inc', 'cs', 'sal', 'draw'][k]] += v; if (k === 0) inc(r.cat, c, v); else if (k === 1) inc(r.incCat, c, v); else if (k > 2) inc(r.part, c, v); }
@@ -242,9 +322,7 @@ function agg(f, t) {
     return r;
   });
 }
-/* آخر 12 شهر (من أول شهر فيه شغل) */
-const months = () => once('mo', () => { const n = today().slice(0, 7), first = D.e.concat(D.x).reduce((a, r) => Math.min(a, r[0]), 1e9), out = []; for (let i = -11; i <= 0; i++) { const m = mAdd(n, i); if (first < 1e9 && mEnd(m) >= iso(first)) out.push(m); } return out.length ? out : [n]; });
-const mAgg = m => agg(m + '-01', m === today().slice(0, 7) ? today() : mEnd(m));
+
 /* آخر دفعة وعادة الدفع: نفس payInfo في الحسابات بالظبط */
 const people = () => once('pp', () => {
   const t = dn(today()), M = D.parties.map((p, i) => ({i, name: p[0], sec: p[1], bal: p[2], del: p[3], pay: new Set(), inv: new Set()}));
@@ -305,93 +383,375 @@ const facIn = R => once('f' + R.f + R.t, () => {
 });
 
 /* ---------- قطع الشاشة ---------- */
-/* تحت كل رقم: زاد أو قلّ كام في المية، وكان كام في الفترة اللي قبلها (اسمها مكتوب مرة واحدة فوق، R.pn). sh = طريقة كتابة القديم */
-const cmp = (x, y, good, pn, sh = short) => { if (!y) return '<em>قبلها: مفيش</em>'; if (Math.round(x) === Math.round(y)) return '<em>زي اللي قبلها</em>'; const up = x > y, p = Math.round(Math.abs(x - y) * 100 / Math.abs(y)); return `<em><b class="${good ? (up === good > 0 ? 'up' : 'dn') : ''}">${up ? '▲' : '▼'} ${p > 999 ? '' : p + '%'}</b> كان ${sh(y)}</em>`; };
+
 const tile = (l, v, sub = '', act = '', html = '') => { const s = html || mny(v), u = /[\u0600-\u06FF]/.test(html) ? ' u' : '', len = s.replace(/<[^>]*>/g, '').length; return `<button type="button" class="tile" ${act ? `data-a="${act}"` : ''}><span>${l}</span><b class="n${u}${len > 11 ? ' lg' : ''}${v < 0 ? ' neg' : ''}">${s}</b>${sub}</button>`; };
 const row = (name, val, sub = '', act = '', share = null, cls = '') => `<${act ? 'button type="button"' : 'div'} class="rw ${cls}" ${act ? `data-a="${act}"` : ''}><span>${name}${sub ? `<small>${sub}</small>` : ''}</span>${val}${share == null ? '' : `<span class="bar"><i style="width:${Math.max(1, Math.min(100, share * 100))}%"></i></span>`}</${act ? 'button' : 'div'}>`;
 const box = (h, body, o = {}) => `<section class="box ${o.w ? 'w' : ''}"><div class="bh"><h2>${h}</h2>${o.tot == null ? '' : num(o.tot, o.tot < 0 ? 'neg' : '')}</div>${o.nt ? `<p class="nt">${o.nt}</p>` : ''}${body || `<div class="emp">${o.no || 'مفيش حركات في الفترة دي'}</div>`}${o.all ? `<button type="button" class="all" data-a="${o.all}">${o.allT || 'الكل ‹'}</button>` : ''}</section>`;
 const top = (rows, n = 7) => rows.slice(0, n).join('');
 const maxOf = (l, f) => Math.max(1, ...l.map(x => Math.abs(f(x))));
-/* أعمدة بالشهور. ser = [{n اسم, c لون, v قيم بالقرش}]. لو سلسلتين: الأولى فوق الخط والتانية تحته، فالمكان بيفرّق مش اللون بس */
+/* المقارنة بتغيّر الفترة المرجعية بس، الأرصدة دايمًا بتاريخ آخر تحديث */
+let compare = 'prev', refFrom = '', refTo = '';
+const lastYear = d => {
+  const m = mAdd(d.slice(0, 7), -12);
+  return m + '-' + pad(Math.min(+d.slice(8), +mEnd(m).slice(8)));
+};
+const spanDate = (f, t) => f === t ? dmy(f) : dmy(f) + ' – ' + dmy(t);
+function range() {
+  const R = baseRange();
+  if (compare === 'annual') Object.assign(R, {pf: lastYear(R.f), pt: lastYear(R.t), pn: 'نفس الفترة السنة اللي فاتت'});
+  if (compare === 'pick') Object.assign(R, {pf: refFrom, pt: refTo, pn: 'فترة مخصصة'});
+  return R;
+}
+function comparison() {
+  const R = baseRange();
+  const choice = (key, name, f, t) => row(name, raw(compare === key ? '✓' : '‹'), spanDate(f, t), 'setCompare:' + key);
+  return ['قارن مع', choice('prev', 'الفترة السابقة', R.pf, R.pt) + choice('annual', 'نفس الفترة السنة اللي فاتت', lastYear(R.f), lastYear(R.t)) +
+    `<div class="pad"><strong>أو حدد فترة المقارنة بنفسك</strong>
+    <label>من<input class="inp" type="date" id="refF" max="${today()}" value="${refFrom || R.pf}"></label>
+    <label>لحد<input class="inp" type="date" id="refT" max="${today()}" value="${refTo || R.pt}"></label>
+    <p id="refErr" class="neg" role="alert"></p><button class="btn" data-a="setCompare:pick">قارن الفترتين</button></div>`];
+}
+const deltaText = (x, y, format = fmt) => {
+  const d = x - y;
+  if (!d) return 'بدون تغيير';
+  const pct = y > 0 && x >= 0 ? ' · ' + NQ.format(Math.abs(d / y * 100)) + '%' : '';
+  return (d > 0 ? '↑ ' : '↓ ') + format(Math.abs(d)) + pct;
+};
+function cmp(x, y, good, format = fmt) {
+  const cls = !good || x === y ? '' : (x - y) * good > 0 ? 'up' : 'dn';
+  return `<em><b class="${cls}">${deltaText(x, y, format)}</b></em>`;
+}
+
+/* مجموع كل عمود من حركات الفترة نفسها، مع حد أقصى لعدد النقاط للفترات الطويلة */
+function buckets(R) {
+  return once('bins' + R.f + R.t, () => {
+    const n = dn(R.t) - dn(R.f) + 1, out = [];
+    const unit = n <= 31 ? 'يوم' : n <= 105 ? 'أسبوع' : n <= 730 ? 'شهر' : 'سنة';
+    for (let f = R.f; f <= R.t;) {
+      let t = f, label = +f.slice(8);
+      if (unit === 'أسبوع') { t = add(wk(f), 6); label = +f.slice(8) + '/' + +f.slice(5,7); }
+      if (unit === 'شهر') { t = mEnd(f.slice(0, 7)); label = +f.slice(5, 7); }
+      if (unit === 'سنة') {
+        const stride = Math.ceil(n / (365 * 16));
+        t = Math.min(9999, +f.slice(0, 4) + stride - 1) + '-12-31'; label = f.slice(0, 4);
+      }
+      if (t > R.t) t = R.t;
+      out.push({f,t,label, title: spanDate(f, t), totals: agg(f, t)});
+      f = add(t, 1);
+    }
+    return {out, unit};
+  });
+}
+function trend(id, title, R, keys, line = false) {
+  const {out, unit} = buckets(R);
+  const series = keys.map(([key, n, c]) => ({n, c: 'var(--' + c + ')', v: out.map(o => o.totals[key])}));
+  return chart(id, title, out.map(o => o.label), series, {titles: out.map(o => o.title), unit, line});
+}
+/* الرصيد في نهاية كل جزء، بإرجاع حركات الموردين من الرصيد الحالي */
+function supplierBalances(R) {
+  const {out} = buckets(R);
+  let balance = D.now.sup;
+  const endDay = dn(R.t);
+  for (const [d,i,,v] of D.e) if (d > endDay && sup(i) && !D.parties[i][3]) balance += v;
+  const values = [];
+  for (const {totals} of [...out].reverse()) {
+    values.unshift(balance);
+    for (const [i,o] of totals.sup) if (!D.parties[i][3]) balance -= o.s - o.c;
+  }
+  return {values, start:balance, end:values.at(-1)};
+}
+function supplierChart(R, debt) {
+  const {out, unit} = buckets(R);
+  return chart('debt','مديونية الموردين آخر كل ' + unit,out.map(x => x.label),
+    [{n:'الرصيد', c:'var(--tr)', v:debt.values}], {titles:out.map(x => x.title), unit, line:true});
+}
+function partyChart(k,s,R) {
+  const {out, unit} = buckets(R);
+  const values = field => out.map(x => (s ? x.totals.sup : x.totals.cust).get(k)?.[field] || 0);
+  return chart('pc','الحركة في الفترة المختارة',out.map(x => x.label),
+    [{n:s ? 'سحبت' : 'بعتله', c:'var(--gold)', v:values('s')},
+     {n:s ? 'اديته' : 'حصّلت', c:'var(--ah)', v:values('c')}],
+    {titles:out.map(x => x.title), unit, all:''});
+}
 let charts = {};
 function chart(id, h, ms, ser, o = {}) {
-  const two = ser.length > 1, up = ser[0].v.map(v => Math.max(0, v)), dw = two ? ser[1].v.map(v => Math.max(0, v)) : ser[0].v.map(v => Math.max(0, -v));
-  const nice = v => { if (!v) return 0; const b = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 7.5, 10].find(k => k * b >= v) * b; }, U = nice(Math.max(...up)), W = nice(Math.max(...dw)), T = U + W || 1, z = W / T * 100;
-  charts[id] = {ms, ser, two}; const g = (b, t, c = '') => `<div class="gl ${c}" style="bottom:${b}%"><small>${t}</small></div>`;
-  return box(h, `<div class="ch" data-ch="${id}"><div class="rd"></div><div class="plot">${U ? g(100, short(U)) : ''}${W ? g(0, short(two ? W : -W)) : ''}${g(z, '', 'z')}${ms.map((m, i) => `<button type="button" data-i="${i}" aria-label="${mName(m)} ${ser.map(s => s.n + ' ' + fmt(s.v[i])).join('، ')}">${up[i] ? `<i class="p" style="bottom:${z}%;height:${up[i] / T * 100}%;background:${ser[0].c}"></i>` : ''}${dw[i] ? `<i class="m" style="top:${100 - z}%;height:${dw[i] / T * 100}%;background:${two ? ser[1].c : 'var(--red)'}"></i>` : ''}</button>`).join('')}</div><div class="xl">${ms.map(m => `<span>${ms.length > 7 ? +m.slice(5) : mName(m)}</span>`).join('')}</div></div>`, {w: o.w, all: o.all ?? 'tbl:' + id, allT: 'الأرقام شهر بشهر ‹'});
+  const {titles} = o;
+  const values = ser.flatMap(s => s.v), hi = Math.max(0, ...values), lo = Math.min(0, ...values);
+  const y = v => 100 * (hi - v) / (hi - lo || 1), zero = y(0), n = ms.length;
+  const grid = v => `<div class="gl ${v ? '' : 'z'}" style="top:${y(v)}%"><small>${short(v)}</small></div>`;
+  const point = (v, i) => `${1000 * (1 - (i + .5) / n)},${y(v)}`;
+  const path = o.line ? `<svg class="curve" aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none"><polyline fill="none" stroke="${ser[0].c}" stroke-width="3" vector-effect="non-scaling-stroke" points="${ser[0].v.map(point).join(' ')}"/></svg>` : '';
+  const bar = (s, i, k) => {
+    const v = s.v[i], color = ser.length === 1 && v < 0 ? 'var(--red)' : s.c;
+    if (o.line) return `<i class="dot" style="top:${y(v)}%;background:${color}"></i>`;
+    return `<i style="left:${ser.length === 1 ? 50 : k ? 30 : 70}%;top:${Math.min(zero, y(v))}%;height:${Math.abs(zero - y(v))}%;background:${color}"></i>`;
+  };
+  charts[id] = {ms, titles, ser, h};
+  const buttons = titles.map((title, i) => `<button type="button" data-i="${i}" aria-label="${title.replace(/<[^>]*>/g, '')} ${ser.map(s => s.n + ' ' + fmt(s.v[i])).join('، ')}">${ser.map((s, k) => bar(s, i, k)).join('')}</button>`).join('');
+  const ticks = ms.map((v, i) => `<span>${i % Math.ceil(n / (String(v).length > 2 ? 4 : 8)) ? '' : v}</span>`).join('');
+  return box(h, `<div class="ch" data-ch="${id}"><div class="rd"></div>
+    <div class="plot ${ser.length > 1 ? 'pair' : ''}">${hi && zero > 10 ? grid(hi) : ''}${lo && zero < 90 ? grid(lo) : ''}${grid(0)}${path}${buttons}</div>
+    <div class="xl">${ticks}</div></div>`, {all: o.all ?? 'tbl:' + id, allT: 'الأرقام ' + o.unit + ' ب' + o.unit + ' ‹'});
 }
 function pick(el, i) {
   const c = charts[el.dataset.ch]; if (!c) return;
   [...el.querySelectorAll('.plot button')].forEach((b, k) => b.classList.toggle('on', k === i));
-  el.querySelector('.rd').innerHTML = `<span>${mName(c.ms[i])} ${c.ms[i].slice(0, 4)}</span>` + c.ser.map(s => `<span>${c.two ? `<i style="background:${s.c}"></i>` : ''}${s.n} <b class="n">${mny(s.v[i])}</b></span>`).join('');
+  el.querySelector('.rd').innerHTML = `<span>${c.titles[i]}</span>` + c.ser.map(s => `<span><i style="background:${s.c}"></i>${s.n} <b class="n">${mny(s.v[i])}</b></span>`).join('');
+}
+function chartRows(id) {
+  const c = charts[id];
+  return [c.h, c.titles.map((title, i) => '<h3>' + title + '</h3>' + c.ser.map(s => row(s.n, num(s.v[i]))).join('')).reverse().join('')];
+}
+/* التغيّر في القيم، بما فيه الأصناف والعملاء اللي اختفوا من الفترة التانية */
+function shifts(a, b, key, field) {
+  return [...new Set([...a[key].keys(), ...b[key].keys()])].map(k => {
+    const read = r => (field ? r[key].get(k)?.[field] : r[key].get(k)) || 0;
+    const now = read(a), was = read(b);
+    return {k, now, was, diff: now - was};
+  }).filter(x => x.diff).sort((x, y) => y.diff - x.diff);
+}
+function changes(type) {
+  const R = range(), a = agg(R.f, R.t), b = agg(R.pf, R.pt);
+  const [key, field, name, act] = {
+    items: ['item', 'v', k => D.items[k][0], 'i'],
+    clients: ['cust', 'sales', k => D.parties[k][0], 'p'],
+    expenses: ['cat', '', k => D.S[k], 'cat']
+  }[type];
+  if (type === 'items' && D.cut && (R.f < D.cut || R.pf < D.cut)) return [];
+  let list = shifts(a, b, key, field);
+  if (type === 'clients') list = list.filter(x => x.diff < 0 && !D.parties[x.k][3]).reverse();
+  if (type === 'expenses') list = list.filter(x => x.diff > 0);
+  if (type === 'items') list.sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff));
+  return list.map(({k, now, was, diff}) => row(esc(name(k)), num(diff, (type === 'expenses' ? diff < 0 : diff > 0) ? 'pos' : 'neg'),
+    `${fmt(now)} بدل ${fmt(was)}${was > 0 && now >= 0 ? ' · ' + NQ.format(Math.abs(diff / was * 100)) + '%' : ''}`, act + ':' + k));
+}
+const shiftNames = {items:'أكبر تغيّر في مبيعات الأصناف', clients:'عملاء قلّ شراؤهم', expenses:'مصروفات زادت'};
+function changeBox(type) {
+  const list = changes(type), R = range();
+  const partial = type === 'items' && D.cut && (R.f < D.cut || R.pf < D.cut);
+  return box(shiftNames[type], top(list, 5), {nt: 'فرق القيمة بالجنيه عن فترة المقارنة', all: list.length > 5 ? 'changes:' + type : '',
+    no: partial ? 'تفاصيل الأصناف متاحة من ' + dmy(D.cut) : 'مفيش تغيّر من النوع ده'});
+}
+function summary(a, b) {
+  const tell = (name, x, y) => name + (x === y ? ' ثابتة' : (x > y ? ' زادت ' : ' قلّت ') + fmt(Math.abs(x - y)) + ' ج.م' +
+    (y > 0 && x >= 0 ? ' (' + NQ.format(Math.abs(x - y) * 100 / y) + '%)' : ''));
+  const s = [tell('المبيعات', a.sales, b.sales), tell('تحصيلات العملاء', a.col, b.col)];
+  const inc = shifts(a, b, 'cat')[0];
+  if (inc?.diff > 0) s.push('أكبر زيادة في المصروفات كانت في ' + esc(D.S[inc.k]) + ' بمبلغ ' + fmt(inc.diff) + ' ج.م');
+  return s.join('. ') + '.';
+}
+function expenseRing(a) {
+  if (a.exp <= 0 || [...a.cat.values()].some(v => v < 0)) return '';
+  const list = [...a.cat].filter(x => x[1]).sort((x,y) => y[1] - x[1]);
+  const parts = list.slice(0, 4);
+  if (list.length > 4) parts.push([null, list.slice(4).reduce((n, x) => n + x[1], 0)]);
+  const colors = ['gold','tr','ah','pt','sub'];
+  let end = 0;
+  const segments = parts.map(([, v], i) => {
+    const start = end; end += v / a.exp * 100;
+    return `var(--${colors[i]}) ${start}% ${end}%`;
+  });
+  return `<div class="split"><div class="ring" aria-hidden="true" style="background:conic-gradient(${segments.join(',')})"></div><div>${parts.map(([k, v], i) =>
+    `<button data-a="${k === null ? 'xc' : 'cat:' + k}"><i style="background:var(--${colors[i]})"></i>${k === null ? 'باقي البنود' : esc(D.S[k])} <b>${NQ.format(100 * v / a.exp)}%</b></button>`).join('')}</div></div>`;
+}
+/* توزيع الرصيد الموجب على أحدث الفواتير بنفس طريقة صفحة العميل، مرة واحدة لكل العملاء */
+const debt = () => once('debt', () => {
+  const clients = people().filter(p => !p.del && p.sec !== 'sup' && p.bal > 0);
+  const ages = new Map(clients.map(p => [p.i, [0,0,0,p.bal]])), t = dn(today());
+  for (const [d,i,k,v] of D.e.filter(x => ages.has(x[1]) && x[2] !== PAY && x[3] > 0).sort((a,b) => b[0]-a[0])) {
+    const amounts = ages.get(i), take = Math.min(amounts[3], v);
+    amounts[t-d <= 30 ? 0 : t-d <= 60 ? 1 : 2] += take;
+    amounts[3] -= take;
+  }
+  const sums = [0,0,0,0];
+  for (const a of ages.values()) a.forEach((v,k) => sums[k] += v);
+  const ranked = clients.map(p => ({p, old: ages.get(p.i)[2]}))
+    .sort((a,b) => Number(b.p.late) - Number(a.p.late) || b.old - a.old || b.p.bal - a.p.bal);
+  return {sums, ranked};
+});
+const priorityRows = () => debt().ranked.map(({p, old}) => row(esc(p.name), num(p.bal),
+  [p.late ? 'متأخر عن عادته' : '', old ? 'فوق 60 يوم ' + fmt(old) : '', p.ago == null ? 'لسه مدفعش' : 'آخر دفعة ' + days(p.ago)].filter(Boolean).join(' · '), 'p:' + p.i));
+function collection() {
+  const rows = priorityRows(), {sums} = debt();
+  return box('أولوية التحصيل دلوقتي', top(rows, 5), {nt:'المتأخر عن عادته الأول، ثم قيمة الدين فوق 60 يوم، ثم الرصيد.', all: rows.length > 5 ? 'priority' : '', no:'مفيش مبالغ للتحصيل'}) +
+    box('عمر ديون العملاء دلوقتي', ['لحد 30 يوم','من 31 لـ 60 يوم','أكتر من 60 يوم','رصيد أول المدة'].map((l,k) => row(l, num(sums[k]), '', '', sums[k] / Math.max(1,...sums))).join(''),
+      {tot:sums.reduce((s,v) => s+v,0), nt:'الأرصدة المستحقة فقط، بافتراض تسديد الأقدم الأول.'});
+}
+/* لكل مورد آخر سعر شراء مسجل. نقارن بأسعاره هو، ونستبعد الحسابات المحذوفة */
+const quotes = () => once('quotes', () => {
+  const lowest = [], rises = [];
+  for (const [q, suppliers] of mats()) {
+    const live = [...suppliers].filter(([i]) => !D.parties[i][3]).sort((a,b) => a[1][0][1]-b[1][0][1]);
+    if (!live.length) continue;
+    const [id, [x]] = live[0];
+    lowest.push(row(esc(matN(q)), num(x[1]), esc(D.parties[id][0]) + ' · ' + day(x[0]) + (live.length === 1 ? ' · مورد واحد' : ''), 'mat:' + id + ':' + q));
+    for (const [i, list] of live) {
+      const latest = list[0], prior = list.find(r => r[0] < latest[0]);
+      if (!prior || latest[0] < dn(D.day) - 30 || Math.round(latest[1]) <= Math.round(prior[1])) continue;
+      rises.push(row(esc(matN(q)) + ' · ' + esc(D.parties[i][0]), num(latest[1], 'neg'), day(latest[0]) + ' بدل ' + fmt(prior[1]) + ' يوم ' + day(prior[0]), 'mat:' + i + ':' + q));
+    }
+  }
+  return {lowest, rises};
+});
+const marginNote = 'لكل كيلو من متوسط بيع آخر 60 يوم، بعد خصم التكلفة الحالية أو متوسط التكلفة لو الحالية مش متاحة. النسبة من سعر البيع.';
+const margins = () => (D.fac?.cost.mixes || []).map(([name, cost, avg, price]) => {
+  const base = cost ?? avg, diff = base != null && price != null ? price - base : null;
+  const loss = diff != null && diff < 0, lower = diff != null && avg != null && base > avg;
+  const desc = diff == null ? 'بيانات البيع أو التكلفة ناقصة' :
+    `بيع ${fmt(price)} · تكلفة ${cost == null ? 'متوسطة' : 'حالية'} ${fmt(base)}${price > 0 ? ' · ' + NQ.format(100 * diff / price) + '%' : ''}${lower ? ' · أقل من هامش التكلفة المتوسطة بـ ' + fmt(base - avg) : ''}`;
+  return {warn:loss || lower, html:row(esc(name), diff == null ? raw('—') : num(diff, loss ? 'neg' : 'pos'), desc)};
+});
+function alerts() {
+  const q = D.liq, late = people().filter(p => p.late), stopped = people().filter(p => p.stop).length;
+  const list = [];
+  const note = (text, action, level = 'warn') => list.push(`<button class="notice ${level}" data-a="${action}"><i></i><span>${text}</span>‹</button>`);
+  if (q?.weeks && q.balance < 0) note('عجز متوقع لحد الجمعة · ' + fmt(-q.balance) + ' ج.م', 'liquidity', 'risk');
+  if (late.length) note('متأخرين في الدفع (' + late.length + ') · ' + fmt(late.reduce((s,p) => s+p.bal,0)) + ' ج.م', 'late','risk');
+  const flagged = margins().filter(x => x.warn);
+  if (flagged.length) note('راجع هامش الكيلو (' + flagged.length + ')', 'margins');
+  if (quotes().rises.length) note('ارتفاع أسعار خامات خلال آخر 30 يوم', 'rises');
+  if (stopped) note('وقفوا شرا (' + stopped + ')', 'stop');
+  const t = D.day, period = (f,z) => agg(add(t,f),add(t,z)).col;
+  const current = period(-6,0), previous = period(-13,-7);
+  if (current > previous && previous > 0) note('التحصيل زاد آخر 7 أيام · ' + fmt(current - previous) + ' ج.م', 'improved', 'good');
+  return `<section class="box alerts"><div class="bh"><h2>محتاج متابعة</h2><span>${old() || 'النهارده'}</span></div>
+    ${list.join('') || '<p class="nt">مفيش تنبيهات حالية</p>'}</section>`;
+}
+function liquidity() {
+  const q = D.liq;
+  if (!q) return '';
+  return (q.weeks ? row(q.available < 0 ? 'المحجوز أكتر من اللي معاك بـ' : 'تقدر تدفع للموردين', num(Math.abs(q.available), q.available < 0 ? 'neg' : 'pos'), '', '', null, 'tot') : '') +
+    row('مصاريف متوقعة', num(q.spend)) + row('أقساط وجمعيات', num(q.held + q.guess), '', q.pending.length ? 'pend' : '') + row('احتياطي', num(q.reserve)) +
+    (q.weeks ? row(q.balance < 0 ? 'عجز متوقع' : 'فائض متوقع', num(Math.abs(q.balance), q.balance < 0 ? 'neg' : 'pos'), 'بعد دفعات الموردين المعتادة ' + fmt(q.need)) : '');
+}
+/* نسخة محلية للتقرير، المكتبات بتتحمّل بس عند طلب ملف */
+function reportSheet() {
+  const R = range(), a = agg(R.f,R.t), b = agg(R.pf,R.pt), n = D.now;
+  const metrics = [['المبيعات','sales'],['المرتجعات','ret'],['التحصيل','col'],['المشتريات','purch'],['دفعات الموردين','paid'],
+    ['المصروفات','exp'],['إيرادات أخرى','inc'],['مرتبات الشركاء','sal'],['الربح التقديري','net'],['دخل الخزن','cin'],['خرج من الخزن','cout']];
+  const rows = metrics.map(([title,key]) => row(title, num(a[key]), 'المقارنة ' + fmt(b[key]) + ' · ' + deltaText(a[key],b[key]))).join('');
+  return ['تقرير الفترة', `<div class="pad tools"><button class="btn" data-a="pdf">تنزيل PDF</button>
+    <button class="btn ln" data-a="print">طباعة</button><p role="status" id="pdfStatus"></p></div>
+    <article id="paper" data-file="FlashOn-${R.f}-${R.t}.pdf">
+    <header><strong>فلاش أون · تقرير المصنع</strong><p>${spanDate(R.f,R.t)} · بالجنيه المصري</p>
+      <p>مقابل ${spanDate(R.pf,R.pt)}${dn(R.t)-dn(R.f) !== dn(R.pt)-dn(R.pf) ? ' · عدد الأيام مختلف' : ''}</p></header>
+    <p class="intro">${summary(a,b)}</p>${rows}
+    <p class="nt">${PNOTE}</p>
+    <h3>الأرصدة في آخر تحديث · ${dmy(D.day)}</h3>
+    ${row('السيولة',num(n.me+n.mk))}${row('ليك عند العملاء',num(n.mkt+n.site))}${row('عليك للموردين',num(n.sup))}
+    </article>`];
+}
+function script(src) {
+  return new Promise((resolve,reject) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = resolve; el.onerror = reject; document.head.appendChild(el);
+  });
+}
+async function downloadReport(btn) {
+  const source = $('#paper'), status = $('#pdfStatus'), copy = source.cloneNode(true);
+  btn.disabled = true; status.textContent = 'بنجهّز التقرير…';
+  try {
+    await Promise.all([window.html2canvas || script('lib/html2canvas.min.js'), window.jspdf || script('lib/jspdf.umd.min.js'), document.fonts.ready]);
+    if (!btn.isConnected) return;
+    copy.removeAttribute('id'); copy.className = 'printCopy'; copy.setAttribute('aria-hidden','true');
+    document.body.appendChild(copy);
+    const canvas = await window.html2canvas(copy, {scale:2, logging:false, windowWidth:1000});
+    if (!btn.isConnected) return;
+    const pdf = new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+    const w = Math.min(190, 277 * canvas.width / canvas.height);
+    pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',(210-w)/2,10,w,w*canvas.height/canvas.width);
+    pdf.save(source.dataset.file);
+    status.textContent = '';
+  } catch {
+    status.textContent = 'تعذّر تنزيل الملف. جرّب طباعة واختار حفظ PDF.';
+  } finally {
+    copy.remove(); btn.disabled = false;
+  }
 }
 
 /* ---------- الصفحات ---------- */
 const TABS = [['home', 'الملخص', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['sales', 'المبيعات', '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12h11L21 7H6"/>'], ['money', 'الفلوس', '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'], ['cust', 'العملاء', '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'], ['sup', 'الموردين', '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'], ['fac', 'المصنع', '<path d="M2 20V9l6 4V9l6 4V5h6v15z"/><path d="M6 17h2M11 17h2M16 17h2"/>']];
 const old = () => D.day !== today() ? `محسوبة يوم ${dmy(D.day)}` : '';
 const bills = n => n === 1 ? 'فاتورة واحدة' : n === 2 ? 'فاتورتين' : n + (n < 11 ? ' فواتير' : ' فاتورة');
-const custRows = (r, by = 's') => { const l = [...r.cust].filter(x => x[1][by] > 0).sort((a, b) => b[1][by] - a[1][by]), T = l.reduce((n, x) => n + x[1][by], 0), mx = maxOf(l, x => x[1][by]); return l.map(([p, o]) => row(esc(D.parties[p][0]), num(o[by]), `${Math.round(o[by] * 100 / T)}%${by === 's' && o.n ? ` · ${bills(o.n)}` : ''}`, 'p:' + p, o[by] / mx)); };
+const custRows = (r, by = 'sales') => { const l = [...r.cust].filter(x => x[1][by] > 0).sort((a, b) => b[1][by] - a[1][by]), T = l.reduce((n, x) => n + x[1][by], 0), mx = maxOf(l, x => x[1][by]); return l.map(([p, o]) => row(esc(D.parties[p][0]), num(o[by]), `${Math.round(o[by] * 100 / T)}%${by === 'sales' && o.n ? ` · ${bills(o.n)}` : ''}`, 'p:' + p, o[by] / mx)); };
 const itemRows = r => { const l = [...r.item].filter(x => x[1].v).sort((a, b) => b[1].v - a[1].v), mx = maxOf(l, x => x[1].v); return l.map(([i, o]) => row(esc(D.items[i][0] || 'من غير اسم'), num(o.v, o.v < 0 ? 'neg' : ''), `${NQ.format(o.q)} ${esc(D.items[i][1])}${o.q ? ` · متوسط ${fmt(o.v / o.q)}` : ''}`, 'i:' + i, Math.max(0, o.v) / mx)); };
 const mapRows = (m, act) => { const l = [...m].sort((a, b) => b[1] - a[1]), T = l.reduce((n, x) => n + x[1], 0), mx = maxOf(l, x => x[1]); return l.map(([k, v]) => row(esc(D.S[k]), num(v), T ? Math.round(v * 100 / T) + '%' : '', act + ':' + k, v / mx)); };
-const profitRows = a => row('المبيعات بعد المرتجع والخصم', num(a.sales)) + (a.inc ? row('إيرادات تانية', num(a.inc)) : '') + row('المشتريات', num(-a.purch)) + row('المصروفات', num(-a.exp), '', 'xc') + (a.sal ? row('مرتبات الشركاء', num(-a.sal)) : '') + row('صافي الربح', num(a.net, a.net < 0 ? 'neg' : 'pos'), '', '', null, 'tot') + (a.draw ? row('مسحوبات الشركاء', num(-a.draw)) : '') + (a.iv ? row('أرباح المساهمين', num(-a.iv)) : '') + (a.draw || a.iv ? row('الباقي بعدهم', num(a.net - a.draw - a.iv), '', '', null, 'tot') : '');
-const PNOTE = 'المبيعات ناقص المشتريات والمصروفات في نفس الفترة، من غير فرق المخزون. لو اشتريت خامة كتير ولسه ماتباعتش، الربح هيبان أقل.';
+const profitRows = a => row('المبيعات بعد المرتجع والخصم', num(a.sales)) + (a.inc ? row('إيرادات تانية', num(a.inc)) : '') + row('المشتريات', num(-a.purch)) + row('المصروفات', num(-a.exp), '', 'xc') + (a.sal ? row('مرتبات الشركاء', num(-a.sal)) : '') + row('الربح التقديري', num(a.net, a.net < 0 ? 'neg' : 'pos'), '', '', null, 'tot') + (a.draw ? row('مسحوبات الشركاء', num(-a.draw)) : '') + (a.iv ? row('أرباح المساهمين', num(-a.iv)) : '') + (a.draw || a.iv ? row('الباقي بعدهم', num(a.net - a.draw - a.iv), '', '', null, 'tot') : '');
+const PNOTE = 'المبيعات والإيرادات التانية ناقص المشتريات والمصروفات ومرتبات الشركاء، من غير فرق المخزون. لو اشتريت خامة كتير ولسه ماتباعتش، الربح هيبان أقل.';
 const VIEW = {
   home(a, b, R) {
-    const n = D.now, ms = months();
-    return `<div class="hero"><button type="button" data-a="go:money"><span class="l">الفلوس اللي في المصنع دلوقتي</span><div class="v n" style="text-align:right">${mny(n.me + n.mk)}</div></button>
+    const n = D.now;
+    return `<div class="overview"><div class="hero balance"><button type="button" data-a="go:money"><span class="l">السيولة الحالية · ج.م</span><div class="v n" style="text-align:right">${mny(n.me + n.mk)}</div></button>
       <div class="two">${n.has ? `<button type="button" data-a="go:money"><span class="t">${esc(D.names[0])}</span><b class="n" style="text-align:right">${mny(n.me)}</b></button><button type="button" data-a="go:money"><span class="a">${esc(D.names[1])}</span><b class="n" style="text-align:right">${mny(n.mk)}</b></button>` : ''}
-      <button type="button" data-a="go:cust"><span class="g">ليك عند العملاء</span><b class="n" style="text-align:right">${mny(n.mkt + n.site)}</b></button><button type="button" data-a="go:sup"><span class="r">عليك للموردين</span><b class="n" style="text-align:right">${mny(n.sup)}</b></button></div></div>
+      <button type="button" data-a="go:cust"><span class="g">ليك عند العملاء</span><b class="n" style="text-align:right">${mny(n.mkt + n.site)}</b></button><button type="button" data-a="go:sup"><span class="r">عليك للموردين</span><b class="n" style="text-align:right">${mny(n.sup)}</b></button></div></div>${alerts()}</div>
       ${n.wait ? `<p class="nt">فيه ${n.wait} حركة من ${esc(D.names[1])} لسه في الوارد، ومش محسوبة هنا.</p>` : ''}
-      <div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1, R.pn), 'go:sales')}${tile('اتحصّل من العملاء', a.col, cmp(a.col, b.col, 1, R.pn), 'col')}${tile(a.net < 0 ? 'صافي الخسارة' : 'صافي الربح', a.net, cmp(a.net, b.net, 1, R.pn), 'profit')}
-      ${tile('المشتريات', a.purch, cmp(a.purch, b.purch, 0, R.pn), 'go:sup')}${tile('اتدفع للموردين', a.paid, cmp(a.paid, b.paid, 0, R.pn), 'paid')}${tile('المصروفات', a.exp, cmp(a.exp, b.exp, -1, R.pn), 'xc')}</div>
-      <div class="cols">${chart('s', 'المبيعات شهر بشهر', ms, [{n: 'المبيعات', c: 'var(--gold)', v: ms.map(m => mAgg(m).sales)}])}${chart('p', 'صافي الربح شهر بشهر', ms, [{n: 'صافي الربح', c: 'var(--green)', v: ms.map(m => mAgg(m).net)}])}</div>`;
+      ${perBar(R, true)}
+      <div class="summary"><strong>أداء الفترة</strong><p>${summary(a,b)}</p></div>
+      <div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1), 'go:sales')}${tile('اتحصّل من العملاء', a.col, cmp(a.col, b.col, 1), 'col')}${tile(a.net < 0 ? 'خسارة تقديرية' : 'ربح تقديري', a.net, cmp(a.net, b.net, 1), 'profit')}
+      ${tile('المشتريات', a.purch, cmp(a.purch, b.purch, 0), 'go:sup')}${tile('اتدفع للموردين', a.paid, cmp(a.paid, b.paid, 0), 'paid')}${tile('المصروفات', a.exp, cmp(a.exp, b.exp, -1), 'xc')}</div>
+      <div class="cols">
+        ${trend('s','المبيعات والتحصيل',R,[['sales','المبيعات','gold'],['col','التحصيل','ah']])}
+        ${trend('p','الربح التقديري',R,[['net','الربح','green']],true)}
+      </div>`;
   },
   sales(a, b, R) {
-    const ms = months(), c = custRows(a), it = itemRows(a), T = a.sales || 1;
-    return `<div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1, R.pn))}${tile('عدد الفواتير', a.ninv, cmp(a.ninv, b.ninv, 1, R.pn, v => N0.format(v)), '', N0.format(a.ninv))}${tile('متوسط الفاتورة', a.ninv ? a.inv / a.ninv : 0, a.ninv && b.ninv ? cmp(a.inv / a.ninv, b.inv / b.ninv, 1, R.pn) : '')}${tile('المرتجعات', a.ret, cmp(a.ret, b.ret, -1, R.pn), a.ret ? 'ret' : '')}</div>
-      <div class="cols">${box('البيع راح فين', [['عملاء السوق', a.mkt], ['عملاء المواقع', a.site], ['بيع كاش من المصنع', a.cs]].filter(x => x[1]).map(x => row(x[0], num(x[1]), Math.round(x[1] * 100 / T) + '%', '', x[1] / T)).join(''), {tot: a.sales, nt: a.adj ? `بعد خصومات ${fmt(a.adj)}` : ''})}
-      ${chart('s', 'المبيعات شهر بشهر', ms, [{n: 'المبيعات', c: 'var(--gold)', v: ms.map(m => mAgg(m).sales)}])}
+    const c = custRows(a), it = itemRows(a), T = a.sales || 1;
+    return `<div class="tiles">${tile('المبيعات', a.sales, cmp(a.sales, b.sales, 1), 'salesMix')}${tile('عدد الفواتير', a.ninv, cmp(a.ninv, b.ninv, 1, v => N0.format(v)), 'invoices', N0.format(a.ninv))}${tile('متوسط الفاتورة', a.ninv ? a.inv / a.ninv : 0, a.ninv && b.ninv ? cmp(a.inv / a.ninv, b.inv / b.ninv, 1) : '', 'invoices')}${tile('المرتجعات', a.ret, cmp(a.ret, b.ret, -1), 'ret')}</div>
+      <div class="cols">${box('البيع راح فين', [['عملاء السوق', a.mkt], ['عملاء المواقع', a.site], ['بيع كاش من المصنع', a.cs]].map((x,i) => row(x[0], num(x[1]), deltaText(x[1], [b.mkt,b.site,b.cs][i]), '', a.sales > 0 ? x[1] / T : null)).join(''), {tot: a.sales, nt: 'التغيّر عن فترة المقارنة' + (a.adj ? ` · بعد خصومات ${fmt(a.adj)}` : '')})}
+      ${trend('s','حركة المبيعات',R,[['sales','المبيعات','gold-d']],true)}
+      ${changeBox('items')}
+      ${box('تحليل المرتجعات',row('قيمة المرتجع',num(a.ret),deltaText(a.ret,b.ret),'ret') +
+        row('من قيمة فواتير البيع', raw(a.inv ? NQ.format(a.ret * 100 / a.inv) + '%' : '—'), 'قبل المرتجع ومن غير بيع الكاش') +
+        top([...a.cust].filter(([,o]) => o.returns).sort((x,y) => y[1].returns-x[1].returns).map(([i,o]) => row(esc(D.parties[i][0]),num(o.returns),'مرتجع','p:'+i)),3))}
       ${box('أكتر العملاء شرا', top(c), {all: c.length > 7 ? 'custAll' : ''})}${box('أكتر الأصناف بيع', top(it), {all: it.length > 7 ? 'itemAll' : '', nt: D.cut && R.f < D.cut ? `الأصناف من ${dmy(D.cut)} بس` : ''})}</div>`;
   },
   money(a, b, R) {
-    const n = D.now, ms = months(), C = k => [...a.cash].filter(x => k ? x[0] < 4 : x[0] > 3).sort((x, y) => y[1] - x[1]), q = D.liq, x = mapRows(a.cat, 'cat');
+    const n = D.now, C = k => [...a.cash].filter(x => k ? x[0] < 4 : x[0] > 3).sort((x, y) => y[1] - x[1]), q = D.liq, x = mapRows(a.cat, 'cat');
     const cr = l => { const mx = maxOf(l, z => z[1]); return l.map(([g, v]) => row(D.cash[g], num(v), '', 'cash:' + g, v / mx)).join(''); };
-    return `<div class="tiles">${tile('دخل', a.cin, cmp(a.cin, b.cin, 1, R.pn))}${tile('طلع', a.cout, cmp(a.cout, b.cout, 0, R.pn))}${tile('الفرق', a.cin - a.cout, '<em>دخل ناقص طلع</em>')}</div>
+    return `<div class="tiles">${tile('دخل', a.cin, cmp(a.cin, b.cin, 1), 'flow:in')}${tile('طلع', a.cout, cmp(a.cout, b.cout, 0), 'flow:out')}${tile('الفرق', a.cin - a.cout, '<em>دخل ناقص طلع</em>', 'flow:net')}</div>
       <div class="cols">${box('الفلوس موجودة فين دلوقتي', n.vaults.filter(v => v[1] || n.vaults.length < 3).map(v => row(esc(v[0]), num(v[1], v[1] < 0 ? 'neg' : ''))).join('') + (n.has ? row('مع ' + esc(D.names[1]), num(n.mk, n.mk < 0 ? 'neg' : '')) : ''), {tot: n.me + n.mk})}
-      ${q ? box('السيولة لحد الجمعة', (q.weeks ? row(q.available < 0 ? 'المحجوز أكتر من اللي معاك بـ' : 'تقدر تدفع للموردين', num(Math.abs(q.available), q.available < 0 ? 'neg' : 'pos'), '', '', null, 'tot') : '') + row('مصاريف متوقعة', num(q.spend)) + row('أقساط وجمعيات', num(q.held + q.guess), '', q.pending.length ? 'pend' : '') + row('احتياطي', num(q.reserve)) + (q.weeks ? row(q.balance < 0 ? 'عجز متوقع' : 'فائض متوقع', num(Math.abs(q.balance), q.balance < 0 ? 'neg' : 'pos'), 'بعد دفعات الموردين المعتادة ' + fmt(q.need)) : ''), {nt: old()}) : ''}
+      ${q ? box('السيولة لحد الجمعة', liquidity(), {nt: old()}) : ''}
       ${box('دخل منين', cr(C(1)), {tot: a.cin})}${box('طلع في إيه', cr(C(0)), {tot: a.cout, nt: 'كل اللي خرج من الخزن، فممكن يزيد عن مصروفات الأرباح (زي الفلوس اللي بتروح لحسن أو الجمعيات).'})}
-      ${chart('c', 'دخل وطلع شهر بشهر', ms, [{n: 'دخل', c: 'var(--green)', v: ms.map(m => mAgg(m).cin)}, {n: 'طلع', c: 'var(--red)', v: ms.map(m => mAgg(m).cout)}])}
-      ${box('المصروفات بالبند', top(x, 8), {tot: a.exp, all: x.length > 8 ? 'xc' : ''})}${a.part.size ? box('الشركاء خدوا كام', mapRows(a.part, 'part').join(''), {tot: a.sal + a.draw, nt: 'مرتبات ومسحوبات'}) : ''}</div>`;
+      ${trend('c','حركة السيولة',R,[['cin','دخل','green'],['cout','طلع','red']])}
+      ${box('الربح وحركة الكاش',row('الربح التقديري',num(a.net),'','profit') + row('صافي حركة الخزن',num(a.cin-a.cout)), {nt:'الكاش بيتغير مع التحصيل والدفع. الربح بيتحسب بالبيع والشرا حتى لو بالأجل، من غير فرق المخزون.'})}
+      ${changeBox('expenses')}
+      ${box('المصروفات بالبند', expenseRing(a) + top(x, 8), {tot: a.exp, all: x.length > 8 ? 'xc' : ''})}${a.part.size ? box('الشركاء خدوا كام', mapRows(a.part, 'part').join(''), {tot: a.sal + a.draw, nt: 'مرتبات ومسحوبات'}) : ''}</div>`;
   },
   cust(a, b, R) {
     const P = people(), n = D.now, L = P.filter(p => p.sec !== 'sup' && !p.del && p.bal && (custSeg === 'all' || p.sec === custSeg)).sort((x, y) => y.bal - x.bal), mx = maxOf(L, p => p.bal), late = P.filter(p => p.late).sort((x, y) => y.bal - x.bal);
     const y = agg(add(today(), -365), today()), stop = P.filter(p => p.stop).sort((p, q) => (y.cust.get(q.i)?.s || 0) - (y.cust.get(p.i)?.s || 0));
     const lt = late.map(p => row(esc(p.name), num(p.bal), `آخر دفعة ${days(p.ago)}${p.avg ? ` · عادته كل ${p.avg} يوم` : ''}`, 'p:' + p.i)), so = stop.map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i));
     const all = L.map(p => row(esc(p.name), num(p.bal, p.bal < 0 ? 'neg' : ''), p.bal < 0 ? 'ليه عندنا' : p.ago == null ? 'مدفعش قبل كده' : 'آخر دفعة ' + days(p.ago), 'p:' + p.i, Math.max(0, p.bal) / mx)), co = custRows(a, 'c');
-    return `<div class="tiles">${tile('ليك عندهم دلوقتي', n.mkt + n.site, `<em>السوق ${short(n.mkt)} · المواقع ${short(n.site)}</em>`)}${tile('متأخرين في الدفع', late.length, `<em>عليهم ${short(late.reduce((s, p) => s + p.bal, 0))}</em>`, late.length ? 'late' : '', N0.format(late.length))}${tile('اتحصّل', a.col, cmp(a.col, b.col, 1, R.pn), 'col')}${tile('اشتروا بـ', a.sales - a.cs, cmp(a.sales - a.cs, b.sales - b.cs, 1, R.pn), 'custAll')}</div>
-      <div class="cols">${box('متأخرين في الدفع', top(lt), {nt: 'عليهم فلوس وعدّوا الميعاد اللي متعودين يدفعوا فيه.', no: 'مفيش حد متأخر', all: lt.length > 7 ? 'late' : ''})}${box('وقفوا شرا', top(so), {nt: 'بقالهم ضعف المدة المعتادة من غير فاتورة. الرقم = اشتروا بكام في آخر سنة.', no: 'مفيش حد وقف', all: so.length > 7 ? 'stop' : ''})}
+    return `<div class="tiles">${tile('ليك عندهم دلوقتي', n.mkt + n.site, `<em>السوق ${short(n.mkt)} · المواقع ${short(n.site)}</em>`, 'outstanding')}${tile('متأخرين في الدفع', late.length, `<em>عليهم ${short(late.reduce((s, p) => s + p.bal, 0))}</em>`, 'late', N0.format(late.length))}${tile('اتحصّل', a.col, cmp(a.col, b.col, 1), 'col')}${tile('اشتروا بـ', a.sales - a.cs, cmp(a.sales - a.cs, b.sales - b.cs, 1), 'custAll')}</div>
+      <div class="cols">${collection()}${changeBox('clients')}${box('متأخرين في الدفع', top(lt), {nt: 'عليهم فلوس وعدّوا الميعاد اللي متعودين يدفعوا فيه.', no: 'مفيش حد متأخر', all: lt.length > 7 ? 'late' : ''})}${box('وقفوا شرا', top(so), {nt: 'بقالهم ضعف المدة المعتادة من غير فاتورة. الرقم = اشتروا بكام في آخر سنة.', no: 'مفيش حد وقف', all: so.length > 7 ? 'stop' : ''})}
       <section class="box"><div class="bh"><h2>كل واحد عليه كام</h2>${num(L.reduce((s, p) => s + p.bal, 0))}</div><div class="seg n3">${[['all', 'الكل'], ['mkt', 'السوق'], ['site', 'المواقع']].map(([k, t]) => `<button type="button" data-a="seg:${k}" class="${custSeg === k ? 'on' : ''}">${t}</button>`).join('')}</div>${top(all, 12) || '<div class="emp">مفيش أرصدة</div>'}${all.length > 12 ? '<button type="button" class="all" data-a="balAll">الكل ‹</button>' : ''}</section>
       ${box('مين دفع في الفترة دي', top(co, 12), {tot: a.col, all: co.length > 12 ? 'col' : ''})}</div>`;
   },
   sup(a, b, R) {
-    const P = people(), n = D.now, L = P.filter(p => p.sec === 'sup' && !p.del && p.bal).sort((x, y) => x.bal - y.bal), mx = maxOf(L, p => p.bal), ms = months();
+    const P = people(), n = D.now, L = P.filter(p => p.sec === 'sup' && !p.del && p.bal).sort((x, y) => x.bal - y.bal), mx = maxOf(L, p => p.bal);
+    const debt = supplierBalances(R), diff = debt.end - debt.start;
     const all = L.map(p => row(esc(p.name), num(-p.bal, p.bal > 0 ? 'neg' : ''), p.bal > 0 ? 'لينا عنده' : '', 'p:' + p.i, Math.max(0, -p.bal) / mx)), mv = supRows(a);
-    return `<div class="tiles">${tile('عليك ليهم دلوقتي', n.sup)}${tile('سحبت منهم', a.purch, cmp(a.purch, b.purch, 0, R.pn))}${tile('دفعت لهم', a.paid, cmp(a.paid, b.paid, 0, R.pn), 'paid')}${tile(a.purch > a.paid ? 'الدين زاد' : 'الدين قلّ', Math.abs(a.purch - a.paid), '<em>في الفترة دي</em>')}</div>
+    return `<div class="tiles">${tile('عليك ليهم دلوقتي', n.sup, '', 'supAll')}${tile('سحبت منهم', a.purch, cmp(a.purch, b.purch, 0), 'supMv')}${tile('دفعت لهم', a.paid, cmp(a.paid, b.paid, 0), 'paid')}${tile(diff > 0 ? 'الدين زاد' : !diff ? 'الدين ثابت' : 'الدين قلّ', Math.abs(diff), `<em>من ${fmt(debt.start)} إلى ${fmt(debt.end)}</em>`, 'tbl:debt')}</div>
       <div class="cols">${box('عليك كام لكل واحد', top(all, 12), {tot: L.reduce((s, p) => s - p.bal, 0), no: 'مفيش عليك حاجة', all: all.length > 12 ? 'supAll' : ''})}${box('سحبت ودفعت في الفترة دي', top(mv, 12), {nt: 'الرقم = سحبت منه بكام، وتحت الاسم دفعت له كام.', all: mv.length > 12 ? 'supMv' : ''})}
-      ${chart('u', 'سحبت ودفعت شهر بشهر', ms, [{n: 'سحبت', c: 'var(--gold)', v: ms.map(m => mAgg(m).purch)}, {n: 'دفعت', c: 'var(--tr)', v: ms.map(m => mAgg(m).paid)}], {w: 1})}</div>`;
+      ${trend('u','المشتريات والمدفوعات',R,[['purch','سحبت','gold'],['paid','دفعت','tr']])}
+      ${supplierChart(R,debt)}
+      ${box('أقل سعر مسجّل للكيلو',quotes().lowest.join(''),{nt:'حسب آخر شراء من كل مورد، بصرف النظر عن الفترة. اضغط على الخامة للمقارنة.',no:'مفيش أسعار بأوزان معروفة'})}
+      ${quotes().rises.length ? box('أسعار زادت آخر 30 يوم',quotes().rises.join('')) : ''}</div>`;
   },
   fac(a, b, R) {
-    const ms = months(), F = D.fac; let h = '';
+    const F = D.fac; let h = '';
     if (F) {
       const x = facIn(R), y = facIn({f: R.pf, t: R.pt}), c = F.cost, by = [...x.by].sort((p, q) => q[1].v - p[1].v), ty = [...x.type].filter(z => z[1].kg).sort((p, q) => q[1].kg - p[1].kg), mk = maxOf(ty, z => z[1].kg), mv = maxOf(by, z => z[1].v);
-      h = `${box('تكلفة الكيلو', (c.mixes.some(m => m[3] != null) ? c.mixes.filter(m => m[3] != null) : c.mixes).map(m => row(esc(m[0]), num(m[1] ?? m[2]), (m[3] != null ? `بيتباع بمتوسط ${fmt(m[3])}` : 'مفيش بيع بوزن معروف') + (m[2] != null && m[2] !== m[1] ? ` · متوسط التكلفة ${fmt(m[2])}` : ''))).join('') + (c.load != null ? row('منها مصاريف المصنع على الكيلو', num(c.load), '', 'cost', null, 'tot') : ''), {nt: 'بأسعار الخامة النهارده ومصاريف آخر 60 يوم. تقدير. ' + old(), no: 'البيانات مش كفاية'})}
+      h = `${box('هامش الكيلو التقديري',margins().map(m => m.html).join(''),{nt:marginNote,no:'بيانات الخلطات مش كفاية'})}
+        ${box('تكلفة الكيلو', (c.mixes.some(m => m[3] != null) ? c.mixes.filter(m => m[3] != null) : c.mixes).map(m => row(esc(m[0]), m[1] == null && m[2] == null ? raw('—') : num(m[1] ?? m[2]), (m[3] != null ? `بيتباع بمتوسط ${fmt(m[3])}` : 'مفيش بيع بوزن معروف') + (m[2] != null && m[2] !== m[1] ? ` · متوسط التكلفة ${fmt(m[2])}` : ''))).join('') + (c.load != null ? row('منها مصاريف المصنع على الكيلو', num(c.load), '', 'cost', null, 'tot') : ''), {nt: 'بأسعار الخامة النهارده ومصاريف آخر 60 يوم. تقدير. ' + old(), no: 'البيانات مش كفاية'})}
         ${box('الخامات اللي اتشرت', by.map(([k, o]) => row(esc(F.mats[k]), num(o.v), o.kg ? `${kgT(o.kg)} · الكيلو ${fmt(o.v / o.kg)}` : '', 'raw:' + k, Math.max(0, o.v) / mv)).join(''), {tot: x.raw, nt: R.f < F.from ? `من ${dmy(F.from)} بس` : ''})}
-        ${box('خرج من المصنع بالوزن', ty.map(([k, o]) => row(esc(F.types[k]), raw(kgT(o.kg)), o.v ? `الكيلو اتباع بـ ${fmt(o.v / o.kg)}` : '', '', o.kg / mk)).join(''), {nt: 'البيع اللي وزنه معروف بس. ' + (y.out ? `الفترة اللي قبلها ${kgT(y.out)}.` : '')})}
+        ${box('خرج من المصنع بالوزن', ty.map(([k, o]) => row(esc(F.types[k]), raw(kgT(o.kg)), o.v ? `الكيلو اتباع بـ ${fmt(o.v / o.kg)}` : '', '', o.kg / mk)).join(''), {nt: 'البيع اللي وزنه معروف بس. ' + (R.pf >= F.from && y.out ? `فترة المقارنة ${kgT(y.out)}.` : '')})}
         ${F.stock ? box('المخزون التقديري', (kgT(F.stock[0]) === kgT(F.stock[1]) ? row('موجود حوالي', raw(kgT(F.stock[0]))) : row('أقل تقدير', raw(kgT(F.stock[0]))) + row('أعلى تقدير', raw(kgT(F.stock[1])))), {nt: `تقدير من آخر عدّ يوم ${F.stock[2] ? dmy(F.stock[2]) : '—'}. ${old()}`}) : ''}`;
     }
     const x = F && facIn(R), y = F && facIn({f: R.pf, t: R.pt});
-    return `<div class="tiles">${tile(a.net < 0 ? 'صافي الخسارة' : 'صافي الربح', a.net, cmp(a.net, b.net, 1, R.pn), 'profit')}${F ? tile('اشتريت خامات', x.raw, cmp(x.raw, y.raw, 0, R.pn)) + tile('خرج بالوزن', x.out, cmp(x.out, y.out, 1, R.pn, kgT), '', kgT(x.out)) : ''}</div>
-      <div class="cols">${box('الربح جه منين', profitRows(a), {nt: PNOTE})}${chart('p', 'صافي الربح شهر بشهر', ms, [{n: 'صافي الربح', c: 'var(--green)', v: ms.map(m => mAgg(m).net)}])}${h}</div>`;
+    const partial = F ? '<em>البيانات من ' + dmy(F.from) + '</em>' : '';
+    return `<div class="tiles">${tile(a.net < 0 ? 'خسارة تقديرية' : 'ربح تقديري', a.net, cmp(a.net, b.net, 1), 'profit')}${F ? tile('اشتريت خامات', x.raw, R.f < F.from || R.pf < F.from ? partial : cmp(x.raw, y.raw, 0), 'volume:raw') + tile('خرج بالوزن', x.out, R.f < F.from || R.pf < F.from ? partial : cmp(x.out, y.out, 1, kgT), 'volume:sold', kgT(x.out)) : ''}</div>
+      <div class="cols">${box('حسبة الربح التقديري', profitRows(a), {nt: PNOTE})}${trend('p','الربح التقديري',R,[['net','الربح','green']],true)}${h}</div>`;
   }
 };
 const supRows = r => { const l = [...r.sup].filter(x => x[1].s || x[1].c).sort((x, y) => y[1].s - x[1].s || y[1].c - x[1].c); return l.map(([p, o]) => row(esc(D.parties[p][0]), num(o.s, o.s < 0 ? 'neg' : ''), 'دفعت له ' + fmt(o.c), 'p:' + p)); };
@@ -433,8 +793,49 @@ function found() {
   else { const r = recent(); l = r.map(n => P.find(x => x.p.slice(0, 2).join('|') === n)).filter(Boolean); h = l.length ? 'آخر ناس فتحتهم' : 'أكبر الأرصدة'; if (!l.length) l = P.sort((x, y) => Math.abs(y.p[2]) - Math.abs(x.p[2])).slice(0, 10); }
   return `<section class="box">${h ? `<div class="bh"><h2>${h}</h2></div>` : ''}${l.slice(0, 50).map(({i, p}) => { const s = p[1] === 'sup', b = s ? -p[2] : p[2]; return row(esc(p[0]), num(Math.abs(b), b < 0 ? 'neg' : ''), `${s ? 'مورد' : p[1] === 'mkt' ? 'عميل سوق' : 'عميل موقع'} · ${!b ? 'خالص' : s ? (b < 0 ? 'لينا عنده' : 'عليك له') : b < 0 ? 'ليه عندنا' : 'عليه'}`, 'p:' + i); }).join('') || '<div class="emp">مفيش حد بالاسم ده</div>'}</section>`;
 }
+function salesDocs() {
+  const R = range(), a = agg(R.f,R.t), entries = [];
+  const from = dn(R.f), to = dn(R.t);
+  D.e.forEach(([d,p,k,v],i) => {
+    if (k === INV && d >= from && d <= to) entries.push([d,esc(D.parties[p][0]),num(v),day(d),'doc:' + i]);
+  });
+  return ['فواتير البيع',row(bills(a.ninv),num(a.inv),a.ninv ? 'متوسط الفاتورة ' + fmt(a.inv / a.ninv) : '') + moves(entries)];
+}
+function cashBreakdown(side) {
+  const R = range(), a = agg(R.f,R.t);
+  const by = incoming => [...a.cash].filter(([g]) => (g < 4) === incoming).map(([g,v]) => row(esc(D.cash[g]),num(v),'','cash:' + g)).join('');
+  if (side === 'in') return ['دخل منين',by(true)];
+  if (side === 'out') return ['طلع في إيه',by(false)];
+  return ['صافي حركة الخزن',row('دخل',num(a.cin),'','flow:in') + row('طلع',num(a.cout),'','flow:out') + row('الفرق',num(a.cin - a.cout))];
+}
+function volume(type) {
+  const R = range(), f = D.fac;
+  if (!f) return ['المصنع',''];
+  const a = facIn(R), note = R.f < f.from ? '<p class="nt">البيانات من ' + dmy(f.from) + '</p>' : '';
+  if (type === 'raw') return ['مشتريات الخامات',note + [...a.by].map(([k,o]) => row(esc(f.mats[k]),num(o.v),kgT(o.kg),'raw:' + k)).join('')];
+  return ['خرج بالوزن',note + moves(within(f.sold).map(([d,k,kg,v]) => [d,esc(f.types[k]),raw(kgT(kg)),day(d) + ' · ' + fmt(v) + ' ج.م']))];
+}
+function partyDetails(v) {
+  const [k,mode] = v.split(':'), T = party(+k), R = range(), from = dn(R.f), to = dn(R.t);
+  const list = T.E.filter(i => {
+    const [d,,kind] = D.e[i];
+    return d >= from && d <= to && (mode === 'pay' ? kind === T.pay : mode === 'docs' ? kind === T.doc : kind !== T.pay);
+  });
+  return [esc(D.parties[k][0]) + ' · ' + R.nm,moves(list.map(mv))];
+}
+
 const SHEET = {
-  profit: () => ['الربح جه منين', `<p class="nt" style="padding-top:12px">${PNOTE}</p>` + profitRows(agg(range().f, range().t))],
+  invoices: salesDocs,
+  flow: cashBreakdown,
+  volume,
+  detail: partyDetails,
+  salesMix: () => {
+    const R = range(), a = agg(R.f,R.t);
+    return ['المبيعات',row('فواتير البيع',num(a.inv),'','invoices') + row('المرتجع',num(-a.ret),'','ret') +
+      row('خصومات وتسويات',num(-a.adj)) + row('بيع كاش',num(a.cs)) + row('الصافي',num(a.sales))];
+  },
+  outstanding: () => ['أرصدة العملاء',people().filter(p => p.sec !== 'sup' && !p.del && p.bal).sort((a,b) => b.bal-a.bal).map(p => row(esc(p.name), num(p.bal), p.bal < 0 ? 'ليه عندنا' : '', 'p:' + p.i)).join('')],
+  profit: () => ['حسبة الربح التقديري', `<p class="nt" style="padding-top:12px">${PNOTE}</p>` + profitRows(agg(range().f, range().t))],
   xc: () => ['المصروفات بالبند', mapRows(agg(range().f, range().t).cat, 'cat').join('') || '<div class="emp">مفيش مصروفات في الفترة دي</div>'],
   custAll: () => ['العملاء اشتروا بكام', custRows(agg(range().f, range().t)).join('')],
   itemAll: () => ['الأصناف اتباعت بكام', itemRows(agg(range().f, range().t)).join('')],
@@ -452,7 +853,18 @@ const SHEET = {
   part: k => [esc(D.S[k]), moves(within(D.x).filter(x => x[1] > 2 && x[2] === +k).map(x => [x[0], x[1] === 3 ? 'مرتب' : 'مسحوبات', num(x[3]), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : '')]))],
   cash: g => [D.cash[g], moves(within(D.m).filter(x => x[1] === +g).map(x => [x[0], esc(x[4] >= 0 ? D.parties[x[4]][0] : D.S[x[5]]), num(x[3]), day(x[0]) + (x[2] ? ' · ' + esc(D.names[1]) : ''), x[4] >= 0 ? 'p:' + x[4] : '']))],
   raw: k => [esc(D.fac.mats[k]), moves(within(D.fac.raw).filter(x => x[5] === +k).map(x => [x[0], esc(D.S[x[2]]), num(x[4]), [x[1] >= 0 ? esc(D.parties[x[1]][0]) : '', day(x[0]), x[3] ? kgT(x[3]) + ' · الكيلو ' + fmt(x[4] / x[3]) : ''].filter(Boolean).join(' · ')]))],
-  tbl: id => { const c = charts[id]; return ['شهر بشهر', c.ms.map((m, i) => i).reverse().map(i => c.two ? `<h3>${mName(c.ms[i])} ${c.ms[i].slice(0, 4)}</h3>` + c.ser.map(s => row(s.n, num(s.v[i]))).join('') : row(mName(c.ms[i]) + ' ' + c.ms[i].slice(0, 4), num(c.ser[0].v[i], c.ser[0].v[i] < 0 ? 'neg' : ''))).join('')]; },
+  tbl: chartRows,
+  compare: comparison,
+  changes: type => [shiftNames[type], changes(type).join('')],
+  priority: () => ['أولوية التحصيل', priorityRows().join('')],
+  rises: () => ['ارتفاع سعر الكيلو خلال 30 يوم', quotes().rises.join('')],
+  improved: () => ['تحصيل آخر أسبوعين', [0,-7].map(n => {
+    const f = add(D.day,n-6), t = add(D.day,n);
+    return row(spanDate(f,t),num(agg(f,t).col));
+  }).join('')],
+  liquidity: () => ['السيولة لحد الجمعة', liquidity()],
+  margins: () => ['هامش الكيلو التقديري', '<p class="nt">' + marginNote + '</p>' + margins().map(m => m.html).join('')],
+  report: reportSheet,
   i(k) {
     const by = new Map(); let q = 0, v = 0;
     for (const [, p, kd, , , L] of within(D.e)) if (L && kd < 2) for (let i = 0; i < L.length; i += 3) if (L[i] === +k) { const o = by.get(p) || by.set(p, [0, 0]).get(p); o[0] += L[i + 1]; o[1] += L[i + 2]; q += L[i + 1]; v += L[i + 2]; }
@@ -462,12 +874,12 @@ const SHEET = {
   p(k) {
     k = +k; const p = people()[k], T = party(k), s = T.s, R = range(), a = partyIn(k, R.f, R.t), b = partyIn(k, R.pf, R.pt), ms = [...T.M.keys()], it = [...a.it].filter(x => x[1][1]).sort((x, y) => y[1][1] - x[1][1]), mx = maxOf(it, x => x[1][1]);
     const last = (i, l, no) => i == null ? `<div><span>${l}</span><b>${no}</b></div>` : `<button type="button" data-a="doc:${i}"><span>${l}</span><b class="n" style="text-align:right">${mny(Math.abs(D.e[i][3]))}</b><small>${days(Math.max(0, dn(today()) - D.e[i][0]))}</small></button>`;
-    const [st, sc] = stateOf(p, T), ch = ms.slice(0, 12).reverse(), m3 = T.M.get(ms[3]), df = m3 ? T.bal - m3.end : 0, mt = [...matsOf(k)];
+    const [st, sc] = stateOf(p, T), m3 = T.M.get(ms[3]), df = m3 ? T.bal - m3.end : 0, mt = [...matsOf(k)];
     return [esc(p.name), `<div class="hero"><span class="l">${p.del ? 'اتمسح من الحسابات' : s ? (T.bal < 0 ? 'لينا عنده دلوقتي' : 'عليك له دلوقتي') : T.bal < 0 ? 'ليه عندنا دلوقتي' : 'عليه دلوقتي'}</span>${p.del ? '' : `<div class="v n" style="text-align:right">${mny(Math.abs(T.bal))}</div>`}${st ? `<div class="st ${sc}">${st}</div>` : ''}
       <div class="two">${last(T.lp, s ? 'آخر مرة اديته' : 'آخر دفعة', 'مفيش')}${last(T.ld, s ? 'آخر مرة سحبت' : 'آخر فاتورة', 'مفيش')}</div></div>${perBar(R)}
-      <div class="tiles">${tile(s ? 'سحبت منه' : 'بعتله', a.s, cmp(a.s, b.s, s ? 0 : 1, R.pn))}${tile(s ? 'اديته' : 'حصّلت منه', a.c, cmp(a.c, b.c, s ? 0 : 1, R.pn))}${tile('عدد الفواتير', a.n, cmp(a.n, b.n, s ? 0 : 1, R.pn, v => N0.format(v)), '', N0.format(a.n))}${tile('متوسط الفاتورة', a.n ? a.inv / a.n : 0, a.n && b.n ? cmp(a.inv / a.n, b.inv / b.n, s ? 0 : 1, R.pn) : '')}</div>
+      <div class="tiles">${tile(s ? 'سحبت منه' : 'بعتله', a.s, cmp(a.s, b.s, s ? 0 : 1), 'detail:' + k + ':sales')}${tile(s ? 'اديته' : 'حصّلت منه', a.c, cmp(a.c, b.c, s ? 0 : 1), 'detail:' + k + ':pay')}${tile('عدد الفواتير', a.n, cmp(a.n, b.n, s ? 0 : 1, v => N0.format(v)), 'detail:' + k + ':docs', N0.format(a.n))}${tile('متوسط الفاتورة', a.n ? a.inv / a.n : 0, a.n && b.n ? cmp(a.inv / a.n, b.inv / b.n, s ? 0 : 1) : '', 'detail:' + k + ':docs')}</div>
       <div class="cols">${box(s ? 'سحبت واديته، كل شهر لوحده' : 'بعتله وحصّلت، كل شهر لوحده', ms.length ? `<div class="mt">${mHead(s)}${ms.slice(0, 6).map(m => mRow(k, m)).join('')}</div>` : '', {no: 'مفيش حركات', all: ms.length ? 'pms:' + k : '', allT: ms.length > 6 ? `كل الشهور (${ms.length}) ‹` : 'الإجمالي ‹', nt: !p.del && Math.abs(df) >= 100 ? `${s ? 'اللي عليك له' : 'اللي عليه'} ${df > 0 ? 'زاد' : 'قلّ'} ${fmt(Math.abs(df))} عن آخر ${mName(ms[3])}` : ''})}
-      ${ch.length > 1 ? chart('pc', 'شهر بشهر بالرسم', ch, [{n: s ? 'سحبت' : 'بعتله', c: 'var(--gold)', v: ch.map(m => T.M.get(m).s)}, {n: s ? 'اديته' : 'حصّلت', c: s ? 'var(--tr)' : 'var(--green)', v: ch.map(m => T.M.get(m).c)}], {all: ''}) : ''}
+      ${partyChart(k,s,R)}
       ${T.bal > 0 ? box(s ? 'فلوسه عليك من إمتى' : 'اللي عليه من إمتى', ['أقل من شهر', 'من شهر لشهرين', 'أكتر من شهرين', 'رصيد أول المدة'].map((n, i) => i < 3 || T.age[i] ? row(n, num(T.age[i], i > 1 && T.age[i] ? 'neg' : ''), Math.round(T.age[i] * 100 / T.bal) + '%', '', T.age[i] / T.bal) : '').join(''), {tot: T.bal, nt: 'محسوبة إن كل دفعة بتسدد الأقدم الأول.'}) : ''}
       ${mt.length ? box('سعر الكيلو عنده وعند غيره', mt.map(([q, l]) => { const o = cheap(q, k); return row(esc(matN(q)), num(l[0][1]), `آخر مرة ${day(l[0][0])} · ${!o ? 'مفيش غيره في آخر 3 شهور' : o[1] < l[0][1] * .995 ? `أرخص منه ${esc(D.parties[o[0]][0])} بـ ${fmt(o[1])}` : 'مفيش أرخص منه'}`, `mat:${k}:${q}`); }).join(''), {nt: 'آخر سعر للكيلو، ومقارنته بآخر سعر عند غيره في آخر 3 شهور.'}) : ''}
       ${box(s ? 'سحبت منه إيه' : 'اشترى إيه', top(it.map(([i, x]) => itemRow(k, i, x, mx))), {nt: R.nm + (D.cut && R.f < D.cut ? `. الأصناف من ${dmy(D.cut)} بس` : ''), all: it.length > 7 ? 'pit:' + k : ''})}
@@ -518,14 +930,18 @@ addEventListener('popstate', e => { const n = e.state?.n || 0; if (stack.length 
 /* ---------- الرسم والتنقل ---------- */
 function route() { const h = location.hash.slice(1); page = VIEW[h] ? h : 'home'; draw(); }
 const picks = w => $$(w + ' [data-ch]').forEach(el => pick(el, charts[el.dataset.ch].ms.length - 1));
-const perBar = R => `<div class="perW"><div class="seg">${[['day', 'النهارده'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['year', 'السنة'], ['custom', 'من لـ']].map(([k, n]) => `<button type="button" data-a="per:${k}" class="${per === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <div class="per"><button type="button" data-a="step:-1" aria-label="اللي قبلها" ${per === 'custom' ? 'disabled' : ''}>›</button><span>${R.nm}</span><button type="button" data-a="step:1" aria-label="اللي بعدها" ${off >= 0 || per === 'custom' ? 'disabled' : ''}>‹</button></div></div><p class="pnm">المقارنة بـ ${R.pn}</p>`;
+const validDates = (f,t) => f.length === 10 && t.length === 10 && f <= t && t <= today() && add(f, dn(f) - dn(t) - 1) >= '0001-01-01';
+const perBar = (R, main = false) => `<div class="filters"><div class="perW"><div class="seg">${[['day', 'النهارده'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['year', 'السنة'], ['custom', 'من لـ']].map(([k, n]) => `<button type="button" data-a="per:${k}" class="${per === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="per"><button type="button" data-a="step:-1" aria-label="اللي قبلها" ${per === 'custom' ? 'disabled' : ''}>›</button><span>${R.nm}</span><button type="button" data-a="step:1" aria-label="اللي بعدها" ${off >= 0 || per === 'custom' ? 'disabled' : ''}>‹</button></div></div><div class="controls">
+    <button data-a="per:compare" class="ref">قارن مع ${spanDate(R.pf, R.pt)} ⌄</button>
+    ${main ? '<button data-a="report" class="report">تقرير PDF</button>' : ''}</div></div>
+    ${dn(R.t)-dn(R.f) !== dn(R.pt)-dn(R.pf) ? '<p class="nt">الفترتين مختلفتين في عدد الأيام. المقارنة بالإجمالي.</p>' : ''}`;
 function draw() {
   if (!D) return;
   const R = range(), a = agg(R.f, R.t), b = agg(R.pf, R.pt);
   $('#tabs').hidden = false;
   $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button type="button" data-a="go:${k}" class="${page === k ? 'on' : ''}" ${page === k ? 'aria-current="page"' : ''}><svg class="i" viewBox="0 0 24 24">${i}</svg>${n}</button>`).join('');
-  $('#m').innerHTML = perBar(R) + VIEW[page](a, b, R);
+  $('#m').innerHTML = (page === 'home' ? '' : perBar(R, true)) + VIEW[page](a, b, R);
   picks('#m');
 }
 document.addEventListener('click', e => {
@@ -535,13 +951,23 @@ document.addEventListener('click', e => {
   const [k, ...r] = el.dataset.a.split(':'), v = r.join(':');
   if (k === 'back') return history.back();
   if (k === 'go') { if (page !== v) { location.hash = v; } return window.scrollTo(0, 0); }
-  if (k === 'per') { if (v === 'custom') return open('dates'); per = v; off = 0; draw(); return drawSheet(true); }
+  if (k === 'per') { if (v === 'compare') return open('compare'); if (v === 'custom') return open('dates'); per = v; off = 0; draw(); return drawSheet(true); }
   if (k === 'step') { off = Math.min(0, off + +v); draw(); return drawSheet(true); }
   if (k === 'mf') { mf = v; return drawSheet(true); }
   if (k === 'find') return find();
+  if (k === 'setCompare') {
+    if (v === 'pick') {
+      const f = $('#refF').value, t = $('#refT').value;
+      if (!validDates(f,t)) return void ($('#refErr').textContent = 'راجع التاريخ');
+      refFrom = f; refTo = t;
+    }
+    compare = v; draw(); return history.back();
+  }
+  if (k === 'pdf') return downloadReport(el);
+  if (k === 'print') return window.print();
   if (k === 'p') { mf = 'all'; seenP(+v); }
   if (k === 'seg') { custSeg = v; return draw(); }
-  if (k === 'setDates') { const f = $('#dF').value, t = $('#dT').value; if (!f || !t || f > t || t > today()) return void ($('#dE').textContent = 'راجع التاريخ'); cf = f; ct = t; per = 'custom'; off = 0; draw(); return history.back(); }
+  if (k === 'setDates') { const f = $('#dF').value, t = $('#dT').value; if (!validDates(f,t)) return void ($('#dE').textContent = 'راجع التاريخ'); cf = f; ct = t; per = 'custom'; off = 0; draw(); return history.back(); }
   if (k === 'theme') { const o = ['auto', 'light', 'dark'], u = uiGet(); u.theme = o[(o.indexOf(u.theme) + 1) % 3]; LS.set('fo_ui', JSON.stringify(u)); uiApply(); return drawSheet(true); }
   if (k === 'ask') { const on = !LS.get(ASK); LS.set(ASK, on ? '1' : ''); LS.set(KEY, on ? '' : code); if (on) { LS.set(CACHE, ''); LS.set(REC, ''); } else save(); return drawSheet(true); }
   if (k === 'out') { LS.set(KEY, ''); LS.set(CACHE, ''); LS.set(REC, ''); return location.replace(location.pathname); }
@@ -568,7 +994,7 @@ function status() {
 }
 const quiet = () => { if (document.activeElement?.id === 'fI') { draw(); $('#fR').innerHTML = found(); return; } if (document.activeElement?.matches?.('input')) return; const y = scrollY; draw(); window.scrollTo(0, y); drawSheet(true); };
 /* الأرقام الجديدة ممكن ترتيب الأسامي فيها يتغير، فالنافذة المفتوحة بتتبع الاسم نفسه مش رقمه، ولو الاسم اتشال بتتقفل */
-const PK = /^(p|pms|pm|pmv|pit|pi|mat)$/, sigP = p => p[0] + '|' + p[1] + '|' + p[3], sigE = (o, x) => [x[0], x[2], x[3], sigP(o.parties[x[1]]), o.S[x[4]]].join('|');
+const PK = /^(p|pms|pm|pmv|pit|pi|mat|detail)$/, sigP = p => p[0] + '|' + p[1] + '|' + p[3], sigE = (o, x) => [x[0], x[2], x[3], sigP(o.parties[x[1]]), o.S[x[4]]].join('|');
 function moved(o, k, v) {
   if (k === 'i') { const n = D.items[v]?.join('|'); return o.items.findIndex(x => x.join('|') === n); }
   if (k === 'doc') { const n = sigE(D, D.e[v]); return o.e.findIndex(x => x[0] === D.e[v][0] && sigE(o, x) === n); }
@@ -616,7 +1042,7 @@ async function start() {
   if (!D) $('#m').innerHTML = '<div class="emp" style="border:0">بيجيب الأرقام…</div>';
   await pull();
 }
-window.St = {get D() { return D; }, agg, people, range, party};   // للاختبار
+window.St = {get D() { return D; }, agg, people, range, party, buckets, debt, margins, quotes, supplierBalances};   // للاختبار
 history.replaceState({n: 0}, '');
 start();
 setInterval(() => { if (!document.hidden) pull(); }, 30000);

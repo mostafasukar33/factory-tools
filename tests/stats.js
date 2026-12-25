@@ -70,9 +70,58 @@ module.exports = async function stats(device, unlock, eq) {
   /* السر: مفيش رقم سري ولا مفتاح ولا اسم وصل السيرفر */
   const secret = (await B.evaluate(() => localStorage.getItem('fo_stats_v1'))).split('.')[1], sent = JSON.stringify(requests) + server.log.join('');
   eq('الرقم السري والمفتاح والأسامي مبيوصلوش السيرفر', [pin, secret, 'شركة النور', 'ملاحظة تجربة'].filter(x => sent.includes(x)), []);
+  /* التحقق من لوحة المتابعة وفترات المقارنة والتقرير على بيانات الاختبار */
+  const tap = a => B.locator(`[data-a="${a}"]:visible`).first().click();
+  const noDialog = () => B.waitForSelector('#sh.on', {state:'hidden'});
+  const [from,to] = want[4];
+  await tap('per:custom'); await B.fill('#dF',from); await B.fill('#dT',to); await tap('setDates'); await noDialog();
+  await tap('per:compare'); await tap('setCompare:annual'); await noDialog();
+  eq('نفس الفترة السنة اللي فاتت', await B.evaluate(() => {
+    const {f,t,pf,pt} = St.range(), prev = d => (+d.slice(0,4)-1) + (d.slice(5) === '02-29' ? '-02-28' : d.slice(4));
+    return [pf,pt].join() === [prev(f),prev(t)].join();
+  }),true);
+  await tap('per:compare'); await B.fill('#refF',to); await B.fill('#refT',from); await tap('setCompare:pick');
+  eq('رفض المقارنة بتواريخ مقلوبة', await B.textContent('#refErr'), 'راجع التاريخ');
+  await B.fill('#refF',want[2][0]); await B.fill('#refT',want[2][1]); await tap('setCompare:pick'); await noDialog();
+  eq('فترتين مخصصتين',await B.evaluate(() => {const {f,t,pf,pt}=St.range(); return [f,t,pf,pt];}),[from,to,want[2][0],want[2][1]]);
+  eq('مجموع الرسم = أرقام الفترة، ومن غير أيام زيادة',await B.evaluate(ranges => ranges.every(([f,t]) => {
+    const {out} = St.buckets({f,t}), total = St.agg(f,t);
+    return out.length <= 31 && ['sales','col','purch','paid','cin','cout','net'].every(k => total[k] === out.reduce((s,r) => s+r.totals[k],0));
+  }),want),true);
+  eq('عمر الدين المجمع مطابق لصفحة كل عميل',await B.evaluate(() => {
+    const {sums,ranked} = St.debt();
+    return sums.every((v,k) => v === ranked.reduce((s,x) => s + St.party(x.p.i).age[k],0)) && ranked[0].p.late;
+  }),true);
+  eq('تطور مديونية الموردين يطابق رصيد كل شهر', await B.evaluate(() => {
+    const t = St.D.day, R = {f:t.slice(0,4)+'-01-01',t};
+    const {values,end} = St.supplierBalances(R);
+    return end === St.D.now.sup && St.buckets(R).out.every(({t},i) => {
+      const after = Date.parse(t)/864e5;
+      const total = St.D.e.reduce((n,[d,k,,v]) => n + (d > after && St.D.parties[k][1] === 'sup' && !St.D.parties[k][3] ? v : 0),St.D.now.sup);
+      return total === values[i];
+    });
+  }),true);
+  eq('أقل سعر للكيلو حسب آخر شراء',await B.evaluate(() => St.quotes().lowest.some(x => x.includes('مورد أرخص') && x.includes('61'))),true);
+  eq('هامش الكيلو بالقرش، وتنبيه التكلفة، ونقص البيانات',await B.evaluate(() => {
+    const c = St.D.fac.cost, mixes = c.mixes;
+    try {
+      c.mixes = [['أ',5000,4800,5200],['ب',null,5200,5000],['ج',null,null,5100]];
+      const m = St.margins();
+      return [m[0].html.includes('>2<'),m[0].warn,m[1].html.includes('>-2<'),m[1].warn,m[2].html.includes('—'),m[2].warn];
+    } finally { c.mixes = mixes; }
+  }),[true,true,true,true,true,false]);
+  await tap('report'); await B.waitForSelector('#paper');
+  eq('التقرير فيه المبيعات لنفس الفترة', await B.locator('#paper .rw .n').first().textContent(), await B.textContent('#m .tile:first-child .n'));
+  const [file] = await Promise.all([B.waitForEvent('download'),tap('pdf')]);
+  const bytes = require('fs').readFileSync(await file.path());
+  eq('ملف PDF للفترة المختارة', [file.suggestedFilename(), bytes.subarray(0,5).toString(),bytes.length > 20000], [`FlashOn-${from}-${to}.pdf`,'%PDF-',true]);
+  if (process.env.STATS_SHOTS) await file.saveAs(process.env.STATS_SHOTS + 'report.pdf');
+  await tap('back'); await noDialog();
+  await tap('per:compare'); await tap('setCompare:prev'); await noDialog(); await tap('per:month');
   /* الشكل: كل صفحة على الموبايل واللاب */
   const checks = () => B.evaluate(() => {
-    const bad = []; if (document.documentElement.scrollWidth > innerWidth) bad.push('تمرير أفقي');
+    const bad = []; if (document.querySelector('.tile:not([data-a])')) bad.push('مربع من غير تفاصيل');
+    if (document.documentElement.scrollWidth > innerWidth) bad.push('تمرير أفقي');
     document.querySelectorAll('.seg button, .tabs button, .tile b, .hero b, .hero .v').forEach(b => { if (b.scrollWidth > b.clientWidth + 1) bad.push('طالع برّه: ' + b.textContent); });
     document.querySelectorAll('.seg button').forEach(b => { const r = document.createRange(); r.selectNodeContents(b); if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) bad.push('سطرين: ' + b.textContent); });
     document.querySelectorAll('.box').forEach(x => { const L = [...x.querySelectorAll('.rw>.n,.bh>.n')].map(n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; }); if (L.length && Math.max(...L) - Math.min(...L) > 1.5) bad.push('أرقام مش تحت بعض: ' + x.querySelector('h2').textContent); });
@@ -84,6 +133,8 @@ module.exports = async function stats(device, unlock, eq) {
     for (const p of ['home', 'sales', 'money', 'cust', 'sup', 'fac']) {
       await B.click(`.tabs [data-a="go:${p}"]`); await B.waitForSelector(`.tabs .on[data-a="go:${p}"]`);
       eq(`صفحة ${p} عرض ${w}`, await checks(), []);
+      if (w === 390 && p === 'home') await shot(B,'mobile-summary');
+      if (w === 1280 && p === 'home') await shot(B,'desktop-summary');
       if (w !== 360) await shot(B, `${w}-${p}`, {fullPage: true});
     }
   }
@@ -122,7 +173,7 @@ module.exports = async function stats(device, unlock, eq) {
     await B.setViewportSize({width: 390, height: 844});
     const acts = await B.evaluate(() => [...new Map([...document.querySelectorAll('.shb [data-a]')].map(e => [e.dataset.a.split(':')[0], e.dataset.a])).values()].filter(a => !/^(back|per|step|mf|find|p)(:|$)/.test(a)));
     for (const a of acts) { await B.locator(`.shb [data-a="${a}"]`).first().click(); await B.waitForSelector('.shb:not(.full) :is(.rw,.mr)'); await shot(B, `sheet-${n}-` + a.split(':')[0]); await back(); await B.waitForSelector('.shb.full .mt'); }
-    eq(`كل تفاصيل صفحة ${n} بتفتح`, acts.map(a => a.split(':')[0]).sort(), n === 'sup' ? ['doc', 'mat', 'pi', 'pm', 'pms', 'pmv'] : ['doc', 'pi', 'pm', 'pms', 'pmv']);
+    eq(`كل تفاصيل صفحة ${n} بتفتح`, acts.map(a => a.split(':')[0]).sort(), n === 'sup' ? ['detail', 'doc', 'mat', 'pi', 'pm', 'pms', 'pmv'] : ['detail', 'doc', 'pi', 'pm', 'pms', 'pmv']);
     if (n === 'sup') eq('سعر الكيلو: مين أرخص', await B.evaluate(() => document.querySelector('.shb [data-a^="mat:"][data-a$="m0"] small').textContent.includes('أرخص منه مورد أرخص تجربة بـ 61')), true);
     await B.click('.shb [data-a="mf:pay"]'); await B.waitForSelector('.shb .on[data-a="mf:pay"]'); eq('فلتر الدفعات', await B.evaluate(() => [...new Set([...document.querySelectorAll('.shb .box:last-child .rw>span')].map(e => e.firstChild.data))].length), 1);
     await back(); eq('الرجوع من الصفحة للبحث بنفس الكلمة', await B.inputValue('#fI'), q); await back();

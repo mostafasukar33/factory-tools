@@ -18,7 +18,7 @@ module.exports = async function stats(device, unlock, eq) {
   await A.evaluate(async () => {
     ensureVaults(); ensureMktVault();
     const at = nowS(), t = todayISO(), base = {at, upd: at, del: false, hist: []}, back = n => addDays(t, -n), vs = ['v_main', 'v_mkt'];
-    const C = ['شركة النور', 'معرض الأمل', 'محل الجديد', 'مؤسسة تجربة للمقاولات العمومية والتوريدات', 'ورشة السلام', 'عميل واحد', 'عميل اتنين', 'عميل تلاتة', 'عميل أربعة'], W = ['موقع التجمع', 'موقع أكتوبر'], U = ['مورد الخامات', 'مورد الكرتون', 'مورد النحاس'];
+    const C = ['شركة النور', 'معرض الأمل', 'محل الجديد', 'مؤسسة تجربة للمقاولات العمومية والتوريدات', 'ورشة السلام', 'عميل واحد', 'عميل اتنين', 'عميل تلاتة', 'عميل أربعة'], W = ['موقع التجمع', 'موقع أكتوبر'], U = ['مورد الخامات', 'مورد الكرتون', 'مورد النحاس', 'مورد أرخص'];
     const add = (n, sec, i, o) => db.parties.push(Object.assign({id: sec + i, sec, name: n + ' تجربة'}, base, o));
     C.forEach((n, i) => add(n, 'mkt', i)); W.forEach((n, i) => add(n, 'site', i)); U.forEach((n, i) => add(n, 'sup', i)); add('حساب فرعي', 'mkt', 99, {noTot: true});
     let k = 0; const E = (party, kind, d, o) => db.entries.push(Object.assign({id: 'e_st' + k++, party, kind, date: back(d), dr: 0, cr: 0}, base, {at: at + k}, o));
@@ -35,6 +35,7 @@ module.exports = async function stats(device, unlock, eq) {
       if (n % 3 === 0) pay('sup' + n % 2, d, 900000 + n * 1000, 'v_main');
       if (n % 7 === 0) E(c, 'adj', d, {cr: 5000 + n});
     }
+    doc('sup3', 'pur', 20, [{name: 'خامة سابك بيور', unit: 'كيلو', qty: 100, price: 6100}]); doc('mkt1', 'inv', 10, [{name: I[0][0], unit: I[0][1], qty: 3, price: 61000}]);
     doc('mkt99', 'inv', 3, [L(0, 900)]);
     let j = 0; const T = (type, cat, d, amt, note, o) => db.txs.push(Object.assign({id: 't_st' + j++, type, cat, date: back(d), amt, note, vault: 'v_main', to: ''}, base, o));
     const ce = catsL('exp').map(c => c.id);
@@ -99,6 +100,34 @@ module.exports = async function stats(device, unlock, eq) {
     }
   }
   eq('التفاصيل بتفتح وتقفل', [seen.size >= 10, ctx.errs], [true, []]);
+  /* صفحة العميل والمورد: كل شهر لوحده (بعتله/حصّلت، سحبت/اديته) ورصيد آخر الشهر = الحسابات بالقرش، لكل الحسابات */
+  eq('كل شهر لوحده لكل عميل ومورد = الحسابات بالقرش', await B.evaluate(() => St.D.parties.map((p, i) => [p[0], [...St.party(i).M].map(([m, o]) => [m, o.s, o.c, o.end])])), await A.evaluate(() => db.parties.filter(p => !p.noTot).map(p => {
+    const s = p.sec === 'sup', g = s ? -1 : 1, l = partyEntries(p.id).filter(e => e.kind !== 'open'), out = []; if (!l.length) return [p.name, out];
+    const next = m => addDays(m + '-01', 32).slice(0, 7); let m = l.map(e => e.date).sort()[0].slice(0, 7);
+    for (; m <= todayISO().slice(0, 7); m = next(m)) { const q = l.filter(e => e.date.slice(0, 7) === m), pay = q.filter(e => e.kind === (s ? 'ppay' : 'pay')).reduce((n, e) => n + e.amt, 0), all = q.reduce((n, e) => n + (e.dr || 0) - (e.cr || 0), 0) * g; out.unshift([m, all + pay, pay, g * balance(p.id, next(m) + '-01')]); }
+    return [p.name, out]; })));
+  eq('عمر الدين: مجموعه = الرصيد', await B.evaluate(() => St.D.parties.map((p, i) => St.party(i)).filter(T => T.age.reduce((a, b) => a + b, 0) !== Math.max(0, T.bal)).length), 0);
+  /* البحث: من غير همزات، والعميل والمورد */
+  const find = async (q, w) => { await B.click('#bFind'); await B.fill('#fI', q); await B.waitForFunction(w => document.querySelector('#fR .rw span')?.firstChild.data === w, w); };
+  const back = async () => { const h = await B.textContent('#shT'); await B.click('#sh [data-a=back]'); await B.waitForFunction(h => !document.querySelector('#sh.on') || document.querySelector('#shT').textContent !== h, h); };
+  await find('الامل', 'معرض الأمل تجربة'); await shot(B, '390-find');
+  for (const [q, w, n] of [['الامل', 'معرض الأمل تجربة', 'cust'], ['مورد الخامات', 'مورد الخامات تجربة', 'sup']]) {
+    if (n === 'sup') await find(q, w);
+    await B.locator('#fR .rw').first().click(); await B.waitForSelector('.shb.full .mt');
+    for (const x of [360, 390, 1280]) {
+      await B.setViewportSize({width: x, height: x > 1000 ? 860 : 844}); eq(`صفحة ${w} عرض ${x}`, await checks(), []);
+      eq(`جدول الشهور تحت بعض (${n} ${x})`, await B.evaluate(() => { const L = [0, 1].map(i => [...document.querySelectorAll('.mt .mr:not(.mh)')].map(r => { const g = document.createRange(); g.selectNodeContents(r.querySelectorAll('.n')[i]); return g.getBoundingClientRect(); })); return [L.every(l => Math.max(...l.map(a => a.left)) - Math.min(...l.map(a => a.left)) < 1.5), L[0].every((a, i) => a.left > L[1][i].right + 4), document.querySelector('.shb').scrollWidth <= innerWidth]; }), [true, true, true]);
+      if (process.env.STATS_SHOTS && x !== 360) { const h = await B.evaluate(() => document.querySelector('.shb').scrollHeight); await B.setViewportSize({width: x, height: Math.ceil(h) + 10}); await shot(B, `${x}-party-${n}`); }
+    }
+    await B.setViewportSize({width: 390, height: 844});
+    const acts = await B.evaluate(() => [...new Map([...document.querySelectorAll('.shb [data-a]')].map(e => [e.dataset.a.split(':')[0], e.dataset.a])).values()].filter(a => !/^(back|per|step|mf|find|p)(:|$)/.test(a)));
+    for (const a of acts) { await B.locator(`.shb [data-a="${a}"]`).first().click(); await B.waitForSelector('.shb:not(.full) :is(.rw,.mr)'); await shot(B, `sheet-${n}-` + a.split(':')[0]); await back(); await B.waitForSelector('.shb.full .mt'); }
+    eq(`كل تفاصيل صفحة ${n} بتفتح`, acts.map(a => a.split(':')[0]).sort(), n === 'sup' ? ['doc', 'mat', 'pi', 'pm', 'pms', 'pmv'] : ['doc', 'pi', 'pm', 'pms', 'pmv']);
+    if (n === 'sup') eq('سعر الكيلو: مين أرخص', await B.evaluate(() => document.querySelector('.shb [data-a^="mat:"][data-a$="m0"] small').textContent.includes('أرخص منه مورد أرخص تجربة بـ 61')), true);
+    await B.click('.shb [data-a="mf:pay"]'); await B.waitForSelector('.shb .on[data-a="mf:pay"]'); eq('فلتر الدفعات', await B.evaluate(() => [...new Set([...document.querySelectorAll('.shb .box:last-child .rw>span')].map(e => e.firstChild.data))].length), 1);
+    await back(); eq('الرجوع من الصفحة للبحث بنفس الكلمة', await B.inputValue('#fI'), q); await back();
+  }
+  await B.click('#bFind'); eq('آخر ناس فتحتهم', await B.evaluate(() => [...document.querySelectorAll('#fR .rw>span')].slice(0, 2).map(e => e.firstChild.data)), ['مورد الخامات تجربة', 'معرض الأمل تجربة']); await back();
   await B.click('.tabs [data-a="go:cust"]'); await B.locator('#m [data-a^="p:"]').first().click(); await B.waitForSelector('#sh.on');
   const who = await B.textContent('#shT');
   /* التحديث: دفعة جديدة في الحسابات بتوصل لوحدها، والنافذة المفتوحة بتفضل على نفس العميل */
@@ -116,12 +145,12 @@ module.exports = async function stats(device, unlock, eq) {
   down = true; await B.reload(); await B.waitForSelector('#st:has-text("مفيش نت")'); await B.waitForSelector('.tile');
   eq('من غير نت: آخر أرقام بتتفتح من غير رقم سري', await B.evaluate(() => !document.querySelector('#pinI')), true);
   down = false;
-  await B.evaluate(() => { localStorage.setItem('fo_ui', '{"theme":"dark","fs":"1"}'); uiApply(); }); await B.click('.tabs [data-a="go:home"]'); await shot(B, 'dark-home', {fullPage: true}); await B.click('.tabs [data-a="go:money"]'); await shot(B, 'dark-money', {fullPage: true});
+  await B.evaluate(() => { localStorage.setItem('fo_ui', '{"theme":"dark","fs":"1"}'); uiApply(); }); await B.click('.tabs [data-a="go:home"]'); await shot(B, 'dark-home', {fullPage: true}); await B.click('.tabs [data-a="go:money"]'); await shot(B, 'dark-money', {fullPage: true}); if (process.env.STATS_SHOTS) { await B.click('.tabs [data-a="go:cust"]'); await B.locator('#m [data-a^="p:"]').first().click(); await shot(B, 'dark-party'); await back(); }
   /* رقم جديد: القديم بيقف */
   await A.evaluate(() => { db.cfg.clash = [{id: 'x', seen: false}]; statsOpen(); }); await A.click('#stNew'); await A.click('#cOk');   // وفيه تعارض مستني: الرقم لازم يظهر برضه
   await A.waitForFunction(p => document.querySelector('#stPin') && document.querySelector('#stPin').textContent.trim() !== p, pin);
   await B.click('#bRef'); await B.waitForSelector('#pinI');
-  eq('رقم سري جديد: القديم بيقف والمحفوظ بيتمسح', await B.evaluate(() => [localStorage.getItem('fo_stats_v1'), localStorage.getItem('fo_stats_c')]), [null, null]);
+  eq('رقم سري جديد: القديم بيقف والمحفوظ بيتمسح', await B.evaluate(() => [localStorage.getItem('fo_stats_v1'), localStorage.getItem('fo_stats_c'), localStorage.getItem('fo_stats_r')]), [null, null, null]);
   eq('مفيش أخطاء في الصفحات', ctx.errs, []);
   await ctx.close();
 };

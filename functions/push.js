@@ -62,7 +62,8 @@ async function sendOne(x, text) {
     if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return 400;   // لشركات الإشعارات بس، مش لأي موقع
     if (x.sealed && (typeof x.sealed !== 'string' || x.sealed.length > 5462)) return 400;
     const body = x.sealed ? unb64u(x.sealed) : await encrypt(s, text);
-    const r = await fetch(s.endpoint, {method: 'POST', body, redirect:'error', headers: {
+    // manual مش error: كلاود فلير بيرفض 'error' ويرمي غلطة قبل الإرسال، فكل الإشعارات وقفت من 19/12 لـ 29/12/2026
+    const r = await fetch(s.endpoint, {method: 'POST', body, redirect: 'manual', headers: {
       Authorization: await vapid(s.endpoint, k), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high'}});
     return r.status;
   } catch (e) { return 0; }

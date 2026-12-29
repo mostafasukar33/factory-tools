@@ -2692,6 +2692,14 @@ const T0 = Date.now();
       eq('إشعارات: الوسيط بيشفّر زي مثال RFC 8291 بالحرف، والتوقيع سليم، ومبيبعتش لأي موقع غير شركات الإشعارات', [Buffer.from(body).toString('base64url'), vok, JSON.parse(Buffer.from(vh[2], 'base64url')).aud, await PX._t.sendOne({s: {endpoint: 'https://evil.example.com/x', keys: rfcSub.keys}, k: vjwk}, 'x')],
         ['DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN', true, 'https://web.push.apple.com', 400]);
 
+      {
+        /* كلاود فلير بيرفض redirect: 'error' (Node بيقبله)، فالإرسال بيتجرب بـ fetch بنفس القاعدة بتاعته */
+        const real = globalThis.fetch, sent = [];
+        globalThis.fetch = async (u, o) => { if (o.redirect && !['follow', 'manual'].includes(o.redirect)) throw new TypeError('Invalid redirect value'); sent.push([String(u), o.redirect]); return new Response('', {status: 201}); };
+        let st; try { st = [await PX._t.sendOne({s: rfcSub, k: vjwk}, 'x'), await PX._t.sendOne({s: {endpoint: rfcSub.endpoint}, k: vjwk, sealed: 'AAAA'}, '')]; } finally { globalThis.fetch = real; }
+        eq('إشعارات: الوسيط بيبعت فعلاً على كلاود فلير (الوارد ورابط الشريك) ومبيمشيش ورا أي تحويل لموقع تاني', [st, sent], [[201, 201], [[rfcSub.endpoint, 'manual'], [rfcSub.endpoint, 'manual']]]);
+      }
+
       /* التفعيل من الإعدادات (إذن الإشعارات والاشتراك متقلّدين علشان المتصفح اللي من غير شاشة) */
       const pushCalls = () => sheets.mkt.tg.calls.filter(c => /\/push$/.test(c.url)).map(c => c.body);
       await A.evaluate(() => {

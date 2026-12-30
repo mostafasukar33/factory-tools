@@ -61,9 +61,11 @@ module.exports = async function assets(A, eq, tools = {}) {
   const m3 = await ev(() => { window.NEW = astL().at(-1).id; return M(); });
   eq('مكنة جديدة من غير دفع: مفيش فلوس اتحركت ولا دين، بس القسط الجاي محجوز في السيولة', await ev(([a, b]) => D(a, b), [m2, m3]), {held: 3000000});
   eq('الأقساط: الباقي بعد المقدم على 4 (الأخير بالباقي)، والحساب الجديد برا الإجماليات', await ev(() => { const x = astCalc().it.get(NEW), p = P.get(x.a.pid); return [astInst(x).map(i => i.amt), p.name, p.ast, p.noTot, p.sec]; }), [[3000000, 3000000, 3000000, 1000000], 'شركة مكن تجربة', 1, true, 'sup']);
-  await A.click('#aiPay'); await wait('#pyOk'); await fill('#pyAmt', '20000'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('المقدم اللي لسه متسجلش باين لوحده، ومجموع المقدم والأقساط = الباقي', await ev(() => [$('#aiDnW h2').textContent.includes('20,000'), $('#aiI .cth b').textContent, $$('#p-ast .asH b')[2].textContent]), [true, '120,000', '120,000']);
+  await A.click('#aiDnP'); await wait('#pyOk'); eq('«دفعته، سجّله»: المبلغ مكتوب جاهز', await ev(() => $('#pyAmt').value), '20,000'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
   const m4 = await ev(() => M());
   eq('المقدم من الخزنة: الخزنة وجرد التشغيل نقصوا بس، والربح والشامل و«ليا» و«عليا» والقسط زي ما هم', await ev(([a, b]) => { const x = D(a, b); delete x.sup; return x; }, [m3, m4]), {vault: -2000000, jrd: -2000000});
+  eq('بعد تسجيل المقدم التنبيه اختفى، والأقساط = الباقي', await ev(() => [!!$('#aiDnW'), $('#aiI .cth b').textContent, $$('#p-ast .asH b')[2].textContent]), [false, '100,000', '100,000']);
   await A.click('#aiPay'); await wait('#pyOk'); await fill('#pyAmt', '15000'); await A.selectOption('#pyV', 'by:pc:l'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
   const m5 = await ev(() => M());
   eq('دفعة من جيب شريك وهترجعله: الخزنة زي ما هي، و«عليا» زادت، والقسط المحجوز قل، والشامل زي ما هو', await ev(([a, b]) => { const x = D(a, b); delete x.sup; return x; }, [m4, m5]), {al: 1500000, held: -1500000});

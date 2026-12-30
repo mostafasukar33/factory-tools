@@ -205,6 +205,7 @@ const ASTSHOT = `if (!IDX.ast.get('as_shot1')) { const t = todayISO(), u = Date.
 const astGo = (code, sel) => async A => { await A.evaluate(() => astLoad()); await accEval(ASTSHOT + "go('ast')")(A); await A.waitForSelector('#p-ast #asNew'); if (code) await accEval(code)(A); await A.waitForSelector(sel || '#p-ast .asH'); };
 const ASTS = (sfx, vp, extra = {}) => [
   {name: 'acc-ast-' + sfx, go: astGo(''), full: true}, {name: 'acc-ast-item-' + sfx, go: astGo("go('ast/as_shot1')", '#aiL'), full: true},
+  {name: 'acc-ast-down-' + sfx, go: async A => { await astGo('')(A); await A.evaluate(() => { const a = IDX.ast.get('as_shot2'); a.inst = {a: 10000000, d: addDays(todayISO(), 7), c: 'week', left: 31000000}; go('ast/as_shot2'); }); await A.waitForSelector('#aiDnW'); }},
   {name: 'acc-ast-form-' + sfx, go: async A => { await astGo('')(A); await A.click('#asNew'); await A.waitForSelector('#aiOk'); }}, {name: 'acc-ast-pay-' + sfx, go: astGo("payModal(P.get('p_as1'), 'ppay', null, {ast: 'as_shot2'})", '#pyAs')},
   {name: 'acc-ast-inv-' + sfx, go: astGo("docModal(liveParties().find(p => p.sec === 'sup' && !p.ast), 'pur', E.get('e_ass5'))", '#dcPl')}, {name: 'acc-ast-raw-' + sfx, go: async A => { await astGo('')(A); await A.click('#asRaw'); await A.waitForSelector('#rmOk'); }},
   {name: 'acc-ast-exp-' + sfx, go: astGo("txModal('exp')", '#txPl')}, {name: 'acc-ast-jrd-' + sfx, go: astGo("jrDate = ''; jrStock = null; go('jrd')", '#jrAst'), full: true}

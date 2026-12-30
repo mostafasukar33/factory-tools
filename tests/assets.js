@@ -57,12 +57,15 @@ module.exports = async function assets(A, eq, tools = {}) {
   if (tools.segOk) await tools.segOk(A, 'المكن والتوسعة — نافذة مكنة');
   await fill('#aiN', 'مكنة سحب'); await fill('#aiPN', 'شركة مكن تجربة'); await fill('#aiA', '120000'); await A.click('#aiIn summary');
   await fill('#aiDn', '20000'); await fill('#aiIa', '30000'); await ev(() => { $('#aiId').value = todayISO(); });
-  await A.click('#aiOk'); await wait('#aiPay');
+  await A.click('#aiOk'); await wait('#dnY');
+  eq('بعد ما يكتب المقدم بيسأله على طول: دفعته؟', await ev(() => [$('#modal h3').textContent.includes('20,000'), !!$('#dnM'), !!$('#dnN')]), [true, true, true]);
+  await A.click('#dnY'); await wait('#pyOk'); eq('«أيوه» بتفتح الدفعة بالمبلغ جاهز وبتسأل الفلوس منين', await ev(() => [$('#pyAmt').value, $('#pyV').innerHTML.includes('من جيب')]), ['20,000', true]);
+  await ev(() => closeModal()); await wait('#aiPay');
   const m3 = await ev(() => { window.NEW = astL().at(-1).id; return M(); });
   eq('مكنة جديدة من غير دفع: مفيش فلوس اتحركت ولا دين، بس القسط الجاي محجوز في السيولة', await ev(([a, b]) => D(a, b), [m2, m3]), {held: 3000000});
   eq('الأقساط: الباقي بعد المقدم على 4 (الأخير بالباقي)، والحساب الجديد برا الإجماليات', await ev(() => { const x = astCalc().it.get(NEW), p = P.get(x.a.pid); return [astInst(x).map(i => i.amt), p.name, p.ast, p.noTot, p.sec]; }), [[3000000, 3000000, 3000000, 1000000], 'شركة مكن تجربة', 1, true, 'sup']);
   eq('المقدم اللي لسه متسجلش باين لوحده، ومجموع المقدم والأقساط = الباقي', await ev(() => [$('#aiDnW h2').textContent.includes('20,000'), $('#aiI .cth b').textContent, $$('#p-ast .asH b')[2].textContent]), [true, '120,000', '120,000']);
-  await A.click('#aiDnP'); await wait('#pyOk'); eq('«دفعته، سجّله»: المبلغ مكتوب جاهز', await ev(() => $('#pyAmt').value), '20,000'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  await A.click('#aiDnP'); await wait('#pyOk'); eq('زرار «أيوه، دفعته» في الصفحة: المبلغ مكتوب جاهز', await ev(() => $('#pyAmt').value), '20,000'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
   const m4 = await ev(() => M());
   eq('المقدم من الخزنة: الخزنة وجرد التشغيل نقصوا بس، والربح والشامل و«ليا» و«عليا» والقسط زي ما هم', await ev(([a, b]) => { const x = D(a, b); delete x.sup; return x; }, [m3, m4]), {vault: -2000000, jrd: -2000000});
   eq('بعد تسجيل المقدم التنبيه اختفى، والأقساط = الباقي', await ev(() => [!!$('#aiDnW'), $('#aiI .cth b').textContent, $$('#p-ast .asH b')[2].textContent]), [false, '100,000', '100,000']);

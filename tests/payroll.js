@@ -23,7 +23,7 @@ function eq(name, got, want) {
 /* ====================== 1) قواعد الحساب ====================== */
 const html = fs.readFileSync(path.join(ROOT, 'payroll.html'), 'utf8');
 const eng = vm.createContext({console});
-vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\n;this.E = {ownerThursday, weekDates, settle, unitsText, buildIdx, calcWeek, missingDays, cuCalc, cuOrder};', eng);
+vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\n;this.E = {ownerThursday, weekDates, settle, unitsText, buildIdx, calcWeek, missingDays, cuCalc, cuOrder, newPart, plUsed};', eng);
 const E = eng.E;
 const J = x => JSON.parse(JSON.stringify(x));
 console.log('\n١) قواعد الحساب');
@@ -84,6 +84,26 @@ console.log('\n١-هـ) النحاس: تكلفة لفة السلك');
   eq('طلبية بكذا بند: نحاس كل شعرة لوحدها (نفس القطر بيتجمع، والبند الناقص مبيدخلش)', O.byD, [{d: 0.6, g: 1764 * 60}, {d: 0.7, g: 2401 * 20}]);
   eq('إجمالي الطلبية = مجموع البنود', [O.tot.rolls, O.tot.cuG, O.tot.cost], [80, 1764 * 60 + 2401 * 20, O.L.filter(x => x.ok).reduce((t, x) => t + x.r.tot.cost, 0)]);
   eq('المتر بيغيّر النحاس ووزن اللفة، والمصنعية ثابتة', [h.cuG, h.rollG, h.labor], [Math.round(0.25 * 7 * 7 * 90), 2520, 1200]);
+}
+
+console.log('\n١-و) المكان الجديد (علامة بس: القبض مبيتغيرش)');
+{
+  const thu = '2026-10-15', D = E.weekDates(thu).slice(0, 6), base = [{id: 'n1', k: 'wk', name: 'عامل تجربة ج', rate: 33333, fri: 20000, st: 'on', from: '2026-10-01', ord: 1}, ...D.map((d, i) => ({id: `d_n1_${d}`, k: 'day', w: 'n1', date: d, u: [1, 1.5, 0.5, 0, 1, 1][i], rate: 33333})),
+    {id: 'nb', k: 'bon', w: 'n1', thu, amt: 5001}, {id: 'na', k: 'adv', w: 'n1', date: D[2], amt: 40000}, {id: 'ws_' + thu, k: 'wst', thu, fri: 'work'}];
+  const put = f => base.map(r => Object.assign({}, r, f(r))), row = l => J(E.calcWeek(E.buildIdx(l), thu)).rows.n1, plain = row(base);
+  const two = row(put(r => r.k === 'day' && [D[0], D[1], D[3]].includes(r.date) ? {pl: 'n'} : {})), all = row(put(r => r.k === 'day' || r.k === 'wk' ? {pl: 'n'} : {}));
+  const bare = ({np, npl, ...r}) => r;
+  eq('من غير مكان جديد السطر زي ما كان بالحرف (مفيش خانات زيادة)', ['np' in plain, 'npl' in plain, E.plUsed(E.buildIdx(base))], [false, false, false]);
+  eq('القبض والسلف والمرتب والصافي زي ما هم مهما كان المكان', [bare(two), bare(all)], [plain, plain]);
+  eq('أيام الجديد: اللي اشتغلها بس (الغياب لأ)، والعامل اللي مكانه الجديد معلّم', [two.np, two.npl, all.np.length, all.npl], [[D[0], D[1]], undefined, 5, 1]);
+  /* نفس الرقم بطريقتين: تطبيق المرتبات، واللي الحسابات بتحسبه من اللقطة (lib/hsn.js) */
+  const hs = {window: {}, addDays: (iso, n) => new Date(Date.UTC(...iso.split('-').map((x, i) => i === 1 ? x - 1 : +x)) + n * 864e5).toISOString().slice(0, 10)};
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'lib/hsn.js'), 'utf8'), hs);
+  const tot = o => Object.values(o).reduce((n, a) => n + a, 0), acc = r => [tot(hs.hsEarned(thu, [r], true)), tot(hs.hsEarned(thu, [r]))];
+  eq('أجر الجديد في تطبيق حسن = اللي بيوصل الحسابات بالقرش، والكل = الأجر كله', [E.newPart(two) === acc(two)[0], E.newPart(all) === acc(all)[0], acc(all)[0] === acc(all)[1], acc(two)[1] === plain.wages, acc(plain)[0], E.newPart(two) > 0 && E.newPart(two) < plain.wages], [true, true, true, true, 0, true]);
+  /* الأسبوع المقفول: العامل اتنقل بعد القفل، وإعادة الحساب مبتغيرش مكانه القديم */
+  const moved = put(r => r.k === 'wk' ? {pl: 'n'} : {}).concat([{id: 'lk_' + thu, k: 'lk', thu, snap: {rows: {n1: plain}, total: 0, oldPaid: {}}}]);
+  eq('نقل العامل بعد القفل مبيغيرش الأسبوع المقفول لما يتحسب تاني', 'npl' in J(E.calcWeek(E.buildIdx(moved), thu, true)).rows.n1, false);
 }
 
 console.log('\n١-ب) فرق الجمعة (اللي اتدفعلهم ومجوش)');
@@ -632,6 +652,34 @@ const rowsOf = gas => (gas.sheets['الحركات'] ? gas.sheets['الحركات
     eq('المحفوظ مكتوب فيه نحاس كل بند', await A.$$eval('.cusv:has(.h b:text-is("طلبية تجريبية")) .cul span', r => r.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['2 مم · شعرة 0.5 = 61.25 ك', '3 مم · شعرة 0.7 = 48.02 ك', '2 مم · شعرة 0.5 = 12.25 ك']);
     await A.click('.cusv:has-text("طلبية تجريبية") >> nth=0'); await A.waitForSelector('#cuDel');
     eq('فتح المحفوظ بيرجّع البنود والأسعار', await A.evaluate(() => [document.querySelectorAll('.cuit').length, S.cu.dr.cp]), [3, 56000]);
+
+    console.log('\n٢١) المكان الجديد');
+    for (const X of [A, B]) await X.clock.setFixedTime(at('2026-11-03T09:00:00'));   // يوم شغل في نص الأسبوع (النهارده كان جمعة)
+    await A.evaluate(() => { closeModal(); nav('t/' + defDay(), true); }); await A.waitForSelector('#main .wr');
+    eq('قبل أي عامل في الجديد: الشاشة زي ما هي (قايمة واحدة ومفيش مكان في المصروف ولا في تفاصيل العامل)', await A.evaluate(() => { const r = [document.querySelectorAll('#main [data-pl]').length, document.querySelectorAll('#main .list').length]; expModal('exp', null); r.push(!!$('#exPl')); closeModal(); workerSheet($('#main .wr').dataset.w, ownerThursday(defDay())); r.push(document.querySelectorAll('.plb').length); closeModal(); return r; }), [0, 1, false, 0]);
+    const pw = await A.evaluate(() => { const w = workersOn(idx(), defDay()).filter(x => x.st === 'on').at(-1); workerModal(w); return {id: w.id, n: Object.values(S.recs).filter(r => r.k === 'day' && r.w === w.id && !r.del).length}; });
+    await A.waitForSelector('#wkPl'); await A.click('#wkPl [data-v="n"]'); await A.click('#wkOk'); await A.waitForSelector('#main .tag.pln');
+    eq('العامل بقى مكانه الجديد، والأيام اللي اتسجلت قبل كده في مكانها، ومكتوب في السجل', await A.evaluate(p => [S.recs[p.id].pl, Object.values(S.recs).filter(r => r.k === 'day' && r.w === p.id && r.pl === 'n').length, Object.values(S.recs).some(r => r.k === 'log' && /المكان من القديم للجديد/.test(r.txt))], pw), ['n', 0, true]);
+    const nd = await A.evaluate(() => { const d = weekDates(liveThu()).slice(0, 6).filter(x => x <= maxDay()).at(-1); nav('t/' + d, true); return d; });
+    await A.waitForSelector('#main [data-pl="القديم"]');
+    await A.evaluate(([id, d]) => { const c = idx().day.get(id + '|' + d); if (c) { clearDay(S.recs[id], d); commit(); drawToday(); } }, [pw.id, nd]); await A.waitForSelector('#main [data-pl="الجديد"]');
+    eq('النهارده مجموعتين، والعامل تحت الجديد', await A.evaluate(id => { const L = [...document.querySelectorAll('#main .list')]; return [[...document.querySelectorAll('#main [data-pl]')].map(x => x.dataset.pl), !!L.at(-1).querySelector(`[data-w="${id}"]`), L.length]; }, pw.id), [['القديم', 'الجديد'], true, 2]);
+    await A.click(`#main .wr[data-w="${pw.id}"] .ub button[data-u="1"]`); await A.waitForFunction(([id, d]) => idx().day.has(id + '|' + d), [pw.id, nd]);
+    eq('اليوم اتسجل في الجديد', await A.evaluate(([id, d]) => idx().day.get(id + '|' + d).pl, [pw.id, nd]), 'n');
+    const w0 = await A.evaluate(([id, d]) => { const r = calcWeek(idx(), ownerThursday(d)).rows[id]; workerSheet(id, ownerThursday(d)); return [r.net, r.wages, newPart(r) > 0]; }, [pw.id, nd]);
+    await A.click(`.plb[data-pd="${nd}"]`); await A.waitForFunction(([id, d]) => idx().day.get(id + '|' + d).pl === '', [pw.id, nd]);
+    eq('⇄ نقله للقديم اليوم ده بس: مكان العامل زي ما هو، والصافي والمرتب زي ما هم', await A.evaluate(([id, d]) => { const r = calcWeek(idx(), ownerThursday(d)).rows[id]; return [[r.net, r.wages], (r.np || []).includes(d), S.recs[id].pl]; }, [pw.id, nd]), [w0.slice(0, 2), false, 'n']);
+    await A.click(`.plb[data-pd="${nd}"]`); await A.waitForFunction(([id, d]) => idx().day.get(id + '|' + d).pl === 'n', [pw.id, nd]);
+    eq('شاشة الأسبوع: منها المكان الجديد + القديم = المرتبات', await A.evaluate(d => { closeModal(); nav('w/' + ownerThursday(d), true); drawWeek(); const b = [...document.querySelectorAll('#wNew b')].map(x => amtOf({value: x.textContent})), c = calcWeek(idx(), ownerThursday(d)); return [b.length, b[0] > 0, Math.abs(b[0] + b[1] - Object.values(c.rows).reduce((n, r) => n + r.wages, 0)) < 100]; }, nd), [2, true, true]);
+    await A.evaluate(() => { nav('x', true); expModal('exp', null); }); await A.waitForSelector('#exPl');
+    await A.fill('#exA', '150'); await A.fill('#exN', 'لمض للمكان الجديد');
+    eq('المصروف: كلمة «المكان الجديد» بتختار الجديد لوحدها، واختياره بإيده بيكسب', await A.evaluate(() => { const a = document.querySelector('#exPl .on').dataset.v; document.querySelector('#exPl [data-v=o]').click(); $('#exN').dispatchEvent(new Event('input')); const b = document.querySelector('#exPl .on').dataset.v; document.querySelector('#exPl [data-v=n]').click(); return [a, b]; }), ['n', 'o']);
+    const e0 = await A.evaluate(() => idx().cus.reduce((n, r) => n + r.amt, 0) - idx().exp.reduce((n, r) => n + r.amt, 0));
+    await A.click('#exOk'); await A.waitForFunction(() => idx().exp.some(x => x.pl === 'n'));
+    eq('اتسجل على الجديد ونزل من العهدة عادي', await A.evaluate(e0 => [idx().cus.reduce((n, r) => n + r.amt, 0) - idx().exp.reduce((n, r) => n + r.amt, 0) - e0, idx().exp.find(x => x.pl === 'n').amt], e0), [-15000, 15000]);
+    await A.evaluate(() => sync()); await A.waitForFunction(() => !pending().length, null, {timeout: 20000});
+    await B.evaluate(() => sync()); await B.waitForFunction(id => (S.recs[id] || {}).pl === 'n', pw.id, {timeout: 20000});
+    eq('الموبايل التاني شايف نفس المكان ونفس الأرقام (من غير أي تغيير في كود الشيت)', await B.evaluate(([id, d]) => [idx().day.get(id + '|' + d).pl, idx().exp.some(x => x.pl === 'n')], [pw.id, nd]), ['n', true]);
 
     eq('مفيش أخطاء في الصفحات', pages.flatMap(p => p.ctx.errs), []);
   } catch (e) { fails++; console.log('  ✖ الاختبار وقف:', e.message.split('\n').slice(0, 6).join(' | ')); if (process.env.DBG) console.log(e.stack); }

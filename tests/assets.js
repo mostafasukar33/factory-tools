@@ -145,4 +145,52 @@ module.exports = async function assets(A, eq, tools = {}) {
   const c0 = await ev(() => M()); await A.click('#aiUn'); await A.click('#cOk'); await A.waitForFunction(() => !astCalc().it.get(NEW).got);
   eq('«مستلمتهاش»: «عليا» نقصت بالباقي بس', await ev(([a, b]) => D(a, b), [c0, await ev(() => M())]), {al: -8000000});
   eq('أول فتحة بالنسخة الجديدة: سحب كامل مرة واحدة من الشيت والسيرفر (سجلات المكن اللي النسخة القديمة اتخطتها)', await ev(() => { delete db.cfg.astPull; db.cfg.cursor = 55; const s0 = db.cfg.srv; db.cfg.srv = {cur: 77}; route(); const r = [db.cfg.cursor, db.cfg.srv.cur, db.cfg.astPull]; db.cfg.cursor = 9; route(); r.push(db.cfg.cursor); db.cfg.srv = s0; return r; }), [0, 0, 1, 9]);
+
+  /* ١١) المرحلة التانية: الخامة نزلت فين، والنقل بين المكانين، ومرتبات وعمال المكان الجديد من تطبيق حسن */
+  const r0 = await ev(() => M());
+  const onAst = async () => { await ev(() => go('ast')); await A.waitForFunction(() => location.hash === '#ast' && document.body.dataset.pg === 'ast' && $('#p-ast #asNew')); await ev(() => Assets.page()); };
+  await onAst(); await ev(() => docModal(P.get('s1'), 'pur')); await wait('#dcPl');
+  if (tools.segOk) await tools.segOk(A, 'الفاتورة — نزلت فين');
+  await fill('#dcLines .li:nth-child(1) [data-f=name]', 'سابك تجربة'); await fill('#dcLines .li:nth-child(1) [data-f=qty]', '2000'); await fill('#dcLines .li:nth-child(1) [data-f=price]', '50');
+  eq('فاتورة الشرا: العادي القديم', await ev(() => $('#dcPl .on').dataset.v), 'o');
+  await A.click('#dcPl [data-v=n]'); await A.click('#dcOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  await ev(() => { window.INV = db.entries.filter(e => !e.del && e.party === 's1' && e.kind === 'pur').at(-1); }); await onAst(); await wait('#asR');
+  eq('الفاتورة على المكان الجديد: نفس أثرها على المورد والأرباح زي أي فاتورة، والكيلو بان في المكان الجديد', await ev(a => { const x = D(a, M()); return [INV.pl, x.purch, x.al, x.vault, toP($('#asR .cth b').textContent) / 100]; }, r0), ['n', 10000000, 10000000, undefined, 2000]);
+  const r1 = await ev(() => M());
+  await A.click('#asRaw'); await wait('#rmOk'); if (tools.segOk) await tools.segOk(A, 'المكن والتوسعة — نقل خامة');
+  await fill('#rmK', '500'); await A.selectOption('#rmN', 'recycle'); await A.click('#rmOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  await A.click('#asRaw'); await wait('#rmOk'); await A.click('#rmT [data-v=o]'); await fill('#rmK', '300'); await A.click('#rmOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('النقل كيلو بس: مفيش أي رقم فلوس اتغير، والأنواع راكبة', await ev(a => [D(a, M()), $$('#asR tr[data-rk]').map(x => x.dataset.rk + ':' + toP(x.querySelector('.am').textContent) / 100)], r1), [{}, ['pure:1700', 'recycle:500']]);
+  await A.click('#asRaw'); await wait('#rmOk'); await A.click('#rmT [data-v=o]'); await fill('#rmK', '9000'); await A.click('#rmOk');
+  eq('مينفعش يرجع أكتر من اللي نزل هناك', await ev(() => { const r = [$('#mask').classList.contains('on'), $$('#asR tr').length]; closeModal(); return r; }), [true, 2]);
+  await ev(() => { $('#asR tr[data-rk=recycle]').click(); }); await wait('#modal .cm'); await A.click('#modal .cm'); await wait('#rmDel'); await A.click('#rmDel'); await A.click('#cOk'); await A.waitForFunction(() => $$('#asR tr[data-rk]').length === 1);
+  eq('إلغاء النقلة، وكل نقلة سجل إعداد لوحده (كل النسخ بتزامنه)', await ev(() => [db.sets.filter(r => r.id.startsWith('rmv_')).map(r => !!r.del).sort(), $$('#asR tr[data-rk]').map(x => x.dataset.rk)]), [[false, true], ['pure']]);
+  await ev(() => docModal(P.get('s1'), 'pur', INV)); await wait('#dcPl'); await A.click('#dcPl [data-v=o]'); await A.click('#dcOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('تغيير مكان الفاتورة بس: بيتحفظ، والقديم في سجل التعديلات، ومفيش فلوس اتحركت', await ev(a => [INV.pl, INV.hist.length, INV.hist[0].pl, D(a, M())], r1), ['', 1, 'n', {}]);
+
+  /* شيت المرتبات تجريبي في الذاكرة: عامل في الجديد، وعامل راح يومين، وأسبوع مقفول */
+  await ev(async () => {
+    const t = todayISO(); let th = thuOnOrAfter(addDays(t, -14)), d = n => addDays(th, n);
+    const day = (a, np) => Object.assign({days: {[d(-5)]: 1, [d(-4)]: 1, [d(-3)]: 1, [d(-2)]: 0, [d(-1)]: 1, [th]: 1}, daysPay: 100001, fridayPay: 0, bonus: 0, prevFridayDelta: 0}, a, np ? {np} : {});
+    const rows = {w1: day({w: 'w1'}), w2: day({w: 'w2', npl: 1, bonus: 5000}, [d(-5), d(-4), d(-3), d(-1), th]), w3: day({w: 'w3'}, [d(-5), d(-4)])};
+    const R = (id, kind, data) => ({id, kind, upd: 1, del: false, data});
+    window.ROWS = [R('w1', 'wk', {name: 'أ'}), R('w2', 'wk', {name: 'ب', pl: 'n'}), R('w3', 'wk', {name: 'ج'}), R('lk_' + th, 'lk', {thu: th, snap: {rows}}),
+      ...['w1', 'w2', 'w3'].map((w, i) => R('pd_' + w, 'pd', {w, thu: th, amt: [100001, 95001, 80001][i], date: th})), R('ad2', 'adv', {w: 'w2', amt: 10000, date: th}), R('ad3', 'adv', {w: 'w3', amt: 20000, date: th}),
+      R('x1', 'exp', {amt: 3000, date: th, note: 'شاي'}), R('x2', 'exp', {amt: 7000, date: th, note: 'لمض', pl: 'n'}), R('x3', 'exp', {amt: 900, date: th, note: 'مسامير للمكان الجديد'}), R('x4', 'exp', {amt: 500, date: th, note: 'نقل من المكان الجديد', pl: 'o'})];
+    window.TH = th; window.callSheet0 = callSheet; window.callSheet = async (b, u) => u === 'https://script.google.com/macros/s/AST-PAY/exec' ? {ok: true, rows: ROWS.map(x => JSON.parse(JSON.stringify(x))), next: 99, more: false} : callSheet0(b, u);
+    putSet('paySheet', {u: 'https://script.google.com/macros/s/AST-PAY/exec', k: 'Ast-Pay-Key-1'}); localStorage.setItem('fo_auto', '1');
+    window.S0 = M(); await hsLoad('hsPull'); await hsPull(true);
+  });
+  eq('مصاريف حسن: سطر واحد لكل نوع بالإجمالي زي ما كان، وجواه نصيب المكان الجديد', await ev(() => ['wk', 'adv', 'oth'].map(k => { const t = IDX.tx.get(`t_hs_${TH}_${k}`); return [t.amt, t.np]; })), [[275003, 95001 + 32000], [30000, 10000 + 8000], [11400, 7900]]);
+  eq('الأرباح نزلت بكل المصاريف (المكانين)، والخزنة زي ما هي', await ev(() => { const x = D(S0, M()); return [x.profit, x.vault]; }), [-(275003 + 30000 + 11400), undefined]);
+  eq('تكلفة كيلو القديم فيها أجور القديم بس، والجديد + القديم = الأجور كلها بالقرش', await ev(() => { const l = db.pay.recs['lk_' + TH], s = o => Object.values(o).reduce((n, a) => n + a, 0), w = Overview.read(addDays(TH, -10), todayISO()).wages.reduce((n, x) => n + x[1], 0); return [w + s(l.earnedN) === s(l.earned), s(l.earned), s(l.earnedN)]; }), [true, 305003, 105001 + 40000]);
+  await onAst();
+  eq('الصفحة: مرتبات وسلف ومصاريف المكان الجديد لوحدها، ومجموعها راكب', await ev(() => { const n = c => { const r = $(`#asX tr[data-xc="${c}"] .am`); return r ? toP(r.firstChild.textContent) : 0; }; const all = $$('#asX tr[data-xc] .am').reduce((s, x) => s + toP(x.firstChild.textContent), 0); return [n('c_hwk'), n('c_hadv'), n('c_hoth'), all === toP($('#asX .cth b').textContent)]; }), [127001, 18000, 7900, true]);
+  eq('لو حسن نقل العامل للجديد والأسبوع لسه مفتوح: السلفة كلها على الجديد، ولما يتقفل بتتظبط لوحدها', await ev(async () => {
+    const th2 = addDays(TH, 7); ROWS.push({id: 'ad9', kind: 'adv', upd: 1, del: false, data: {w: 'w2', amt: 4000, date: th2}}); await hsPull(true); const a = IDX.tx.get(`t_hs_${th2}_adv`).np;
+    ROWS.push({id: 'lk_' + th2, kind: 'lk', upd: 1, del: false, data: {thu: th2, snap: {rows: {w2: {w: 'w2', npl: 1, days: {[addDays(th2, -5)]: 1, [addDays(th2, -4)]: 1}, daysPay: 50000, fridayPay: 0, bonus: 0, prevFridayDelta: 0, np: [addDays(th2, -5)]}}}}}); await hsPull(true);
+    return [a, IDX.tx.get(`t_hs_${th2}_adv`).np, IDX.tx.get(`t_hs_${th2}_adv`).amt]; }), [4000, 2000, 4000]);
+  eq('النسخة القديمة من الحسابات كانت هتعدّل السطر نفسه من غير تكرار، والسحب التاني مبيغيرش حاجة', await ev(async () => { const n = () => db.txs.filter(t => t.id.startsWith('t_hs_') && !t.del).length, a = n(), v = dataVer, P0 = hsPend().length; await hsPull(true); return [n() === a, P0, hsPend().length]; }), [true, 0, 0]);
+  eq('فحص البيانات سليم بعد المرحلة التانية، والإحصائيات بتبني من غير فرق', await ev(async () => { const m = await import('./lib/stats-link.js'); await m.build(); return (await docRun(true)).bad.map(x => x.t); }), []);
+  await ev(() => { window.callSheet = callSheet0; localStorage.setItem('fo_auto', '0'); });
 };

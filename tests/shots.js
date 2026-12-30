@@ -196,12 +196,17 @@ const ASTSHOT = `if (!IDX.ast.get('as_shot1')) { const t = todayISO(), u = Date.
   en('e_ass2', {party: 'p_as1', kind: 'ppay', date: d(8), amt: 30000000, vault: '', by: 'pc', byk: 'l', ast: 'as_shot2', note: 'مقدم'});
   en('e_ass3', {party: 'p_as2', kind: 'ppay', date: d(6), amt: 8500000, vault: defVault(), ast: 'as_shot3', note: 'كابلات ولوحة'}); en('e_ass4', {party: 'p_as2', kind: 'ppay', date: d(14), amt: 6000000, vault: defVault(), ast: 'as_shot4'});
   const x = {id: 't_ass1', type: 'exp', amt: 2500000, cat: catsL('exp').find(c => c.name === 'إيجار').id, note: 'إيجار المكان الجديد', date: d(4), vault: defVault(), to: '', at: u, upd: u, del: false, hist: []}; db.txs.push(x); IDX.tx.set(x.id, x);
+  en('e_ass5', {party: liveParties().find(p => p.sec === 'sup' && !p.ast).id, kind: 'pur', pl: 'n', date: d(2), lines: [{name: 'سابك تجربة', unit: 'كيلو', qty: 3000, price: 5200}, {name: 'كسر تجربة', unit: 'كيلو', qty: 1200, price: 2600}]});
+  putSet('rmv_shot', {d: d(1), kg: 500, k: 'recycle', to: 'n', t: ''});
+  [['c_hwk', 'مرتبات العمال', 1850000, 620000], ['c_hadv', 'سلف العمال', 300000, 90000]].forEach(([c, name, amt, np]) => { if (!IDX.cat.get(c)) { const r = {id: c, type: 'exp', name, ord: 98, upd: 1, del: false}; db.cats.push(r); IDX.cat.set(c, r); }
+    const r = {id: 't_hs_2026-10-08_' + c.slice(3), type: 'exp', amt, np, nv: 1, vault: '', to: '', cat: c, note: 'حسن', date: d(3), hs: '2026-10-08', at: u, upd: u, del: false, hist: []}; db.txs.push(r); IDX.tx.set(r.id, r); });
   reindex(); saveDB(); }
 `;
-const astGo = (code, sel) => async A => { await A.evaluate(() => astLoad()); await accEval(ASTSHOT + "go('ast'); " + code)(A); await A.waitForSelector(sel || '#p-ast .asH'); };
+const astGo = (code, sel) => async A => { await A.evaluate(() => astLoad()); await accEval(ASTSHOT + "go('ast')")(A); await A.waitForSelector('#p-ast #asNew'); if (code) await accEval(code)(A); await A.waitForSelector(sel || '#p-ast .asH'); };
 const ASTS = (sfx, vp, extra = {}) => [
   {name: 'acc-ast-' + sfx, go: astGo(''), full: true}, {name: 'acc-ast-item-' + sfx, go: astGo("go('ast/as_shot1')", '#aiL'), full: true},
   {name: 'acc-ast-form-' + sfx, go: async A => { await astGo('')(A); await A.click('#asNew'); await A.waitForSelector('#aiOk'); }}, {name: 'acc-ast-pay-' + sfx, go: astGo("payModal(P.get('p_as1'), 'ppay', null, {ast: 'as_shot2'})", '#pyAs')},
+  {name: 'acc-ast-inv-' + sfx, go: astGo("docModal(liveParties().find(p => p.sec === 'sup' && !p.ast), 'pur', E.get('e_ass5'))", '#dcPl')}, {name: 'acc-ast-raw-' + sfx, go: async A => { await astGo('')(A); await A.click('#asRaw'); await A.waitForSelector('#rmOk'); }},
   {name: 'acc-ast-exp-' + sfx, go: astGo("txModal('exp')", '#txPl')}, {name: 'acc-ast-jrd-' + sfx, go: astGo("jrDate = ''; jrStock = null; go('jrd')", '#jrAst'), full: true}
 ].map(x => Object.assign({app: 'acc', vp}, x, extra, vp.width > 999 ? {full: false} : {}));
 const ptnGo = code => async A => { await A.evaluate(() => ptnLoad()); await accEval(PTSHOT + code)(A); };

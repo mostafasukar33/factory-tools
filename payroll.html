@@ -262,6 +262,7 @@ html[data-theme=dark] .b-ok{color:#06140d}
 .mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* العمال */
 .tag{font-size:11px;font-weight:800;border-radius:6px;padding:0 6px;margin-inline-start:6px;vertical-align:middle}
+.tag.pln{background:var(--row);color:var(--ink)}.plb{border:1px solid var(--field);background:var(--card);border-radius:8px;font:inherit;font-size:11.5px;font-weight:800;color:var(--ink);padding:4px 9px;display:table;margin:4px 0 0}.dr .nm small:has(.plb){overflow:visible}#exPl{margin-bottom:10px}
 .tag.stop{background:var(--wait-l);color:var(--wait)}.tag.gone{background:var(--row);color:var(--sub)}.tag.debt{background:var(--red-l);color:var(--red)}
 .mo{margin-top:12px}.mo:first-child{margin-top:0}
 .mh{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer;box-shadow:var(--shadow)}
@@ -426,6 +427,18 @@ function buildIdx(list) {
   I.first = ths.sort()[0] || null;
   return I;
 }
+/* المكان الجديد (بطلبه 30/12/2026، plans/second-place.md): مكان العامل في wk.pl ('n' = الجديد، ومن غيره القديم)، وبيتكتب على اليوم وقت تسجيله (day.pl)،
+   فتغيير مكان العامل بيأثر على الأيام الجاية بس، واليوم الواحد ينفع يتغير لوحده. القبض والسلف والعهدة والصافي مبيتأثروش خالص: دي علامة بس.
+   اللقطة فيها np (أيامه في الجديد) وnpl (مكانه هو الجديد: الجمعة والحافز وفرق الجمعة)، والحسابات بتقسم الأجور منهم (lib/hsn.js، hsEarned) */
+const plUsed = I => { if (I.memo.has('pl')) return I.memo.get('pl'); let v = false; I.W.forEach(w => { if (w.pl === 'n') v = true; }); if (!v) for (const r of I.day.values()) if (r.pl === 'n') { v = true; break; } I.memo.set('pl', v); return v; };
+const plText = s => /(مكان|مصنع|فرع)\s+(ال)?جديد/.test(String(s || ''));
+/* أجر العامل في المكان الجديد من سطر الأسبوع (نفس تقسيم الأيام بالقرش في الأرشيف والحسابات) */
+function newPart(r) {
+  const np = new Set(r.np || []), ds = Object.entries(r.days || {}).filter(([, u]) => u > 0).sort(), units = ds.reduce((s, [, u]) => s + u, 0);
+  let cu = 0, done = 0, n = r.npl ? (r.fridayPay || 0) + (r.bonus || 0) - (r.prevFridayDelta || 0) : 0;
+  ds.forEach(([d, u]) => { cu += u; const v = Math.round((r.daysPay || 0) * cu / units) - done; done += v; if (np.has(d)) n += v; });
+  return n;
+}
 /* حساب أسبوع: لو مقفول بنرجّع اللقطة المثبتة، وإلا بنحسب من الحركات (fresh = احسب حتى لو مقفول، وقت القفل أو إعادة الحساب).
    oldPaid = اللي اتخصم من السلف القديمة لكل عامل لحد الأسبوع ده (تراكمي). */
 function calcWeek(I, thu, fresh) {
@@ -452,8 +465,8 @@ function calcWeek(I, thu, fresh) {
   ids.forEach(id => {
     const w = I.W.get(id); if (!w) return;
     const days = {};
-    let daysPay = 0, units = 0;
-    work.forEach(d => { const r = I.day.get(id + '|' + d); if (r) { days[d] = r.u; units += r.u; daysPay += Math.round(r.u * r.rate); } });
+    let daysPay = 0, units = 0; const np = [];
+    work.forEach(d => { const r = I.day.get(id + '|' + d); if (r) { days[d] = r.u; units += r.u; daysPay += Math.round(r.u * r.rate); if (r.pl === 'n' && r.u > 0) np.push(d); } });
     const fridayPay = sel ? (sel.includes(id) ? dayRate(w, addDays(thu, 1)) : 0) : fri === 'work' && w.st === 'on' ? (w.fri || 0) : 0;
     const bonus = bons.filter(b => b.w === id).reduce((s, b) => s + b.amt, 0);
     /* سلفة "على أقساط" (inst): مبتتخصمش كلها الأسبوع ده، بتتضاف للسلف القديمة وبتتخصم بقاعدة العامل */
@@ -472,10 +485,12 @@ function calcWeek(I, thu, fresh) {
     else if (ru && ru.eff <= thu) { auto = ru.mode === 'auto'; req = auto ? oldBefore : ru.mode === 'fixed' ? ru.amt || 0 : 0; }
     /* "تلقائي" = كل الباقي بس على قد اللي فاضل من المرتب (علشان الدين كله ميتحولش "عليه"). الثابت ورقم الأسبوع بيتخصموا كاملين */
     if (auto) req = Math.min(req, Math.max(daysPay + fridayPay + bonus - advances - prevFridayDelta - carryIn, 0));
+    /* أسبوع مقفول واتعاد حسابه: مكان العامل زي ما كان وقت القفل (نقله بعد كده مبيغيرش القديم) */
+    const npl = sr ? !!sr.npl : w.pl === 'n';
     const oldDeduct = Math.min(Math.max(req, 0), oldBefore);
     const s = settle({daysPay, fridayPay, bonus, advances, oldDeduct, prevFridayDelta, carryIn});
     if (oldTotal || prevPaid[id]) oldPaid[id] = (prevPaid[id] || 0) + s.oldApplied;
-    rows[id] = Object.assign({w: id, name: w.name, days, units, daysPay, fridayPay, bonus, advances, instAdv, carryIn, prevFridayDelta, oldBefore, oldReq: req, oldAuto: auto, oldLeft: oldBefore - s.oldApplied, oldSkip: !!(wd && wd.mode === 'skip')}, s);
+    rows[id] = Object.assign({w: id, name: w.name, days, units, daysPay, fridayPay, bonus, advances, instAdv, carryIn, prevFridayDelta, oldBefore, oldReq: req, oldAuto: auto, oldLeft: oldBefore - s.oldApplied, oldSkip: !!(wd && wd.mode === 'skip')}, np.length ? {np: np.sort()} : {}, npl ? {npl: 1} : {}, s);
     total += s.net;
   });
   const res = {thu, closed: false, fri, rows, total, oldPaid};
@@ -969,12 +984,22 @@ function workersOn(I, d) {
   return [...ids].map(id => I.W.get(id)).filter(Boolean).sort((a, b) => (a.ord || 0) - (b.ord || 0));
 }
 const byTxt = r => r ? `${esc(r.by)} ${whenTxt(r.at)}` : '';
+/* مكان اليوم وقت أول تسجيل = مكان العامل. الخانة مبتتكتبش أصلاً لو مفيش مكان جديد */
+const dayPl = (w, id) => w.pl === 'n' ? {pl: 'n'} : (S.recs[id] || {}).pl ? {pl: ''} : {};
 function setDay(w, d, u) {
   const I = idx(), id = 'd_' + w.id + '_' + d, cur = I.day.get(w.id + '|' + d);
   if (cur && cur.u === u) return false;
   /* الأجر بيتثبت على اليوم وقت أول تسجيل */
-  put('day', {id, w: w.id, date: d, u, rate: cur ? cur.rate : dayRate(w, d)});
+  put('day', Object.assign({id, w: w.id, date: d, u, rate: cur ? cur.rate : dayRate(w, d)}, cur ? {} : dayPl(w, id)));
   log((cur ? `${myName()} غيّر ${dayFull(d)} لـ ${w.name} من "${U_BTN[cur.u]}" لـ "${U_BTN[u]}"` : `${myName()} سجّل ${w.name} "${U_BTN[u]}" — ${dayFull(d)}`) + afterTag(ownerThursday(d)), {w: w.id, thu: ownerThursday(d)});
+  return true;
+}
+/* العامل راح المكان التاني اليوم ده بس */
+function moveDay(w, d) {
+  const cur = idx().day.get(w.id + '|' + d); if (!cur) return false;
+  const to = cur.pl === 'n' ? '' : 'n';
+  put('day', {id: cur.id, pl: to});
+  log(`${myName()} نقل ${w.name} للمكان ${to ? 'الجديد' : 'القديم'} يوم ${dayFull(d)}` + afterTag(ownerThursday(d)), {w: w.id, thu: ownerThursday(d)});
   return true;
 }
 /* إلغاء تسجيل اليوم (دوسة تانية على نفس الاختيار): العامل يرجع "لسه" */
@@ -1053,13 +1078,15 @@ function drawToday() {
   const t = today(), d = scr.day && scr.day <= maxDay() ? scr.day : defDay(), thu = ownerThursday(d);
   const I = idx(), ws = workersOn(I, d), closed = I.lk.has(thu), wd = weekday(d);
   const done = ws.filter(w => I.day.has(w.id + '|' + d)).length;
+  /* مكان اليوم لو اتسجل، وإلا مكان العامل */
+  const inNew = w => { const r = I.day.get(w.id + '|' + d); return (r ? r.pl : w.pl) === 'n'; };
   const wsr = I.ws.get(thu), frN = wsr && Array.isArray(wsr.ids) ? wsr.ids.length : 0;
   $('#main').innerHTML = `${unlinkedAlert()}${weekStrip(I, thu, d, t)}
     ${missAlert(I, thu, t, d)}
     ${closed ? `<div class="info" style="margin:0 0 10px">🔒 الأسبوع ده اتقفل. الأرقام بتاعته في الأرشيف.</div>` : `<div class="qa"><button class="qb g" id="allDay" type="button"${done === ws.length ? ' disabled' : ''}>✓ الكل يوم</button><button class="qb" id="friB" type="button">الجمعة${frN ? ' (' + frN + ')' : ''} ▾</button><button class="qb" id="qAdv" type="button">＋ سلفة</button></div>`}
     <div class="lbl"><span><b>${dayFull(d)}${d === t ? ' · النهارده' : ''}</b></span><span class="${ws.length && done === ws.length ? 'ok' : ''}">${ws.length ? (done === ws.length ? '✓ اتسجلوا كلهم' : `اتسجل ${done} من ${ws.length}`) : ''}</span></div>
-    ${ws.length ? `<div class="prog" style="margin-bottom:8px"><i style="width:${Math.round(done / ws.length * 100)}%"></i></div><div class="list">${ws.map(w => { const r = I.day.get(w.id + '|' + d); return `<div class="wr${r ? '' : ' todo'}" data-w="${esc(w.id)}"><div class="nm"><b>${esc(w.name)}</b><small class="sm">${r ? `${U_BTN[r.u]} · ${byTxt(r)}` : '<span class="wt">لسه</span>'}</small></div>
-      <div class="ub">${UNITS.map(u => `<button type="button" data-u="${u}" class="${r && r.u === u ? 'on' : ''}"${closed ? ' disabled' : ''}>${U_BTN[u]}</button>`).join('')}</div></div>`; }).join('')}</div>`
+    ${ws.length ? `<div class="prog" style="margin-bottom:8px"><i style="width:${Math.round(done / ws.length * 100)}%"></i></div>${(plUsed(I) ? [['القديم', w => !inNew(w)], ['الجديد', inNew]] : [['', () => true]]).map(([t2, f]) => { const g = ws.filter(f); return !g.length ? '' : `${t2 ? `<div class="lbl" data-pl="${t2}"><span><b>المكان ${t2}</b></span><span>${g.length}</span></div>` : ''}<div class="list">${g.map(w => { const r = I.day.get(w.id + '|' + d); return `<div class="wr${r ? '' : ' todo'}" data-w="${esc(w.id)}"><div class="nm"><b>${esc(w.name)}</b><small class="sm">${r ? `${U_BTN[r.u]} · ${byTxt(r)}` : '<span class="wt">لسه</span>'}</small></div>
+      <div class="ub">${UNITS.map(u => `<button type="button" data-u="${u}" class="${r && r.u === u ? 'on' : ''}"${closed ? ' disabled' : ''}>${U_BTN[u]}</button>`).join('')}</div></div>`; }).join('')}</div>`; }).join('')}`
       : `<div class="list"><div class="empty">لسه مفيش عمال.<br><button class="lnk" id="goK" type="button">＋ ضيف عامل</button></div></div>`}`;
   bindAlerts();
   if ($('#goK')) $('#goK').onclick = () => nav('k', true);
@@ -1067,7 +1094,7 @@ function drawToday() {
   if ($('#allDay')) $('#allDay').onclick = () => {
     const I2 = idx(), left = workersOn(I2, d).filter(w => !I2.day.has(w.id + '|' + d));
     if (!left.length) return toast('كله متسجل');
-    left.forEach(w => put('day', {id: 'd_' + w.id + '_' + d, w: w.id, date: d, u: 1, rate: dayRate(w, d)}));
+    left.forEach(w => put('day', Object.assign({id: 'd_' + w.id + '_' + d, w: w.id, date: d, u: 1, rate: dayRate(w, d)}, dayPl(w, 'd_' + w.id + '_' + d))));
     log(`${myName()} علّم الكل "يوم" (${left.map(w => w.name).join('، ')}) — ${dayFull(d)}`, {thu});
     commit(); drawToday(); toast(`اتسجل ${left.length === 1 ? 'عامل' : left.length + ' عمال'} يوم ✔ — غيّر اللي غاب بس`);
   };
@@ -1190,7 +1217,7 @@ function drawWeek() {
   const paidN = ids.filter(id => c.rows[id].net > 0 && I.pd.has(thu + '|' + id)).length, toPay = ids.filter(id => c.rows[id].net > 0).length;
   const firstThu = I.first && I.first < nowThu ? I.first : nowThu;
   /* لسه حد مقبضش من أسابيع قبل كده؟ */
-  const sumW = ids.reduce((s, id) => s + c.rows[id].wages, 0), sumD = ids.reduce((s, id) => s + ded(c.rows[id]), 0);
+  const sumW = ids.reduce((s, id) => s + c.rows[id].wages, 0), sumD = ids.reduce((s, id) => s + ded(c.rows[id]), 0), sumN = ids.reduce((s, id) => s + newPart(c.rows[id]), 0);
   /* نقط الأيام: السبت على اليمين. أخضر يوم، برتقاني نص، أزرق يوم ونص، أحمر غاب، فاضي لسه */
   const dots = r => `<span class="dots">${ds.slice(0, 6).map(d => { const u = (r.days || {})[d]; return `<i class="${u === undefined ? (d > t && !c.closed ? 'f' : '') : 'u' + String(u).replace('.', '')}"></i>`; }).join('')}</span>`;
   const subTxt = r => { const ab = Object.keys(r.days || {}).filter(d => r.days[d] === 0).sort(); return `${unitsText(r.units)}${r.fridayPay ? ' + جمعة' : ''}${ab.length ? ` · <span class="bk">غاب ${ab.length > 2 ? ab.length + ' أيام' : ab.map(dayName).join(' و')}</span>` : ''}${r.bonus ? ` · <span class="ok">حافز ${fmt(r.bonus)}</span>` : ''}`; };
@@ -1199,6 +1226,7 @@ function drawWeek() {
     ${owe.length && !c.closed ? `<button class="note" id="owe" type="button" style="width:100%;text-align:right;border:0">💵 فيه ${owe.length === 1 ? 'عامل' : owe.length + ' عمال'} لسه مقبضوش من أسبوع قبل كده — دوس هنا</button>` : ''}
     <section class="panel"><div class="p1"><span>${c.closed ? 'المرتبات (اتقفل)' : 'هيخرج من المصنع'}</span><b class="money">${fmt(c.total)}</b></div>
       <div class="cap"><span>من ${dayFull(ds[0])} لـ ${dayFull(ds[5])}</span>${c.closed ? `<span class="ok">🔒 ${c.lk.auto ? 'اتقفل تلقائي' : 'قفّله ' + esc(c.lk.closer || c.lk.by)}</span>` : ''}${c.fri === 'work' ? '<button class="tiny on" id="friT" type="button">الجمعة شغل ✓</button>' : ''}</div>
+      ${sumN ? `<div class="cap" id="wNew"><span>منها المكان الجديد <b class="money">${fmt(sumN)}</b></span><span>القديم <b class="money">${fmt(sumW - sumN)}</b></span></div>` : ''}
       ${ids.length ? `<div class="stats"><div><b class="money">${fmt(sumW)}</b>المرتبات</div><div><b class="money ${sumD ? 'bk' : ''}">${sumD ? fmt(sumD) : '—'}</b>سلف وخصومات</div><div><b>${paidN}/${toPay}</b>قبضوا</div></div>` : ''}
     </section>
     ${c.closed ? '' : missAlert(I, thu, thu === nowThu ? t : addDays(thu, 1)).replace('class="alert', 'style="margin-top:10px" class="alert')}
@@ -1327,7 +1355,7 @@ function workerSheet(wid, thu) {
   const p = I.pd.get(thu + '|' + wid);
   const dayRow = d => {
     const rec = I.day.get(wid + '|' + d), before = w.from && d < w.from, future = open && d > maxDay();
-    return `<div class="dr${!rec && !before && !future && open && w.st === 'on' ? ' todo' : ''}" data-d="${d}"><div class="nm"><b>${dayName(d)} ${dm(d)}</b><small>${rec ? byTxt(rec) : before ? 'قبل ما يبدأ شغل' : future ? 'لسه' : '<span class="wt">لسه متسجلش</span>'}</small></div>
+    return `<div class="dr${!rec && !before && !future && open && w.st === 'on' ? ' todo' : ''}" data-d="${d}"><div class="nm"><b>${dayName(d)} ${dm(d)}</b><small>${rec ? byTxt(rec) + (plUsed(I) && rec.u > 0 ? `<button class="plb" type="button" data-pd="${d}">${rec.pl === 'n' ? 'الجديد' : 'القديم'} ⇄</button>` : '') : before ? 'قبل ما يبدأ شغل' : future ? 'لسه' : '<span class="wt">لسه متسجلش</span>'}</small></div>
       ${before || future ? '' : `<div class="ub">${UNITS.map(u => `<button type="button" data-d="${d}" data-u="${u}" class="${rec && rec.u === u ? 'on' : ''}">${U_BTN[u]}</button>`).join('')}</div>`}</div>`;
   };
   const adv = a => `<div class="ar" data-adv="${esc(a.id)}"><div class="nm"><b>${dayName(a.date)} ${dm(a.date)}${a.inst ? ' · على أقساط' : ''}</b><small>من ${esc(a.by)} · ${whenTxt(a.at)}${a.note ? ' · ' + esc(a.note) : ''}</small></div><b class="money neg">${fmt(a.amt)}</b></div>`;
@@ -1353,6 +1381,10 @@ function workerSheet(wid, thu) {
   $$('#modal .dr .ub button').forEach(b => b.onclick = () => {
     const keep = $('#modal').scrollTop;
     if (setDay(w, b.dataset.d, +b.dataset.u)) { touched(thu); commit(); render(); workerSheet(wid, thu); $('#modal').scrollTop = keep; }
+  });
+  $$('#modal .plb').forEach(b => b.onclick = () => {
+    const keep = $('#modal').scrollTop;
+    if (moveDay(w, b.dataset.pd)) { touched(thu); commit(); render(); workerSheet(wid, thu); $('#modal').scrollTop = keep; }
   });
   if ($('#wsOld')) $('#wsOld').onclick = () => { const ru = idx().rule.get(wid); if (!ru || ru.mode === 'none') oldModal(wid); else wdedModal(wid, thu); };
   if ($('#wsAdv')) $('#wsAdv').onclick = () => advModal(null, defDayIn(thu), wid);
@@ -1450,7 +1482,7 @@ function drawStmt() {
 function drawWorkers() {
   const all = [...idx().W.values()].sort((a, b) => (a.ord || 0) - (b.ord || 0));
   const on = all.filter(w => w.st === 'on'), stop = all.filter(w => w.st === 'stop'), gone = all.filter(w => w.st === 'gone');
-  const row = w => { const debt = oldLeftNow(w.id); return `<div class="row" data-w="${esc(w.id)}"><div class="m"><b>${esc(w.name)}${w.st === 'stop' ? '<span class="tag stop">واقف</span>' : w.st === 'gone' ? '<span class="tag gone">مشى</span>' : ''}${debt ? `<span class="tag debt">عليه ${fmt(debt)}</span>` : ''}</b><small>${w.from ? 'بدأ ' + dm(w.from) : ''}</small></div><div class="a"><b class="money">${fmt(w.rate)}</b><button class="mini-b" data-u="${esc(w.id)}" type="button" style="height:26px;padding:0 9px;font-size:12px;margin-top:2px">📋 كشف</button></div></div>`; };
+  const row = w => { const debt = oldLeftNow(w.id); return `<div class="row" data-w="${esc(w.id)}"><div class="m"><b>${esc(w.name)}${w.pl === 'n' && w.st !== 'gone' ? '<span class="tag pln">الجديد</span>' : ''}${w.st === 'stop' ? '<span class="tag stop">واقف</span>' : w.st === 'gone' ? '<span class="tag gone">مشى</span>' : ''}${debt ? `<span class="tag debt">عليه ${fmt(debt)}</span>` : ''}</b><small>${w.from ? 'بدأ ' + dm(w.from) : ''}</small></div><div class="a"><b class="money">${fmt(w.rate)}</b><button class="mini-b" data-u="${esc(w.id)}" type="button" style="height:26px;padding:0 9px;font-size:12px;margin-top:2px">📋 كشف</button></div></div>`; };
   const sumRate = on.reduce((s, w) => s + (w.rate || 0), 0);
   $('#main').innerHTML = `<button class="big b-ok" id="kNew" type="button" style="margin-top:0">＋ عامل جديد</button>
     <div class="lbl"><span>الشغالين (${on.length})</span><span>اليومية${on.length ? ` · المجموع <b class="money">${fmt(sumRate)}</b>` : ''}</span></div>
@@ -1549,6 +1581,8 @@ function workerModal(w) {
   modal(`<h3>${w ? esc(w.name) : 'عامل جديد'}${w ? `<small>${byTxt(w)}</small>` : ''}</h3>
     <span class="fl">الاسم</span><input class="inp" id="wkN" autocomplete="off" value="${esc(w ? w.name : '')}" placeholder="اسم العامل">
     <div class="mini"><div><span class="fl">اليومية (السبت للخميس)</span>${amtBox('wkR', w && w.rate, true)}</div><div><span class="fl">أجر الجمعة (نادر، لو فاضي = اليومية)</span>${amtBox('wkF', w && w.fri, true)}</div></div>
+    <span class="fl">بيشتغل في المكان</span><div class="seg" id="wkPl" style="--n:2">${[['', 'القديم'], ['n', 'الجديد']].map(([v, n]) => `<button type="button" data-v="${v}" class="${(w && w.pl === 'n' ? 'n' : '') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${w ? '<p class="sm" style="margin:6px 2px 0">لو غيّرت المكان: الأيام اللي اتسجلت قبل كده بتفضل في مكانها، ولو راح يوم واحد بس غيّره من تفاصيل أسبوعه.</p>' : ''}
     ${w ? '<p class="sm" style="margin:6px 2px 0">لو غيّرت اليومية: الأيام اللي اتسجلت قبل كده بتفضل بأجرها القديم.</p>' : `<span class="fl">بدأ شغل من</span><input class="inp" id="wkD" type="date" value="${t}" max="${t}">`}
     <button class="big b-ok" id="wkOk" type="button">${w ? 'حفظ' : 'ضيف العامل'}</button>
     ${w ? `<button class="big b-home" id="wkOld" type="button">💳 السلف القديمة${oldLeftNow(w.id) ? ' (الباقي ' + fmt(oldLeftNow(w.id)) + ')' : ''}</button>` : ''}
@@ -1557,6 +1591,8 @@ function workerModal(w) {
   bindAmt($('#wkR')); bindAmt($('#wkF'));
   /* متخطفش المؤشر لو حد بدأ يكتب في خانة تانية (كانت الأرقام بتتلزق في الاسم) */
   if (!w) setTimeout(() => $('#wkN') && !(document.activeElement && document.activeElement.closest('#modal input')) && $('#wkN').focus(), 60);
+  let wpl = w && w.pl === 'n' ? 'n' : '';
+  $$('#wkPl button').forEach(b => b.onclick = () => { wpl = b.dataset.v; $$('#wkPl button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#wkX').onclick = closeModal;
   $('#wkOk').onclick = () => {
     const name = $('#wkN').value.trim().replace(/\s+/g, ' '), rate = amtOf($('#wkR')), fri = amtOf($('#wkF'));
@@ -1565,15 +1601,16 @@ function workerModal(w) {
     if ([...idx().W.values()].some(x => x !== w && x.st !== 'gone' && norm(x.name) === norm(name))) return toast('فيه عامل بنفس الاسم');
     if (!w) {
       const from = isDay($('#wkD').value) ? $('#wkD').value : t;
-      const r = put('wk', {id: newId('w'), name, rate, fri, st: 'on', from, ord: Date.now()});
-      log(`${myName()} ضاف عامل جديد: ${name} (يومية ${fmt(rate)}، جمعة ${fmt(fri)})`, {w: r.id});
+      const r = put('wk', Object.assign({id: newId('w'), name, rate, fri, st: 'on', from, ord: Date.now()}, wpl ? {pl: wpl} : {}));
+      log(`${myName()} ضاف عامل جديد: ${name} (يومية ${fmt(rate)}، جمعة ${fmt(fri)}${wpl ? '، المكان الجديد' : ''})`, {w: r.id});
     } else {
       const ch = [];
       if (w.name !== name) ch.push(`الاسم من "${w.name}" لـ "${name}"`);
       if (w.rate !== rate) ch.push(`اليومية من ${fmt(w.rate)} لـ ${fmt(rate)}`);
       if ((w.fri || 0) !== fri) ch.push(`أجر الجمعة من ${fmt(w.fri)} لـ ${fmt(fri)}`);
+      if ((w.pl === 'n' ? 'n' : '') !== wpl) ch.push(`المكان من ${wpl ? 'القديم للجديد' : 'الجديد للقديم'}`);
       if (!ch.length) return closeModal();
-      put('wk', {id: w.id, name, rate, fri});
+      put('wk', Object.assign({id: w.id, name, rate, fri}, wpl || w.pl ? {pl: wpl} : {}));
       log(`${myName()} غيّر ${w.name}: ${ch.join('، ')}`, {w: w.id});
     }
     commit(); closeModal(); toast('اتحفظ ✔'); drawWorkers();
@@ -1695,7 +1732,7 @@ function drawExp() {
     <div class="seg" id="eF" style="--n:3;margin-top:8px">${[['all', 'الكل'], ['cus', 'العهدة'], ['exp', 'المصروفات']].map(([k, t]) => `<button type="button" data-v="${k}" class="${expF === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${months.length > 1 ? `<div class="chips" id="eM" style="margin-top:8px"><button type="button" class="chip ${expM ? '' : 'on'}" data-m="">كل الشهور</button>${months.map(m => `<button type="button" class="chip ${expM === m ? 'on' : ''}" data-m="${m}">${monTxt(m)}</button>`).join('')}</div>` : ''}
     <div class="lbl"><span>${shown.length} حركة${expM || expF !== 'all' ? ` · عهدة ${fmt(sc)} · مصروفات ${fmt(se)}` : ''}</span><span>الرقم الصغير = الصافي بعد الحركة</span></div>
-    ${shown.length ? `<div class="list">${shown.map(x => `<div class="row" data-e="${esc(x.r.id)}"><div class="m"><b>${x.sg > 0 ? '＋ عهدة' : x.r.pay ? '－ قبض' : x.r.adv ? '－ سلفة' : '－ مصروف'}${x.r.adv || x.r.pay ? ' · ' + esc(x.r.to) : x.r.note ? ' · ' + esc(x.r.note) : ''}</b><small>${x.sg > 0 ? '' : (x.r.pay ? `أسبوع الخميس ${dm(x.r.thu)} · ` : x.r.adv ? (x.r.inst ? 'على أقساط · ' : '') + (x.r.note ? esc(x.r.note) + ' · ' : '') : (x.r.to ? 'لـ ' + esc(x.r.to) + ' · ' : '')) + (x.r.pay ? 'سلّمه ' : 'دفعه ') + esc(x.r.paidBy || x.r.by) + ' · '}${dayFull(x.r.date)}${x.sg > 0 ? ' · ' + esc(x.r.by) : ''}</small></div><div class="a"><b class="money ${x.sg > 0 ? 'ok' : 'bk'}">${x.sg > 0 ? '+' : '-'}${fmt(x.r.amt)}</b><small class="sm money">${fmtN(x.run)}</small></div></div>`).join('')}</div>` : '<div class="list"><div class="empty">لسه مفيش حركات هنا.<br>ابدأ بـ "＋ عهدة" لما تستلم فلوس.</div></div>'}`;
+    ${shown.length ? `<div class="list">${shown.map(x => `<div class="row" data-e="${esc(x.r.id)}"><div class="m"><b>${x.sg > 0 ? '＋ عهدة' : x.r.pay ? '－ قبض' : x.r.adv ? '－ سلفة' : '－ مصروف'}${x.r.adv || x.r.pay ? ' · ' + esc(x.r.to) : x.r.note ? ' · ' + esc(x.r.note) : ''}${x.r.k === 'exp' && x.r.pl === 'n' ? '<span class="tag pln">الجديد</span>' : ''}</b><small>${x.sg > 0 ? '' : (x.r.pay ? `أسبوع الخميس ${dm(x.r.thu)} · ` : x.r.adv ? (x.r.inst ? 'على أقساط · ' : '') + (x.r.note ? esc(x.r.note) + ' · ' : '') : (x.r.to ? 'لـ ' + esc(x.r.to) + ' · ' : '')) + (x.r.pay ? 'سلّمه ' : 'دفعه ') + esc(x.r.paidBy || x.r.by) + ' · '}${dayFull(x.r.date)}${x.sg > 0 ? ' · ' + esc(x.r.by) : ''}</small></div><div class="a"><b class="money ${x.sg > 0 ? 'ok' : 'bk'}">${x.sg > 0 ? '+' : '-'}${fmt(x.r.amt)}</b><small class="sm money">${fmtN(x.run)}</small></div></div>`).join('')}</div>` : '<div class="list"><div class="empty">لسه مفيش حركات هنا.<br>ابدأ بـ "＋ عهدة" لما تستلم فلوس.</div></div>'}`;
   $('#eCus').onclick = () => expModal('cus', null);
   $('#eExp').onclick = () => expModal('exp', null);
   $$('#eF button').forEach(b => b.onclick = () => { expF = b.dataset.v; drawExp(); });
@@ -1707,6 +1744,7 @@ function expModal(k, o) {
   modal(`<h3>${o ? 'تعديل ' : ''}${nm}${o ? `<small>${byTxt(o)}</small>` : ''}</h3>
     ${amtBox('exA', o && o.amt, true)}
     <span class="fl">التاريخ</span><input class="inp" id="exD" type="date" value="${o ? o.date : t}">
+    ${cus || !plUsed(idx()) && !(o && o.pl) ? '' : `<span class="fl">على المكان</span><div class="seg" id="exPl" style="--n:2">${[['o', 'القديم'], ['n', 'الجديد']].map(([v, n]) => `<button type="button" data-v="${v}">${n}</button>`).join('')}</div>`}
     <input class="inp" id="exN" autocomplete="off" placeholder="${cus ? 'ملاحظة (مثلاً: استلمتها من فلان)' : 'البند (صرفتها في إيه)'}" value="${esc(o ? o.note || '' : '')}">
     ${cus ? '' : `<span class="fl">لمين اتصرفت؟</span><input class="inp" id="exT" autocomplete="off" placeholder="اسم اللي خدها (مورد، عامل، …)" value="${esc(o ? o.to || '' : '')}">
     <span class="fl">مين دفعها؟</span><input class="inp" id="exP" autocomplete="off" value="${esc(o ? o.paidBy || o.by : myName())}">
@@ -1714,19 +1752,24 @@ function expModal(k, o) {
     ${o ? '<div class="row2"><button class="big b-ok" id="exOk" type="button">حفظ</button><button class="big b-redo" id="exDel" type="button">🗑 مسح</button></div>' : `<button class="big b-ok" id="exOk" type="button">سجّل ${nm}</button>`}
     <button class="lnk" id="exX" type="button">إغلاق</button>`);
   bindAmt($('#exA')); setTimeout(() => $('#exA') && $('#exA').focus(), 60);
+  /* المكان: من الكلام لحد ما يختار بإيده */
+  let xpl = o && o.pl || (o && plText(o.note) ? 'n' : 'o'), xSet = !!(o && o.pl);
+  const xShow = () => $$('#exPl button').forEach(b => b.classList.toggle('on', b.dataset.v === xpl));
+  if ($('#exPl')) { xShow(); $$('#exPl button').forEach(b => b.onclick = () => { xpl = b.dataset.v; xSet = true; xShow(); }); $('#exN').addEventListener('input', () => { if (!xSet) { xpl = plText($('#exN').value) ? 'n' : 'o'; xShow(); } }); }
   $('#exX').onclick = closeModal;
   $$('#exC .chip').forEach(b => b.onclick = () => { $('#exP').value = b.dataset.n; });
   $('#exOk').onclick = () => {
     const amt = amtOf($('#exA')), note = $('#exN').value.trim(), date = isDay($('#exD').value) ? $('#exD').value : t;
     const x = cus ? {} : {to: $('#exT').value.trim(), paidBy: $('#exP').value.trim() || myName()};
+    if ($('#exPl') && (xpl === 'n' || xSet)) x.pl = xpl;
     if (!(amt > 0)) return toast('اكتب المبلغ');
     if (o) {
-      if (o.amt === amt && (o.note || '') === note && o.date === date && (cus || ((o.to || '') === x.to && (o.paidBy || o.by) === x.paidBy))) return closeModal();
+      if (o.amt === amt && (o.note || '') === note && o.date === date && (cus || ((o.to || '') === x.to && (o.paidBy || o.by) === x.paidBy && (o.pl || '') === (x.pl || '')))) return closeModal();
       put(k, Object.assign({id: o.id, amt, note, date}, x));
       log(`${myName()} عدّل ${nm} من ${fmt(o.amt)} لـ ${fmt(amt)}${note ? ' (' + note + ')' : ''} — ${dayFull(date)}`);
     } else {
       put(k, Object.assign({id: newId(cus ? 'c' : 'x'), amt, note, date}, x));
-      log(`${myName()} سجّل ${nm} ${fmt(amt)}${note ? ' (' + note + ')' : ''}${x.to ? ' لـ ' + x.to : ''}${cus ? '' : ' — دفعه ' + x.paidBy} — ${dayFull(date)}`);
+      log(`${myName()} سجّل ${nm} ${fmt(amt)}${note ? ' (' + note + ')' : ''}${x.to ? ' لـ ' + x.to : ''}${cus ? '' : ' — دفعه ' + x.paidBy}${x.pl === 'n' ? ' — المكان الجديد' : ''} — ${dayFull(date)}`);
     }
     commit(); closeModal(); toast('اتسجل ✔'); drawExp();
   };

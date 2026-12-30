@@ -343,13 +343,13 @@ const T0 = Date.now();
       }
       return [tok.every(t => t > 0), [...bad].slice(0, 6)];
     });
-    const segOk = (X, name) => X.evaluate(() => [...document.querySelectorAll('.seg')].filter(g => g.getClientRects().length).flatMap(g => {
+    const segOk = (X, name, selector = '.seg') => X.evaluate(sel => [...document.querySelectorAll(sel)].filter(g => g.getClientRects().length).flatMap(g => {
       const bs = [...g.querySelectorAll('button')].filter(b => b.getClientRects().length), hs = bs.map(b => Math.round(b.getBoundingClientRect().height));
       const bad = [];
       if (Math.max(...hs) - Math.min(...hs) > 1) bad.push((g.id || 'seg') + ': ارتفاعات ' + [...new Set(hs)].join('/'));
       bs.forEach(b => { const r = document.createRange(); r.selectNodeContents(b); const tops = new Set([...r.getClientRects()].map(x => Math.round(x.top))); if (tops.size > 1 || b.scrollWidth > b.clientWidth + 1) bad.push((g.id || 'seg') + ': ' + b.textContent.trim()); });
       return bad;
-    })).then(b => eq(name + ': التبويبات منظمة', b, []));
+    }), selector).then(b => eq(name + ': التبويبات منظمة', b, []));
     const numCol = (X, root, sel) => X.evaluate(([root, sel]) => {
       const L = [...document.querySelectorAll(root + ' ' + sel.split(',').join(',' + root + ' '))].filter(e => e.getClientRects().length && e.textContent.trim())
         .map(e => { const g = document.createRange(); g.selectNodeContents(e); return [g.getBoundingClientRect().left, e.className + ':' + e.textContent.trim().slice(0, 12) + '@' + (e.closest('section,.list,.ctab') || {}).className + '|' + e.parentElement.className + '|' + e.parentElement.parentElement.className]; });
@@ -3093,13 +3093,19 @@ const T0 = Date.now();
     eq('صرفت: خانة المبلغ مفتوحة وخانة يكتب فيها المصروف (من غير أنواع جاهزة)', await M.evaluate(() => [document.activeElement.id, document.querySelectorAll('.cat').length, !!$('#nt')]), ['amt', 0, true]);
     await M.fill('#amt', '200'); await M.click('#spOk'); await M.settle(300);
     eq('من غير اسم للمصروف: مبيتسجلش', [(await M.textContent('#toast')).includes('اكتب المصروف'), await M.evaluate(() => liveOps().filter(o => o.t === 'exp').length)], [true, 0]);
+    await segOk(M, 'حركة السوق — مكان المصروف');
+    eq('المكان الافتراضي القديم', await M.textContent('#spPl .on'), 'القديم');
+    await M.click('#spPl [data-v=n]');
     await M.fill('#nt', 'بنزين'); await M.click('#spOk'); await M.settle(1200);
     eq('اتسجل مصروف بنزين: إشعار صغير ونفس الشاشة (مفيش صفحة كاملة) واتخصم من اللي معاه', [(await M.textContent('#toast')).includes('اتسجل: بنزين'), await M.evaluate(() => [scr.v, $('#nt').value, $$('#spList .row').length]), await M.evaluate(() => cashNow())], [true, ['spend', '', 1], cash0 - 20000]);
     eq('تليجرام: رسالة المصروف', tgTexts().pop(), '⛽ مصروف بنزين: 200');
+    eq('المكان ظاهر على السطر والاختيار رجع للقديم بعد الحفظ', await M.evaluate(() => [$('#spList .row').textContent.includes('الجديد'), $('#spPl .on').dataset.v]), [true, 'o']);
     const expId = await M.evaluate(() => liveOps().find(o => o.t === 'exp').id);
     await M.evaluate(() => nav('')); await M.settle(150);
     await M.click(`[data-o="${expId}"]`); await M.settle(200);
     eq('تعديل المصروف من الرئيسية بدوسة: الرقم القديم والنوع ظاهرين', [await M.inputValue('#eA'), await M.inputValue('#eNt')], ['200', 'بنزين']);
+    eq('المكان محفوظ عند التعديل', await M.textContent('#ePl .on'), 'الجديد');
+    await segOk(M, 'حركة السوق — تعديل مكان المصروف');
     await M.fill('#eA', '250'); await M.fill('#eNt', 'مواصلات'); await M.click('#eOk'); await M.settle(1200);
     eq('تليجرام: رسالة تعديل المصروف', tgTexts().pop(), '✏️ اتعدلت: مصروف بنزين: 200\nبقت: مصروف مواصلات: 250');
     await M.evaluate(() => nav('')); await M.click('#qSp'); await M.click('#spT button[data-v=spay]'); await M.fill('#sn', 'مورد بإيده تجربة'); await M.fill('#amt', '3000'); await M.click('#spOk'); await M.settle(1200);
@@ -3180,10 +3186,15 @@ const T0 = Date.now();
     await A.click('nav button[data-go=mkt]'); await A.settle(250);
     eq('الوارد عند مصطفى: 4 عمليات متنقلتش (كاش عميل + مصروف + مورد + تسليم)', await A.evaluate(() => [mkPending().length, mkPending().map(o => o.t).sort()]), [4, ['exp', 'hand', 'pay', 'spay']]);
     eq('مفيش حاجة دخلت الحسابات لوحدها (لا خزنة ولا مورد)', await A.evaluate(() => [vaultBal('v_mkt'), db.txs.filter(t => t.id.startsWith('t_mk_')).length, db.entries.filter(e => e.id.startsWith('e_mk_') && !e.del).length]), [150000, 0, 2]);
+    eq('المكان وصل الوارد جنب المصروف', await A.evaluate(id => $('#mkBody [data-op="' + id + '"] .mqp').textContent.includes('الجديد'), expId), true);
     const supB0 = await bal(A, 'مورد تجربة'), mainB0 = await vbal(A, 'v_main'), exp0 = await A.evaluate(() => profitOf(todayISO().slice(0, 4) + '-01-01', todayISO()).exp);
     await A.click('#p-mkt [data-mv="x:exp"]'); await A.settle(200);
     eq('تأكيد المصروف: من فلوس الشريك لوحده من غير اختيار خزنة', await A.evaluate(() => [$('#modal [data-f=v]').value, !$('#modal select[data-f=v]'), $('#modal').textContent.includes('مع شريكك'), $('#modal').textContent.includes('بند نقل')]), ['v_mkt', true, true, true]);
+    await segOk(A, 'الوارد — تأكيد مكان المصروف', '#modal .mvr .seg');
+    eq('اختيار أحمد ظاهر في التأكيد', await A.textContent('#mvPl0 .on'), 'الجديد');
+    await A.click('#mvPl0 [data-v=b]');
     await A.click('#mvOk'); await A.settle(300);
+    eq('تصحيح مصطفى للمكان في التأكيد', await A.evaluate(id => IDX.tx.get('t_mk_' + id).pl, expId), 'b');
     eq('المصروف اتنقل كمصروف خزنة في البند من كلام الشريك (مواصلات = نقل)، وخزنة السوق نزلت، وطلع في الأرباح', await A.evaluate(([e0]) => { const t = IDX.tx.get('t_mk_' + Object.values(db.mkt.ops).find(o => o.t === 'exp').id); return [t.type, t.cat, cName(t.cat), t.amt, vaultBal('v_mkt'), profitOf(todayISO().slice(0, 4) + '-01-01', todayISO()).exp - e0]; }, [exp0]), ['exp', 'c_exp4', 'نقل', 25000, 125000, 25000]);
     await A.click('#p-mkt [data-mv^="s:"]'); await A.settle(250);
     eq('دفعة المورد زي العميل الجديد: بتطلب ربط بحساب مورد', [(await A.textContent('#modal h3')).includes('مورد'), await A.evaluate(() => [...document.querySelectorAll('#lkL .pt .m b')].map(x => x.textContent))], [true, ['مورد تجربة']]);
@@ -3253,6 +3264,7 @@ const T0 = Date.now();
       return [t.del, e.kind, e.vault, e.amt, mkT(o), mkState(o), vaultBal('v_mkt') === c.mk, c.exp - profitOf(todayISO().slice(0, 4) + '-01-01', todayISO()).exp, $$('#fbOut .fbr').some(x => /مصروفات من/.test(x.textContent))]; }, cv0), [true, 'ppay', 'v_mkt', 25000, 'spay', 'done', true, 25000, false]);
     await A.evaluate(id => mkOpMenu(db.mkt.ops[id]), cv0.id); await A.settle(150); await A.click('#omE'); await A.settle(150); await A.click('#aeOk'); await A.settle(300);
     eq('"رجّعها مصروف" بترجّعها زي ما كانت', await A.evaluate(c => { const o = db.mkt.ops[c.id]; return [IDX.tx.get('t_mk_' + c.id).del, E.get('e_mk_' + c.id).del, mkT(o), mkState(o), vaultBal('v_mkt') === c.mk, profitOf(todayISO().slice(0, 4) + '-01-01', todayISO()).exp === c.exp]; }, cv0), [false, true, 'exp', 'done', true, true]);
+    eq('تصحيح المكان محفوظ بعد تحويل المصروف لدفعة ورجوعه', await A.evaluate(id => mkExpPlace(db.mkt.ops[id]), expId), 'b');
     await A.evaluate(() => { cashSide = 'me'; go('mkt'); });
     await bg(A, 'mkSync()'); await bg(M, 'sync()'); await M.settle(900);
     eq('الشريك شاف ✓ على كل حاجة (من غير مسح)', await M.evaluate(() => [liveOps().filter(o => !['done', 'exp'].includes(opState(o))).length, liveOps().length]), [0, 6]);
@@ -3478,9 +3490,9 @@ const T0 = Date.now();
     eq('الشريك غيّرها لكاش بعد النقل: رجعت خزنة السوق لوحدها', await A.evaluate(() => { const o = Object.values(db.mkt.ops).find(x => x.buyer === 'مشتري تحويل'); return isMkv(IDX.tx.get('t_mk_' + o.id).vault); }), true);
 
     sec('٢٠) المصروف: إشعار عند مصطفى (يسجّله أو يتجاهله) ومن غير أي حالة عند الشريك');
-    const exA = async (name, amt) => { await M.evaluate(() => nav('')); await M.click('#qSp'); await M.fill('#amt', String(amt)); await M.fill('#nt', name); await M.click('#spOk'); await M.settle(400); await bg(M, 'sync()'); await bg(A, 'mkSync()'); await A.settle(400); await bg(A, 'mkSync()'); await bg(M, 'sync()'); await M.settle(300); };
+    const exA = async (name, amt, pl) => { await M.evaluate(() => nav('')); await M.click('#qSp'); await M.fill('#amt', String(amt)); await M.fill('#nt', name); if (pl) await M.click('#spPl [data-v=' + pl + ']'); await M.click('#spOk'); await M.settle(400); await bg(M, 'sync()'); await bg(A, 'mkSync()'); await A.settle(400); await bg(A, 'mkSync()'); await bg(M, 'sync()'); await M.settle(300); };
     const exO = n => A.evaluate(n => { const o = Object.values(db.mkt.ops).find(x => x.t === 'exp' && x.cat === n), t = IDX.tx.get('t_mk_' + o.id); return [t ? !t.del : null, t ? t.amt : null, mkState(o), mkPending().some(x => x.id === o.id)]; }, n);
-    await exA('غدا', 700);
+    await exA('غدا', 700, 'n');
     eq('المصروف مبيتسجلش لوحده: مستني مصطفى في الوارد', await exO('غدا'), [null, null, 'new', true]);
     const exW = n => A.evaluate(n => { const id = Object.values(db.mkt.ops).find(x => x.t === 'exp' && x.cat === n).id, at = v => { mkView = v; mkDay = todayISO(); go('mkt'); renderMkt(); return !!$(`#mkBody [data-op="${id}"]`); }; const r = [at('in'), at('arch'), !!$('#maIn')]; at('in'); return r; }, n);   // [في الوارد، في الأرشيف، تنبيه "لسه" فوق الأرشيف]
     eq('اللي لسه متنقلش في الوارد بس ومش في الأرشيف، والأرشيف بيقول إن فيه حاجة لسه', await exW('غدا'), [true, false, true]);
@@ -3491,8 +3503,24 @@ const T0 = Date.now();
     await A.click('#p-mkt [data-mv="x:exp"]'); await A.settle(250); await A.click('#mvOk'); await A.settle(300);
     eq('"سجّلها مصروف": اتسجلت في خزنة السوق تحت مصاريف السوق', await exO('غدا'), [true, 70000, 'done', false]);
     eq('أول ما اتنقل: خرج من الوارد وراح الأرشيف', (await exW('غدا')).slice(0, 2), [false, true]);
+    const mealId = await M.evaluate(() => liveOps().find(o => o.cat === 'غدا').id);
+    const mealPlace = () => A.evaluate(async id => {
+      await astLoad();
+      const t = IDX.tx.get('t_mk_' + id);
+      return [t.pl, t.vault, db.txs.filter(x => x.id === t.id).length, Assets.moves().filter(r => r.x === t).map(r => r.v),
+        Overview.read(todayISO(), todayISO()).txs.some(x => x.note === t.note)];
+    }, mealId);
+    eq('الجديد في مصاريف التوسعة مرة واحدة وبره تكلفة كيلو القديم', await mealPlace(), ['n', 'v_mkt', 1, [70000], false]);
+    const beforePlace = await M.evaluate(() => cashNow());
+    await M.evaluate(id => editSheet(S.ops[id]), mealId);
+    await M.click('#ePl [data-v=b]'); await M.click('#eOk'); await M.settle(500);
+    await bg(M, 'sync()'); await bg(A, 'mkSync()'); await A.settle(400);
+    eq('تعديل المكان بس من أحمد لشغل مشترك بنفس الحركة ونفس العهدة', [await mealPlace(), await M.evaluate(() => cashNow())], [['b', 'v_mkt', 1, [], true], beforePlace]);
+    await A.evaluate(id => txModal('exp', IDX.tx.get('t_mk_' + id)), mealId);
+    await A.click('#txPl [data-v=n]'); await A.click('#txOk'); await A.settle(300);
     await M.evaluate(() => { const o = liveOps().find(x => x.cat === 'غدا'); o.amt = 80000; bump(o); save(); sync(); }); await M.settle(500); await bg(A, 'mkSync()'); await A.settle(400);
     eq('الشريك عدّل بعد ما اتسجلت: الحركة عند مصطفى اتعدلت', await exO('غدا'), [true, 80000, 'done', false]);
+    eq('تعديل المبلغ من أحمد حافظ على تصحيح مصطفى من الخزنة', await mealPlace(), ['n', 'v_mkt', 1, [80000], false]);
     eq('والشريك لسه ينفع يعدّل (مفيش قفل)', await M.evaluate(() => { const o = liveOps().find(x => x.cat === 'غدا'); editSheet(o); const ok = !!$('#eOk'); closeModal(); return ok; }), true);
     eq('تنبيه المساحة: بيسأل المتصفح عن مساحة IndexedDB، تحت 80% مفيش تنبيه، وفوقها تنبيه صغير مرة واحدة، ومفيش حاجة اتمسحت', await M.evaluate(async () => {
       const wait = () => new Promise(r => setTimeout(r, 30)), has = () => $('#toast').textContent.includes('قربت تتملي'), est = navigator.storage.estimate;

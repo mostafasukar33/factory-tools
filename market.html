@@ -371,6 +371,10 @@ html[data-theme=dark] #toast.bt{color:#0b1a10}
 html[data-theme=dark] .row.d-to .a .money{color:var(--tr)}
 .pn .c-in b{color:var(--green)}.pn .c-out b{color:var(--red)}
 /* ترتيب العملاء وآخر دفعة */
+.seg.expPlace{--n:3;margin-top:6px}
+.seg.expPlace button.on{box-shadow:inset 0 0 0 2px var(--gold);color:var(--ink)}
+.seg.expPlace button.on[data-v=n]{box-shadow:inset 0 0 0 2px var(--green);color:var(--green)}
+.seg.expPlace button.on[data-v=b]{box-shadow:inset 0 0 0 2px var(--tr);color:var(--tr)}
 .seg.cs{margin:0 0 10px}.seg.cs button{font-size:var(--f1);height:38px}
 .lp.mid{color:var(--gold-d)!important}.lp.old{color:var(--red)!important}
 .ctb .wn{display:inline-block;font-size:var(--f1);font-weight:800;background:var(--gold-l);color:var(--gold-d);border:1px solid var(--gold);border-radius:6px;padding:0 5px;margin-inline-start:6px;vertical-align:middle}
@@ -680,8 +684,22 @@ function sums(ops) {
 }
 const SD_TXT = {sinv: 'فاتورة شراء', srt: 'مرتجع شراء'};
 const sdLines = o => (o.lines || []).map(l => l.name).join('، ');
+/* علامة على المصروف بس. الحركة القديمة من غير علامة تفضل زي ما هي لحد ما يختار مكان بإيده. */
+const EXP_PLACES = {o: 'القديم', n: 'الجديد', b: 'مشترك'};
+const expPlaceName = o => o.t === 'exp' && Object.hasOwn(EXP_PLACES, o.pl) ? EXP_PLACES[o.pl] : '';
+function expPlacePicker(id, pl) {
+  const label = 'المصروف على أنهي مكان؟';
+  return `<div class="wh">${label}</div><div class="seg expPlace" id="${id}" role="group" aria-label="${label}">${Object.entries(EXP_PLACES).map(([k, name]) =>
+    `<button type="button" data-v="${k}" aria-pressed="${pl === k}" class="${pl === k ? 'on' : ''}">${name}</button>`).join('')}</div>`;
+}
+function bindExpPlace(id) {
+  const buttons = $$('#' + id + ' button');
+  buttons.forEach(b => b.onclick = () => buttons.forEach(x => {
+    x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b);
+  }));
+}
 const opWhat = o => isSupDoc(o) ? SD_TXT[o.t] + ' — ' + o.sname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : o.t === 'cs' ? 'بيع كاش — ' + o.buyer : o.t === 'pay' ? o.cname : o.t === 'inv' ? 'فاتورة ' + o.cname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : o.t === 'spay' ? 'دفعت لـ ' + o.sname : 'سلمت لمصطفى';
-const opHow = o => isSupDoc(o) ? SD_TXT[o.t] + ((o.lines || []).length ? ' — ' + sdLines(o) : '') : o.t === 'rt' ? 'مرتجع/شغل' + (o.note ? ' — ' + o.note : '') : o.t === 'cs' ? 'من المصنع' + (csTr(o) ? ' — ' + M_TXT.tr : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'inv' ? (invHasLn(o) ? 'فاتورة — ' + sdLines(o) : 'فاتورة (إجمالي بس)') : o.t === 'hand' ? 'كاش' : o.t === 'exp' ? 'مصروف' : 'دفعة مورد';
+const opHow = o => isSupDoc(o) ? SD_TXT[o.t] + ((o.lines || []).length ? ' — ' + sdLines(o) : '') : o.t === 'rt' ? 'مرتجع/شغل' + (o.note ? ' — ' + o.note : '') : o.t === 'cs' ? 'من المصنع' + (csTr(o) ? ' — ' + M_TXT.tr : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'inv' ? (invHasLn(o) ? 'فاتورة — ' + sdLines(o) : 'فاتورة (إجمالي بس)') : o.t === 'hand' ? 'كاش' : o.t === 'exp' ? ['مصروف', expPlaceName(o)].filter(Boolean).join(' · ') : 'دفعة مورد';
 const pending = () => Object.values(S.ops).filter(o => o.sy !== o.upd);
 /* حركة مستنية تتبعت من أكتر من ساعة (من آخر مرة اتسجلت أو اتعدّلت) = تنبيه أحمر فوق في كل الشاشات */
 const STUCK_MS = 3600000;
@@ -975,7 +993,7 @@ const bindOps = root => $$(root + ' .row[data-o], ' + root + ' tr[data-o], ' + r
    اللي مش كاش معاك (تحويل لمصطفى، تسليم، فاتورة، مرتجع) سطر رمادي تحت. "بدأ بـ" و"قفل اليوم بـ" = الكاش اللي معاك */
 const cashBefore = d => liveOps().reduce((n, o) => dayOf(o.ts) < d ? n + cashSign(o) * o.amt : n, 0);
 const ldName = o => isSupDoc(o) ? (o.t === 'sinv' ? '🏭 فاتورة شراء ' : '↩️ مرتجع شراء ') + o.sname : o.t === 'cs' ? 'بيع كاش' + (o.buyer ? ' — ' + o.buyer : '') : o.t === 'pay' ? o.cname : o.t === 'exp' ? o.cat : o.t === 'spay' ? 'دفعت لـ ' + o.sname : o.t === 'hand' ? '⇄ سلّمت لمصطفى' : o.t === 'inv' ? '🧾 فاتورة ' + o.cname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : '⇄ ' + o.cname;
-const ldSub = o => [timeOf(o.ts), o.t === 'exp' ? (o.note && o.note !== o.cat ? o.note : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'cs' && csTr(o) ? M_TXT.tr : o.t === 'rt' ? o.note || '' : o.t === 'inv' ? (invHasLn(o) ? sdLines(o) : 'إجمالي بس') : isSupDoc(o) ? sdLines(o) : '']
+const ldSub = o => [timeOf(o.ts), expPlaceName(o), o.t === 'exp' ? (o.note && o.note !== o.cat ? o.note : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'cs' && csTr(o) ? M_TXT.tr : o.t === 'rt' ? o.note || '' : o.t === 'inv' ? (invHasLn(o) ? sdLines(o) : 'إجمالي بس') : isSupDoc(o) ? sdLines(o) : '']
   .filter(Boolean).map(esc).join(' · ') + stHtml(o);
 /* تبويبين تحت الحركات (بطلب مصطفى 24/10/2026): الفواتير (والمرتجعات) لوحدها، والمتحصلات = الفلوس بس.
    المتحصلات 3 مربعات بكلام واضح بدل ألوان الجدول: دخل جيبك (أخضر)، اتحوّل لمصطفى على طول (أزرق، مش داخل في حسبته)،
@@ -1636,11 +1654,12 @@ function editSheet(o) {
     ${isCustOp(o) || o.t === 'cs' || o.t === 'exp' || o.t === 'spay' || o.t === 'hand' ? datePick('eD', dayOf(o.ts)) : ''}
     ${o.t === 'rt' ? `<input class="inp2 rt" id="eRt" autocomplete="off" placeholder="ملاحظة: مرتجع إيه أو شغل إيه" value="${esc(o.note || '')}">` : ''}
     ${o.t === 'pay' || o.t === 'cs' ? `<div class="seg" id="eM" style="--n:2;margin-top:10px">${['cash', 'tr'].map(k => `<button type="button" data-m="${k}" class="${k === m || (k === 'tr' && m !== 'cash') ? 'on' : ''}">${{cash: 'فلوس معايا', tr: 'تحويل لمصطفى'}[k]}</button>`).join('')}</div>` : ''}
-    ${o.t === 'exp' ? `<label class="wh" for="eNt">المصروف ده إيه؟</label><input class="inp2 exp" id="eNt" autocomplete="off" placeholder="اكتب المصروف" value="${esc(o.cat + (o.note ? ' — ' + o.note : ''))}" style="margin-top:6px">` : ''}
+    ${o.t === 'exp' ? `<label class="wh" for="eNt">المصروف ده إيه؟</label><input class="inp2 exp" id="eNt" autocomplete="off" placeholder="اكتب المصروف" value="${esc(o.cat + (o.note ? ' — ' + o.note : ''))}" style="margin-top:6px">${expPlacePicker('ePl', o.pl)}` : ''}
     ${o.t === 'inv' ? (lnByM(o) ? '<div class="note dn" style="margin:10px 0 0">📝 مصطفى كتب بنودها في الحسابات</div>' : '<button class="big b-sdi" id="eLn" type="button" style="margin-top:10px">📝 اكتب بنودها</button>') : ''}
     <div class="row2" style="margin-top:12px"><button class="big b-cash" id="eOk" type="button" style="margin-top:0">حفظ</button><button class="big b-redo" id="eDel" type="button" style="margin-top:0">🗑 مسح</button></div>
     <button class="lnk" id="eX" type="button">إغلاق</button>`);
   if ($('#eLn')) $('#eLn').onclick = () => nav(ciPath(), true);   // مكان النافذة في التاريخ بيبقى شاشة البنود (route بيقفل النافذة)
+  if (o.t === 'exp') bindExpPlace('ePl');
   bindAmt($('#eA')); if ($('#eD')) bindDate('eD');
   $$('#eM button').forEach(b => b.onclick = () => { m = b.dataset.m; $$('#eM button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#eX').onclick = closeModal;
@@ -1650,7 +1669,9 @@ function editSheet(o) {
     const ch = {amt};
     if (o.t === 'pay' || (o.t === 'cs' && m !== (o.m || 'cash'))) ch.m = m;
     if ($('#eD')) { const nd = dateOf('eD'); if (nd !== dayOf(o.ts)) ch.ts = tsOnDay(nd, o.ts); }
-    if (o.t === 'exp') { const w = $('#eNt').value.trim().replace(/\s+/g, ' '); if (!w) return toast('اكتب المصروف ده إيه'); Object.assign(ch, {cat: w, note: ''}); }
+    if (o.t === 'exp') { const w = $('#eNt').value.trim().replace(/\s+/g, ' '); if (!w) return toast('اكتب المصروف ده إيه'); Object.assign(ch, {cat: w, note: ''});
+      const place = $('#ePl .on'); if (place) ch.pl = place.dataset.v;
+    }
     if (o.t === 'rt') { ch.note = $('#eRt').value.trim().replace(/\s+/g, ' '); if (!ch.note) return toast('اكتب الملاحظة'); }
     if (o.t === 'cs') { ch.buyer = $('#eN').value.trim().replace(/\s+/g, ' '); if (!ch.buyer) return toast('اكتب اسم المشتري'); }
     if (o.t === 'spay') { ch.sname = $('#eN').value.trim().replace(/\s+/g, ' '); if (!ch.sname) return toast('اكتب اسم المورد'); if (norm(ch.sname) !== norm(o.sname)) ch.sid = supByName().get(norm(ch.sname)) || ''; }
@@ -1716,10 +1737,12 @@ function drawSpend() {
     const amtBox = `<label class="amt ${spTab}" for="amt"><input id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><em>جنيه</em></label>`;
     if (spTab === 'exp') {
       $('#spBody').innerHTML = `${amtBox}<label class="wh" for="nt">المصروف ده إيه؟</label><input class="inp2 exp" id="nt" autocomplete="off" placeholder="اكتب المصروف (مثلاً: بنزين)" style="margin-top:6px">
+        ${expPlacePicker('spPl', 'o')}
         ${datePick('sD', sDay)}
         <button class="big b-exp" id="spOk" type="button">حفظ المصروف</button>`;
       bindAmt($('#amt')); bindDate('sD');
-      $('#spOk').onclick = () => saveSpend('exp', {cat: $('#nt').value.trim().replace(/\s+/g, ' '), note: ''});
+      bindExpPlace('spPl');
+      $('#spOk').onclick = () => saveSpend('exp', {pl: $('#spPl .on').dataset.v, cat: $('#nt').value.trim().replace(/\s+/g, ' '), note: ''});
       $('#amt').focus(); setTimeout(() => { const i = $('#amt'); if (i && document.activeElement !== i) i.focus(); }, 120);
     } else {
       /* المورد من القايمة (نسخة الحسابات)، ولو مش موجود يكتب اسمه بإيده زي الأول (والأسامي اللي كتبها قبل كده تحت) */
@@ -1771,7 +1794,7 @@ async function saveSpend(t, x) {
   S.ops[o.id] = o; save(); sync(); spPick = '';
   try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
   drawSpend(); lastSave = Date.now();   // نفس الشاشة جاهزة للي بعده، واللي اتسجل بيظهر تحتها
-  toast(`✔ اتسجل: ${t === 'exp' ? x.cat : x.sname} — ${fmt(amt)} جنيه${dayOf(o.ts) !== today() ? ' بتاريخ ' + dispDate(dayOf(o.ts)) : ''}`, 3000);
+  toast(`✔ اتسجل: ${t === 'exp' ? x.cat + ' · ' + expPlaceName(o) : x.sname} — ${fmt(amt)} جنيه${dayOf(o.ts) !== today() ? ' بتاريخ ' + dispDate(dayOf(o.ts)) : ''}`, 3000);
 }
 
 /* ---------- بيع كاش من المصنع: المبلغ واسم المشتري بس، من غير ما يتسجل في العملاء ---------- */

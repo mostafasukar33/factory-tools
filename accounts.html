@@ -3347,6 +3347,7 @@ function docModal(p, kind, e, opts = {}) {
 function payModal(p, kind, e, opts = {}) {
   const isNew = !e, rec = kind === 'pay';
   if (e && isLocked(e.date)) return lockedView(p, e);
+  if (isNew && p.id === ASX && !opts.ast) return astLoad().then(() => Assets.extra(), () => {});   // «نقل وتركيب المكن»: الدفعة لازم تبقى على مكنة
   let method = e ? e.method || 'نقدي' : opts.method || 'نقدي';
   const ck = e && e.chk || {};
   ensureVaults();
@@ -3410,7 +3411,7 @@ function payModal(p, kind, e, opts = {}) {
       if (db.entries.some(x => !x.del && x.party === p.id && x.kind === kind && x.date === date && x.amt === amt)) w.push(`فيه دفعة بنفس المبلغ (${fmtP(amt)}) لنفس الحساب في نفس اليوم. متأكد إنها مش متكررة؟`);
       /* صفر زيادة (بطلبه 1/11/2026): الدفعة أكبر من ضعف اللي على الحساب + 1000 جنيه، فالحساب هيقلب للناحية التانية بمبلغ كبير. تنبيه بس */
       const b0 = balance(p.id), owe = Math.max(rec ? b0 : -b0, 0);
-      if (AS) { const t = rec ? '' : astPayWarn(o.ast, amt); if (t) w.push(t); }   // المقدم على المكن طبيعي، فالتنبيه بس لو هيعدّي المتفق عليه
+      if (AS) { const t = rec ? astBackWarn(o.ast, amt) : astPayWarn(o.ast, amt); if (t) w.push(t); }   // المقدم على المكن طبيعي، فالتنبيه بس لو هيعدّي المتفق عليه
       else if (amt > owe * 2 + 100000) w.push(owe ? `المبلغ ده (${fmtP(amt)}) أكبر بكتير من ${rec ? 'اللي عليه' : 'اللي ليه'} (${fmtP(owe)})، وبعده هيبقى ${rec ? 'ليه عندك' : 'عليه ليك'} ${fmtP(amt - owe)}. اتأكد إن مفيش صفر زيادة.`
         : `${rec ? 'الحساب ده مش عليه حاجة دلوقتي' : 'انت مش مديون للحساب ده بحاجة دلوقتي'}، فبعد الدفعة دي هيبقى ${rec ? 'ليه عندك' : 'عليه ليك'} ${fmtP(amt)}. اتأكد من المبلغ.`);
       if (w.length) { warned = true; $('#pyWarn').innerHTML = `<div class="sync warn">${w.map(esc).join('<br>')}</div>`; $('#pyOk').textContent = 'متأكد، احفظ برضه'; return; }
@@ -5897,7 +5898,7 @@ function txModal(type, t, opts = {}) {
     ${type === 'tr' ? `<div class="g2 fld"><div><label>من خزنة</label><select class="inp" id="txV">${vaultOpts(v0)}</select></div><div><label>إلى خزنة</label><select class="inp" id="txTo">${vaultOpts(t ? t.to : (vs.find(v => v.id !== v0) || {}).id)}</select></div></div>`
       : `<div class="fld"><label>البند</label><select class="inp" id="txC">${isNew ? '<option value="" selected>— اختار البند —</option>' : ''}${cats.map(c => `<option value="${esc(c.id)}" ${t && t.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${t && t.cat && !cats.some(c => c.id === t.cat) ? `<option value="${esc(t.cat)}" selected>${esc(cName(t.cat))}</option>` : ''}</select></div>
          <div class="fld"><label>الخزنة</label><select class="inp" id="txV">${vaultOpts(v0)}</select></div>`}
-    ${type === 'exp' && astOn() ? `<div class="fld"><label>المصروف على المكان</label><div class="seg s3" id="txPl">${Object.entries(PLACES).map(([k, n]) => `<button type="button" data-v="${k}" class="${(t ? plOf(t) : 'o') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
+    ${type === 'exp' && (astOn() || opts.pl) ? `<div class="fld"><label>المصروف على المكان</label><div class="seg s3" id="txPl">${Object.entries(PLACES).map(([k, n]) => `<button type="button" data-v="${k}" class="${(t ? plOf(t) : opts.pl || 'o') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
     <div class="fld"><label>التاريخ</label><input class="inp" id="txD" type="date" value="${t ? t.date : opts.date || todayISO()}"></div>
     ${isNew && type !== 'tr' ? '' : `<div class="fld"><label>ملاحظة (اختياري)</label><input class="inp" id="txN" value="${esc(t ? t.note || '' : '')}" autocomplete="off"></div>`}
     ${t ? histHtml(t) : ''}
@@ -5927,7 +5928,7 @@ function txModal(type, t, opts = {}) {
   }
   if ($('#txAgain')) $('#txAgain').onclick = () => { again = true; $('#txOk').onclick(); };
   /* المكان بيتفهم من الكلام أو اسم البند («إيجار المكان الجديد»)، واللي يختاره بإيده بيكسب */
-  let pl = t ? plOf(t) : 'o', plSet = !!(t && t.pl);
+  let pl = t ? plOf(t) : opts.pl || 'o', plSet = !!(t ? t.pl : opts.pl);
   if ($('#txPl')) {
     const auto = () => { const c = $('#txC'); return plAuto($('#txN').value + ' ' + (c && c.value ? c.options[c.selectedIndex].text : '')) ? 'n' : 'o'; };
     const show = () => $$('#txPl button').forEach(x => x.classList.toggle('on', x.dataset.v === pl));
@@ -5964,7 +5965,7 @@ function txModal(type, t, opts = {}) {
       Object.assign(t, o); touch(t); toast('اتعدّلت ✔');
     }
     if (type !== 'tr') rememberVault('نقدي', vault); saveDB(); closeModal(); route();
-    if (again && isNew) txModal(type, null, {date, vault});
+    if (again && isNew) txModal(type, null, {date, vault, pl: opts.pl});
   };
   if (!isNew) $('#txDel').onclick = async () => {
     if (!(await confirmBox(`تلغي ${TXT[t.type]} ${fmtP(t.amt)}؟ هتفضل محفوظة كـ "ملغية".`, 'ألغيها', true))) return;
@@ -7614,9 +7615,10 @@ function ptnHome() { const L = ptnList(); go(L.length === 1 ? 'jrd/iv/' + L[0].i
    الشاشة والنوافذ في lib/assets.js + lib/assets.css وبيتحمّلوا وقت الحاجة بس */
 const AST_K = {m: 'مكنة', f: 'تجهيز', d: 'تأمين'}, AST_DEP = 'نصيب المكن من تمنه', AST_BACK = ['c_astp', 'رد فلوس شريك (التوسعة)'];
 NOT_PL.add(AST_BACK[0]); SPECIAL_CATS.add(AST_BACK[0]);   // رد اللي الشريك دفعه من جيبه: سداد دين مش مصروف
+const RENT = 'newRent', ASX = 'p_asx';   // عقد المكان الجديد (إعداد مشترك)، وحساب «نقل وتركيب المكن» (التكاليف الزيادة)
 const PLACES = {o: 'القديم', n: 'الجديد', b: 'مشترك'}, PL_TAG = {n: 'المكان الجديد', b: 'المكانين'};
 const astL = () => db.asts.filter(a => !a.del).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
-const astOn = () => !!db && db.asts.some(a => !a.del);
+const astOn = () => !!db && (db.asts.some(a => !a.del) || !!getSet(RENT, null));   // عقد إيجار المكان الجديد لوحده كفاية
 const plAuto = s => /(مكان|مصنع|فرع)\s+(ال)?جديد/.test(String(s || ''));
 /* المصروف على أنهي مكان: اختياره بإيده (pl)، وإلا من الكلام واسم البند، وإلا القديم */
 const plOf = x => x.pl || (astOn() && (plAuto(x.note) || plAuto(cName(x.cat))) ? 'n' : 'o');
@@ -7628,12 +7630,45 @@ const isAstMv = r => r.party ? !!(P.get(r.party) || {}).ast : r.cat === AST_BACK
 const monAdd = (iso, n, first) => { const [y, m, d] = iso.split('-').map(Number), i = y * 12 + m - 1 + n, Y = Math.floor(i / 12), M = i % 12 + 1; return `${Y}-${pad2(M)}-${first ? '01' : pad2(Math.min(d, new Date(Y, M, 0).getDate()))}`; };
 /* الفاتورة اللي استلم بيها (لو لسه شغالة) */
 const astEnt = a => { const e = a.ent && E.get(a.ent); return e && !e.del ? e : null; };
-/* نصيب كل شهر من التمن: أول نصيب يوم ما اشتغلت، والباقي أول كل شهر، لحد النهارده. base ثابت من يوم البداية علشان الشهور اللي فاتت متتغيرش */
+/* نصيب كل شهر من التمن: أول نصيب يوم ما اشتغلت، والباقي أول كل شهر، لحد النهارده. base ثابت من يوم البداية علشان الشهور اللي فاتت متتغيرش.
+   التكلفة الزيادة (نقل وتركيب، سجل ast فيه on = المكنة وxe = دفعتها) بتمشي مع مكنتها: من يوم ما اشتغلت (أو يوم الدفعة لو بعدها) على اللي فاضل من عمرها */
 function astDepRows(a) {
-  if (a.del || !a.start || !(a.life > 0) || !(a.base > 0) || !(a.own || astEnt(a) || !a.price)) return [];
-  const n = Math.max(1, Math.round(a.life * 12)), t = todayISO(), r = [];
-  for (let k = 0; k < n; k++) { const d = k ? monAdd(a.start, k, true) : a.start; if (d > t) break; r.push({date: d, amt: Math.round(a.base * (k + 1) / n) - Math.round(a.base * k / n), a}); }
+  let {start, life, base} = a;
+  if (a.on) {
+    const m = IDX.ast.get(a.on), e = a.xe && E.get(a.xe);
+    if (!m || m.del || !m.start || !(m.life > 0) || !(m.base > 0) || !(astEnt(m) || !m.price) || !e || e.del || e.ast !== a.id) return [];
+    start = e.date > m.start ? e.date : m.start; base = e.amt;
+    const [y, mo] = start.split('-'), [y0, m0] = m.start.split('-');
+    life = Math.max(1, Math.round(m.life * 12) - ((y - y0) * 12 + (mo - m0))) / 12;
+  }
+  if (a.del || !start || !(life > 0) || !(base > 0) || !(a.on || a.own || astEnt(a) || !a.price)) return [];
+  const n = Math.max(1, Math.round(life * 12)), t = todayISO(), r = [];
+  for (let k = 0; k < n; k++) { const d = k ? monAdd(start, k, true) : start; if (d > t) break; r.push({date: d, amt: Math.round(base * (k + 1) / n) - Math.round(base * k / n), a}); }
   return r;
+}
+/* المتفق عليه. التأمين اللي رجع منه حاجة: اللي عند المالك بس (من غير كده اللي رجعلك كان بيبان «باقي عليك») */
+const astAgreed = x => x.a.own ? x.a.val || 0 : x.got ? x.cost : x.a.k === 'd' && x.pays.some(e => e.kind === 'pay') ? x.paid : x.a.price || x.paid;
+/* ---------- إيجار المكان الجديد ----------
+   العقد إعداد مشترك (RENT): {name, owner, phone, start, end, day يوم الدفع, inc الزيادة % للعلم بس, rates [[من شهر, الإيجار بالقرش]]}. والدفعة مصروف عادي (بند إيجار) على المكان
+   الجديد وفيه rm = إيجار شهر كام. **اللي اتسجل قبل كده من غير rm مبيتعدلش**: بيسد الشهور من الأقدم، وأي زيادة عن الشهر بتروح للي بعده.
+   ثابت: مجموع اللي على الشهور + الزيادة = مجموع مصروفات الإيجار نفسها (lib/doctor.js ١٧ بيراجعه) */
+const NOT_RENT = /تامين|سمسر|عمول|ونش|عربي|سقال|معد/;
+const isRent = x => { if (!kwExp(x) || x.np !== undefined || plOf(x) !== 'n') return false; if (x.rm) return true; const n = norm(x.note || ''); return /(^| )(ال)?ايجار/.test(norm(cName(x.cat)) + ' ' + n) && !NOT_RENT.test(n); };
+function rentCalc() {
+  const c = getSet(RENT, null), L = db.txs.filter(isRent).sort((a, b) => a.date.localeCompare(b.date) || (a.at || 0) - (b.at || 0)), out = {c, L, total: L.reduce((n, x) => n + x.amt, 0), ms: [], rest: 0, due: []};
+  if (!c || !c.start || !(c.rates || []).length) { out.c = null; out.rest = out.total; return out; }
+  const t = todayISO(), R = c.rates.slice().sort((a, b) => a[0].localeCompare(b[0])), rate = m => (R.filter(r => r[0] <= m).pop() || R[0])[1];
+  const mk = k => { const d = monAdd(c.start, k), m = d.slice(0, 7); return c.end && d >= c.end ? null : {m, need: rate(m), got: 0, due: k ? `${m}-${pad2(Math.min(28, c.day || 1))}` : c.start, L: []}; };
+  const pool = [], put = (p, x, v) => { p.got += v; p.L.push({x, v}); };
+  for (let k = 0; k < 240; k++) { const p = mk(k); if (!p) break; out.ms.push(p); }
+  const at = new Map(out.ms.map(p => [p.m, p]));
+  L.forEach(x => { const p = x.rm && at.get(x.rm), v = p ? Math.min(x.amt, p.need - p.got) : 0; if (v > 0) put(p, x, v); if (x.amt > v) pool.push([x, x.amt - v]); });
+  let i = 0; for (const p of out.ms) { while (i < pool.length && p.got < p.need) { const v = Math.min(pool[i][1], p.need - p.got); put(p, pool[i][0], v); if (!(pool[i][1] -= v)) i++; } if (i >= pool.length) break; }
+  out.rest = pool.slice(i).reduce((n, q) => n + q[1], 0);
+  out.next = out.ms.find(p => p.got < p.need) || null;                         // أول شهر لسه مكملش
+  out.due = out.ms.filter(p => p.got < p.need && p.due <= t);                  // ميعادهم جه
+  out.cur = out.ms.filter(p => p.m <= t.slice(0, 7)).pop() || out.ms[0] || null;
+  return out;
 }
 function astDep(f, t) { let s = 0; for (const a of db.asts) for (const r of astDepRows(a)) if (r.date >= f && r.date <= t) s += r.amt; return s; }
 /* كل أرقام التوسعة لحد يوم d. الدفعة المكتوب عليها ast بتروح لحاجتها، والباقي (دفعات اتسجلت من صفحة المورد) بيتوزع على حاجات نفس البايع بالترتيب لحد المتفق عليه */
@@ -7697,17 +7732,18 @@ function astInst(x) {
 const astDue = end => { const r = []; if (astOn()) astCalc().it.forEach(x => astInst(x).forEach(i => { if (i.date <= end) r.push(i); })); return r.sort((a, b) => a.date.localeCompare(b.date)); };
 /* نافذة الدفعة (payModal) على حساب مكن */
 function astPayItems(p, e, opts) {
-  const A = astCalc(), L = astL().filter(a => !a.own && a.pid), mine = L.filter(a => a.pid === p.id), cur = (e && e.ast) || opts.ast;
+  const A = astCalc(), cur = (e && e.ast) || opts.ast, L = astL().filter(a => !a.own && a.pid && (!a.on || a.id === cur)), mine = L.filter(a => a.pid === p.id);
   const need = mine.find(a => { const x = A.it.get(a.id); return x.paid < (x.got ? x.cost : a.price || 0); });
   const id = L.some(a => a.id === cur) ? cur : e && mine.length ? (mine.find(a => A.it.get(a.id).pays.includes(e)) || mine[0]).id : ((need || mine[0]) || {id: ''}).id;
   return {L: mine.length ? L : [], id};
 }
 const astByOpts = e => { const s = partSet().list.filter(q => !q.to || (e && e.by === q.id)); return `<optgroup label="من جيب شريك">${s.map(q => [['l', 'هترجعله'], ['c', 'زيادة في نصيبه']].map(([k, n]) => `<option value="by:${esc(q.id)}:${k}" ${e && e.by === q.id && e.byk === k ? 'selected' : ''}>من جيب ${esc(q.name)} (${n})</option>`).join('')).join('')}</optgroup>`; };
-const astPayHint = id => { const x = astCalc().it.get(id), t = x && (x.got ? x.cost : x.a.price || 0); return !x ? '' : t ? `مدفوع ${fmtP(x.paid)} من ${fmtP(t)}، والباقي ${fmtP(Math.max(0, t - x.paid))}` : `مدفوع ${fmtP(x.paid)} لحد دلوقتي`; };
+const astPayHint = id => { const x = astCalc().it.get(id), t = x && (x.got || x.a.price ? astAgreed(x) : 0); return !x ? '' : t ? `مدفوع ${fmtP(x.paid)} من ${fmtP(t)}، والباقي ${fmtP(Math.max(0, t - x.paid))}` : `مدفوع ${fmtP(x.paid)} لحد دلوقتي`; };
 function astPayWarn(id, amt) {
-  const x = astCalc().it.get(id), t = x && (x.got ? x.cost : x.a.price || 0);
+  const x = astCalc().it.get(id), t = x && (x.got || x.a.price ? astAgreed(x) : 0);
   return t && x.paid + amt > t ? `«${x.a.name}» متفق عليها بـ ${fmtP(t)} ومدفوع منها ${fmtP(x.paid)}، وبعد الدفعة دي المدفوع هيعدّي التمن بـ ${fmtP(x.paid + amt - t)}. اتأكد من المبلغ.` : '';
 }
+const astBackWarn = (id, amt) => { const x = astCalc().it.get(id); return x && amt > x.paid ? `«${x.a.name}» مدفوع فيه ${fmtP(Math.max(0, x.paid))} بس، والمبلغ ده أكبر منه. اتأكد من المبلغ.` : ''; };
 const astReady = () => { try { return typeof Assets !== 'undefined'; } catch (e) { return false; } };
 let astLP = null;
 function astLoad() {

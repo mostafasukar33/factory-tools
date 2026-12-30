@@ -4,6 +4,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   const wait = sel => A.waitForSelector(sel);
   const fill = (id, v) => A.fill(id, String(v));
   const ev = (f, x) => A.evaluate(f, x);
+  const tab = async k => { await A.waitForFunction(() => location.hash === '#ast' && $('#p-ast #asAdd')); await ev(k => Assets.tab(k), k); };   // أقسام الصفحة: p المكان، m المكن، f التجهيزات، x المصاريف
   /* كل الأرقام اللي ممكن تتأثر، بالقرش */
   await ev(async () => {
     ensureVaults(); partSet();
@@ -33,7 +34,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   });
   await wait('#p-ast .asG');
   const m0 = await ev(() => M());
-  eq('قبل أي حاجة: مفيش مكن، والجرد من غير قسم المكن، والحساب المؤقت مقترح لوحده (اللي عليه فاتورة مش مقترح)', await ev(() => [astOn(), !!jrdCalc(todayISO()).ast, astOwe(), $$('#p-ast [data-g]').map(b => b.dataset.g), !!$('#asPay')]), [false, false, 0, ['g1'], false]);
+  eq('قبل أي حاجة: مفيش مكن، والجرد من غير قسم المكن، والحساب المؤقت مقترح لوحده (اللي عليه فاتورة مش مقترح)', await ev(() => [astOn(), !!jrdCalc(todayISO()).ast, astOwe(), $$('#p-ast [data-g]').map(b => b.dataset.g), !!$('#asNet')]), [false, false, 0, ['g1'], false]);
 
   /* ١) الحساب المؤقت بيبقى تجهيز بدوسة */
   await A.click('#p-ast [data-g=g1]'); await wait('#aiOk');
@@ -43,7 +44,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   eq('الحساب المؤقت بقى تجهيز: الخزنة والربح والجرد الشامل زي ما هم، والمبلغ خرج من «ليا» ومن دفعات الموردين', await ev(([a, b]) => { const x = D(a, b); return [x.vault, x.profit, x.all, x.ly, x.jrd, x.sup < 0]; }, [m0, m1]), [undefined, undefined, undefined, -5000000, -5000000, true]);
 
   /* ٢) مورد عليه فاتورة مكنة: بتخرج من المشتريات وتبقى استلام، ومورد الخامات مرفوض */
-  await ev(() => go('ast')); await wait('#asNew'); await A.click('#asNew'); await wait('#aiOk');
+  await ev(() => go('ast')); await tab('m'); await A.click('#asNew'); await wait('#aiOk');
   await A.selectOption('#aiP', 's1');
   eq('مورد الخامات ممنوع يبقى حساب مكن (مشترياته كانت هتختفي)', await ev(() => { const w = $('#aiW').textContent.includes('بتشتري منه خامات'); $('#aiN').value = 'x'; $('#aiOk').click(); return [w, !!P.get('s1').ast, db.asts.length]; }), [true, false, 1]);
   await A.selectOption('#aiP', 'g2'); await fill('#aiN', 'مكنة بثق');
@@ -53,7 +54,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   eq('الفاتورة الغلط: الربح والجرد الشامل زادوا بتمنها، والخزنة زي ما هي، والباقي فضل في «عليا»', await ev(([a, b]) => { const x = D(a, b); return [x.vault, x.profit, x.purch, x.all, x.al]; }, [m1, m2]), [undefined, 30000000, -30000000, 30000000, undefined]);
 
   /* ٣) مكنة جديدة بالتقسيط من حساب جديد: مقدم من الخزنة، ودفعة من جيب شريك */
-  await ev(() => go('ast')); await wait('#asNew'); await A.click('#asNew'); await wait('#aiOk');
+  await ev(() => go('ast')); await tab('m'); await A.click('#asNew'); await wait('#aiOk');
   if (tools.segOk) await tools.segOk(A, 'المكن والتوسعة — نافذة مكنة');
   await fill('#aiN', 'مكنة سحب'); await fill('#aiPN', 'شركة مكن تجربة'); await fill('#aiA', '120000'); await A.click('#aiIn summary');
   await fill('#aiDn', '20000'); await fill('#aiIa', '30000'); await ev(() => { $('#aiId').value = todayISO(); });
@@ -119,7 +120,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   await ev(() => { go('ast'); }); await wait('#asP tr[data-pt=pc]'); await A.click('#asP tr[data-pt=pc]'); await wait('#apB'); await A.click('#apB'); await wait('#apV'); await fill('#apA', '10000'); await A.click('#apOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
   const b1 = await ev(() => M());
   eq('رجّعت للشريك جزء: الخزنة و«عليا» نقصوا، والربح زي ما هو', await ev(([a, b]) => D(a, b), [b0, b1]), {vault: -1000000, jrd: -1000000, al: -1000000});
-  await A.click('#asOwn'); await wait('#aoOk'); await fill('#aoN', 'مكنة قديمة تجربة'); await fill('#aoA', '400000'); await A.click('#aoOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  await tab('m'); await A.click('#asOwn'); await wait('#aoOk'); await fill('#aoN', 'مكنة قديمة تجربة'); await fill('#aoA', '400000'); await A.click('#aoOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
   const b2 = await ev(() => M());
   eq('مكنة قديمة: الجرد الشامل بس اللي زاد بقيمتها', await ev(([a, b]) => D(a, b), [b1, b2]), {all: 40000000});
   await ev(() => { const p = P.get('g1'), now = nowS(), a = {id: 'as_dep', k: 'd', name: 'تأمين الإيجار', pid: 'g1', price: 0, pl: 'n', note: '', inst: null, date: todayISO(), at: now, upd: now, del: false, hist: []}; Assets.page(); db.entries.filter(e => e.party === 'g1').forEach(e => { e.ast = astL()[0].id; }); db.asts.push(a); IDX.ast.set(a.id, a); payModal(p, 'ppay', null, {ast: 'as_dep'}); });
@@ -129,11 +130,73 @@ module.exports = async function assets(A, eq, tools = {}) {
   await ev(() => go('ast/as_dep')); await wait('#aiBk'); await A.click('#aiBk'); await wait('#pyOk'); await fill('#pyAmt', '6000'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
   eq('التأمين رجع: كله زي ما كان، ومش محسوب تحصيل من العملاء', await ev(([a, w]) => [D(a, M()), Overview.cashWeek(todayISO()).pay === w], [b2, await ev(() => db.entries.filter(e => !e.del && e.kind === 'pay' && !isAstMv(e) && e.date >= weekStart(todayISO()) && e.date <= todayISO()).reduce((n, e) => n + e.amt, 0))]), [{}, true]);
 
+  /* ٨ب) التأمين اللي رجع مبيبانش «باقي عليك» (كان غلط قبل كده) */
+  eq('تأمين رجع كله: مفيش باقي عليك، وحالته «رجع بالكامل»، ولو رجع جزء الباقي عند المالك مش دين', await ev(() => {
+    const a = IDX.ast.get('as_dep'), pr = a.price; a.price = 600000; const S = Assets.sums(), x = astCalc().it.get('as_dep'), r = [astAgreed(x)];
+    const e = x.pays.find(q => q.kind === 'pay'), amt = e.amt; e.amt = 200000; applyAmounts(e); const y = astCalc().it.get('as_dep'); r.push(y.paid, astAgreed(y) - y.paid, Assets.sums().rest === S.rest, astPayHint('as_dep').includes('والباقي 0'));
+    e.amt = amt; applyAmounts(e); a.price = pr; Assets.tab('p'); return r; }), [0, 400000, 0, true, true]);
+  await ev(() => go('ast/as_dep')); await wait('#aiPay'); await A.click('#aiPay'); await wait('#pyOk'); await fill('#pyAmt', '6500'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  await ev(() => payModal(P.get(IDX.ast.get('as_dep').pid), 'pay', null, {ast: 'as_dep'})); await wait('#pyOk'); await fill('#pyAmt', '7000'); await A.click('#pyOk'); await wait('#pyWarn .sync');
+  eq('استرداد أكتر من اللي عند المالك: بينبّه ومحفظش', await ev(() => { const r = [$('#pyWarn').textContent.includes('أكبر منه'), astCalc().it.get('as_dep').paid]; closeModal(); return r; }), [true, 650000]);
+  await ev(() => go('ast')); await tab('p'); await A.click('#p-ast [data-bk=as_dep]'); await wait('#pyOk');
+  eq('«رجعلي» من الكارت: المبلغ جاهز', await ev(() => $('#pyAmt').value), '6,500'); await A.click('#pyOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+
+  /* ٨ج) عقد الإيجار: القديم بيتحسب لوحده من غير ما يتعدل، والشهر بيتخصم مرة واحدة */
+  await tab('p');
+  const oldR = await ev(() => { window.TXOLD = JSON.stringify(db.txs); return [rentCalc().L.map(x => x.note), rentCalc().total, !!$('#asConN')]; });
+  eq('من غير عقد: الإيجار القديم متعرف عليه، والصفحة بتطلب بيانات العقد', oldR, [['إيجار المكان الجديد'], 1500000, true]);
+  const c1 = await ev(() => M()); await A.click('#asConN'); await wait('#acOk');
+  eq('نافذة العقد مليانة من الإيجار القديم', await ev(() => [$('#acA').value, $('#modal .sync').textContent.includes('15,000')]), ['15,000', true]);
+  await ev(() => { $('#acS').value = monAdd(todayISO(), -2, true); $('#acD').value = monAdd(todayISO(), 10, true); }); await fill('#acO', 'مالك تجربة'); await A.click('#acOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('حفظ العقد: مفيش أي رقم فلوس اتغير، ولا أي حركة قديمة اتعدلت', await ev(a => [D(a, M()), JSON.stringify(db.txs) === TXOLD], c1), [{}, true]);
+  eq('القديم سد أول شهر، والشهرين اللي بعده مطلوبين، والعقد 12 شهر', await ev(() => { const R = rentCalc(); return [R.ms.length, R.ms.slice(0, 3).map(p => p.got), R.due.length, $('#asRn').textContent.includes('متأخر'), $('#asRn').textContent.includes('شهرين')]; }), [12, [1500000, 0, 0], 2, true, true]);
+  await A.click('#asRent'); await wait('#rnOk'); await A.click('#rnOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  const c2 = await ev(() => M());
+  eq('دفع شهر: الخزنة والربح نقصوا 15,000، وبره تكلفة كيلو القديم، و«ليا» و«عليا» والتكلفة زي ما هم', await ev(([a, b]) => { const x = D(a, b); return [x.vault, x.profit, x.cost, x.ly, x.al]; }, [c1, c2]), [-1500000, -1500000, undefined, undefined, undefined]);
+  await A.click('#asRent'); await wait('#rnOk'); await fill('#rnA', '6000'); await A.click('#rnOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('دفع جزء: الباقي بس هو المطلوب', await ev(() => [toP($('#asRn strong').textContent), $('#asRn .asTg').textContent, rentCalc().due.length]), [900000, 'باقي جزء', 1]);
+  await A.click('#asRent'); await wait('#rnOk'); await fill('#rnA', '24000'); await A.click('#rnOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('دفع بزيادة: الشهر كمل والزيادة راحت للي بعده، والكارت «مدفوع» ومفيش زرار دفع', await ev(() => { const R = rentCalc(); return [R.ms.slice(0, 5).map(p => p.got), R.due.length, !!$('#asRent'), $('#asRn .asTg').textContent.includes('مدفوع')]; }), [[1500000, 1500000, 1500000, 1500000, 0], 0, false, true]);
+  eq('نفس الشهر مبيتخصمش مرتين: مش موجود في اختيارات الدفع، ورقم الحركة ثابت بالشهر', await ev(() => { Assets.tab('p'); $('#asRents').click(); $('#acP').click(); const m = todayISO().slice(0, 7), o = [...$('#rnM').options].map(x => x.value), n = db.txs.length; $('#rnM').add(new Option('x', m)); $('#rnM').value = m; $('#rnOk').click(); const r = [o.includes(m), db.txs.length === n, !!IDX.tx.get('t_rn_' + m)]; closeModal(); return r; }), [false, true, true]);
+  eq('زيادة الإيجار من شهر معين: الشهور المدفوعة بتفضل بسعرها', await ev(() => { $('#asCon').click(); $('#acE').click(); $('#acA').value = '18000'; $('#acA').dispatchEvent(new Event('input')); const v = !$('#acFW').hidden; $('#acOk').click(); const R = rentCalc(); return [v, R.ms.slice(0, 5).map(p => p.need), R.due.length]; }), [true, [1500000, 1500000, 1500000, 1500000, 1800000], 0]);
+  eq('إلغاء إيجار من الخزنة بيرجّع الشهر مطلوب، والرجوع بيرجّعه', await ev(() => { const x = IDX.tx.get('t_rn_' + monAdd(todayISO(), -1).slice(0, 7)); x.del = true; const a = rentCalc(), r = [a.total, a.ms.reduce((n, p) => n + p.got, 0) + a.rest]; x.del = false; return [r[0] === r[1], r[0], rentCalc().total]; }), [true, 4500000, 6000000]);
+  await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+
+  /* ٨د) النقل والتركيب بيزوّدوا تمن المكنة، والصيانة مصروف */
+  const e0 = await ev(() => M());
+  await ev(() => go('ast')); await tab('m'); await ev(() => $(`#p-ast [data-ex=${NEW}]`).click()); await wait('#xtOk');
+  if (tools.segOk) await tools.segOk(A, 'المكن والتوسعة — نقل أو تركيب أو صيانة');
+  await A.click('#xtK [data-v="نقل"]'); await fill('#xtA', '12000'); await A.click('#xtOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  const e1 = await ev(() => { window.XT = astL().find(a => a.on === NEW); return M(); });
+  eq('نقل المكنة: الخزنة نقصت، والربح نقص نصيب أول شهر بس (12,000 ÷ 120)، والباقي للبايع و«عليا» زي ما هم', await ev(([a, b]) => { const x = D(a, b); return [x.vault, x.profit, x.all, x.al, astCalc().it.get(NEW).owe]; }, [e0, e1]), [-1200000, -10000, -10000, undefined, 8000000]);
+  eq('مش باين كتجهيز لوحده ولا في اختيارات الدفع، وباين في كارت المكنة', await ev(() => { Assets.tab('f'); const f = !$(`#asBody [data-a=${XT.id}]`); Assets.tab('m'); return [f, astPayItems(P.get(IDX.ast.get(NEW).pid), null, {}).L.some(a => a.on), $(`#p-ast [data-a=${NEW}]`).closest('.asI').textContent.includes('12,000')]; }), [true, false, true]);
+  eq('التكلفة الزيادة بتتوزع على اللي فاضل من عمر المكنة ومجموعها = المدفوع بالقرش', await ev(() => { const m = IDX.ast.get(NEW), e = E.get(XT.xe), s = [m.start, m.life, e.date, e.amt]; m.start = '2020-01-10'; m.life = 1; e.date = '2020-04-20'; e.amt = 1000001; const r = astDepRows(XT); const o = [r.length, r[0].date, r[1].date, r.reduce((n, x) => n + x.amt, 0)]; [m.start, m.life, e.date, e.amt] = s; return o; }), [9, '2020-04-20', '2020-05-01', 1000001]);
+  await ev(() => payModal(P.get(ASX), 'ppay', E.get(XT.xe))); await wait('#pyDel'); await A.click('#pyDel'); await A.waitForFunction(() => E.get(XT.xe).del && !$('#mask').classList.contains('on'));
+  eq('إلغاء النقل بيرجّع كل حاجة زي ما كانت بالقرش', await ev(a => D(a, M()), e0), {});
+  await ev(() => { const e = E.get(XT.xe); e.del = false; delete e.delAt; touch(e); saveDB(); closeModal(); Assets.extra(NEW); }); await wait('#xtOk');
+  eq('المكنة شغالة: الاختيار الجاهز صيانة، ومن الخزنة بس', await ev(() => [$('#xtK .on').dataset.v, $('#xtV').innerHTML.includes('من جيب')]), ['صيانة', false]);
+  await fill('#xtA', '700'); await A.click('#xtOk'); await A.waitForFunction(() => !$('#mask').classList.contains('on'));
+  eq('الصيانة مصروف: الخزنة والربح نقصوا بيها، وتمن المكنة زي ما هو، وباينة في صفحتها', await ev(a => { const x = D(a, M()); go('ast/' + NEW); Assets.page(); return [x.vault, x.profit, db.txs.at(-1).mac === NEW, cName(db.txs.at(-1).cat), toP($('#aiF .cth b').textContent), toP($('#aiX .cth b').textContent)]; }, e1), [-70000, -70000, true, 'صيانة', 70000, 1200000]);
+  eq('مكنة عليها نقل مبتتشالش', await ev(async () => { $('#aiEd').click(); $('#aiDel').click(); const r = [$('#toast').textContent.includes('نقل أو تركيب'), !!IDX.ast.get(NEW).del]; closeModal(); return r; }), [true, false]);
+  eq('مصروف نقل قديم اتنقل «نقل وتركيب»: زوّد التمن ومنقصش من الباقي للبايع، والرجوع سليم', await ev(async () => {
+    const t = {id: 't_wn', type: 'exp', cat: catsL('exp')[0].id, amt: 300000, vault: defVault(), to: '', date: todayISO(), note: 'ونش مكنة سحب', at: nowS(), upd: nowS(), del: false, hist: []}; db.txs.push(t); IDX.tx.set(t.id, t); const a = M(), o = astCalc().it.get(NEW).paid; go('ast'); Assets.page();
+    $('#asMove').click(); $$('#amL .cm').find(x => x.textContent.includes('ونش')).click(); $('#mvA').value = 'x:' + NEW; $('#mvOk').click(); const x = D(a, M()), n = Assets.sums(), r = [x.vault, x.profit, astCalc().it.get(NEW).paid === o, t.del];
+    $('#tUndo').click(); r.push(JSON.stringify(D(a, M()))); t.del = true; return r; }), [undefined, 300000 - 2500, true, true, '{}']);
+  eq('فحص البيانات بيمسك إيجار موزع غلط', await ev(async () => { await new Promise((ok, no) => { if (typeof docRun === 'function') return ok(); const s = document.createElement('script'); s.src = 'lib/doctor.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); const a = (await docRun(false)).bad.map(x => x.k), R = rentCalc; window.rentCalc = () => { const x = R(); x.rest += 1; return x; }; const b = (await docRun(false)).bad.map(x => x.k); window.rentCalc = R; return [a, b]; }), [[], ['ast:rent']]);
+  await ev(() => { closeModal(); });
+
   /* ٩) الشاشات والجرد والفحص والإحصائيات */
-  await ev(() => go('ast')); await wait('#asO');
-  if (tools.colOk) await tools.colOk('المكن والتوسعة — الصفحة', A, '#p-ast', '.cmt td.am,.cth b');
-  if (tools.fs5) eq('المكن والتوسعة: أحجام الخط من الخمسة بس', await tools.fs5(A), [true, []]);
-  eq('الأرقام فوق = مجموع اللي تحت (الاتفاق − المدفوع = الباقي)', await ev(() => { const v = $$('#p-ast .asH b').map(x => toP(x.textContent)), s = ['#asM', '#asF', '#asD'].map(q => $(q + ' .cth b')).filter(Boolean).reduce((n, x) => n + toP(x.textContent), 0); return [v[0] - v[1] === v[2], s === v[1], $$('#p-ast tr[data-a]').length >= 4]; }), [true, true, true]);
+  await ev(() => go('ast'));
+  for (const [k, n] of [['p', 'المكان'], ['m', 'المكن'], ['f', 'التجهيزات'], ['x', 'المصاريف']]) {
+    await tab(k);
+    if (tools.colOk && k !== 'p') await tools.colOk(`المكن والتوسعة — ${n}`, A, '#p-ast', '.cmt td.am,.cth b,.asMv strong');
+    if (tools.fs5) eq(`المكن والتوسعة — ${n}: أحجام الخط من الخمسة بس`, await tools.fs5(A), [true, []]);
+  }
+  eq('زراير الأقسام: سطر واحد ونفس الارتفاع، والصفحة مش أعرض من الموبايل', await ev(() => { const b = $$('#asT button'), h = b.map(x => Math.round(x.getBoundingClientRect().height)); return [b.length, new Set(h).size, b.some(x => x.scrollWidth > x.clientWidth + 1), document.documentElement.scrollWidth <= innerWidth]; }), [4, 1, false, true]);
+  eq('الأرقام فوق: المكن + المصاريف + التأمين = صافي المدفوع = مجموع كل الحركات بالقرش، والباقي = جمع الباقي في الكروت', await ev(() => {
+    const v = $$('#p-ast .asH2 .g b').map(x => toP(x.textContent)), net = toP($('#asNet').textContent), S = Assets.sums();
+    let left = 0; ['m', 'f'].forEach(k => { Assets.tab(k); $$('#asBody .asI td.neg').forEach(x => { left += toP(x.textContent); }); });
+    return [v[0] + v[1] + v[2] === net, Assets.moves().reduce((n, m) => n + m.v, 0) === net, net === S.net, left === toP($('#asRest').textContent)]; }), [true, true, true, true]);
   await ev(() => { jrDate = ''; jrStock = null; go('jrd'); }); await wait('#jrAst');
   if (tools.colOk) await tools.colOk('الجرد الشامل', A, '#p-jrd', '.cmt td.am');
   eq('الجرد: «صافي الجرد» زي ما هو، وتحته «الجرد الشامل» = الصافي + المكن', await ev(() => { const n = jrdCalc(todayISO()), J = jrdAst(n, 0), v = toP($('#jrAst .jfin .am').textContent); return [v === J.all, J.all === jrdTot(n, 0).net + J.net, J.L.reduce((s, x) => s + (x.neg ? -x.a : x.a), 0) === J.net]; }), [true, true, true]);
@@ -141,7 +204,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   eq('الجرد المحفوظ فيه أرقام المكن ثابتة، ومطلع في الورقة', await ev(() => { const s = jrdSaved()[0], a = JSON.stringify(s.n.ast); const e = addEntry({party: 'g1', kind: 'ppay', date: todayISO(), amt: 100, vault: defVault()}); applyAmounts(e); const r = [JSON.stringify(jrdSaved()[0].n.ast) === a, jrdReport(s.date, s.n, s.stock, null).sum.some(x => x[0].startsWith('الجرد الشامل'))]; e.del = true; return r; }), [true, true]);
   eq('فحص البيانات: مفيش غلط أكيد (وفيهم مراجعة المكن بطريقتين)', await ev(async () => { await loadDoc0(); return (await docRun(true)).bad.map(x => x.t); }, await ev(() => { window.loadDoc0 = () => typeof docRun === 'function' ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/doctor.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); })), []);
   eq('الفحص بيمسك حساب مكن رجع جوه الإجماليات', await ev(async () => { const p = P.get('g1'); p.noTot = false; const r = (await docRun(false)).bad.some(x => x.k === 'ast:totg1'); p.noTot = true; return r; }), true);
-  eq('الإحصائيات: مجموعها = الأرباح بالقرش ومعاها نصيب المكن (check)، و«عليا» زي الرئيسية', await ev(async () => { const m = await import('./lib/stats-link.js'), o = await m.build(), a = m.sums(o, '1990-01-01', '2100-01-01'), b = profitOf('1990-01-01', '2100-01-01'), c = o.S.indexOf(AST_DEP); return [a.exp === b.exp, a.net === b.net, o.x.filter(x => x[2] === c).reduce((n, x) => n + x[3], 0), o.now.sup === astCalc().owe + 9 * 1000000]; }), [true, true, 100000, true]);
+  eq('الإحصائيات: مجموعها = الأرباح بالقرش ومعاها نصيب المكن (check)، و«عليا» زي الرئيسية', await ev(async () => { const m = await import('./lib/stats-link.js'), o = await m.build(), a = m.sums(o, '1990-01-01', '2100-01-01'), b = profitOf('1990-01-01', '2100-01-01'), c = o.S.indexOf(AST_DEP); return [a.exp === b.exp, a.net === b.net, o.x.filter(x => x[2] === c).reduce((n, x) => n + x[3], 0), o.now.sup === astCalc().owe + 9 * 1000000]; }), [true, true, 110000, true]);
   eq('ملف Claude فيه المكن، والشيت بيتكتب فيه سطر مفهوم', await ev(async () => { await new Promise((ok, no) => { if (typeof claudeText === 'function') return ok(); const s = document.createElement('script'); s.src = 'lib/claude.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); return viewOf('ast', IDX.ast.get(NEW)).slice(1, 3); }), ['مكنة سحب', 'مكن وتوسعة: مكنة']);
   eq('صفحة حساب البايع: زرار المكن بدل فاتورة شرا، والتعديل مفيهوش «حساب فرعي»', await ev(async () => { go('p/' + IDX.ast.get(NEW).pid); await new Promise(r => setTimeout(r)); for (let i = 0; i < 100 && !$('#ppDoc'); i++) await new Promise(r => setTimeout(r, 20)); const t = $('#fbDoc').textContent.includes('المكن'); partyModal(P.get(IDX.ast.get(NEW).pid)); const h = !$('#pmNoTot').getClientRects().length && !$('#pmSec').getClientRects().length; $('#pmOk').click(); return [t, h, P.get(IDX.ast.get(NEW).pid).noTot]; }), [true, true, true]);
 
@@ -153,7 +216,7 @@ module.exports = async function assets(A, eq, tools = {}) {
 
   /* ١١) المرحلة التانية: الخامة نزلت فين، والنقل بين المكانين، ومرتبات وعمال المكان الجديد من تطبيق حسن */
   const r0 = await ev(() => M());
-  const onAst = async () => { await ev(() => go('ast')); await A.waitForFunction(() => location.hash === '#ast' && document.body.dataset.pg === 'ast' && $('#p-ast #asNew')); await ev(() => Assets.page()); };
+  const onAst = async () => { await ev(() => go('ast')); await A.waitForFunction(() => location.hash === '#ast' && document.body.dataset.pg === 'ast' && $('#p-ast #asAdd')); await ev(() => Assets.tab('p')); };
   await onAst(); await ev(() => docModal(P.get('s1'), 'pur')); await wait('#dcPl');
   if (tools.segOk) await tools.segOk(A, 'الفاتورة — نزلت فين');
   await fill('#dcLines .li:nth-child(1) [data-f=name]', 'سابك تجربة'); await fill('#dcLines .li:nth-child(1) [data-f=qty]', '2000'); await fill('#dcLines .li:nth-child(1) [data-f=price]', '50');
@@ -189,7 +252,7 @@ module.exports = async function assets(A, eq, tools = {}) {
   eq('مصاريف حسن: سطر واحد لكل نوع بالإجمالي زي ما كان، وجواه نصيب المكان الجديد', await ev(() => ['wk', 'adv', 'oth'].map(k => { const t = IDX.tx.get(`t_hs_${TH}_${k}`); return [t.amt, t.np]; })), [[275003, 95001 + 32000], [30000, 10000 + 8000], [11400, 7900]]);
   eq('الأرباح نزلت بكل المصاريف (المكانين)، والخزنة زي ما هي', await ev(() => { const x = D(S0, M()); return [x.profit, x.vault]; }), [-(275003 + 30000 + 11400), undefined]);
   eq('تكلفة كيلو القديم فيها أجور القديم بس، والجديد + القديم = الأجور كلها بالقرش', await ev(() => { const l = db.pay.recs['lk_' + TH], s = o => Object.values(o).reduce((n, a) => n + a, 0), w = Overview.read(addDays(TH, -10), todayISO()).wages.reduce((n, x) => n + x[1], 0); return [w + s(l.earnedN) === s(l.earned), s(l.earned), s(l.earnedN)]; }), [true, 305003, 105001 + 40000]);
-  await onAst();
+  await onAst(); await tab('x');
   eq('الصفحة: مرتبات وسلف ومصاريف المكان الجديد لوحدها، ومجموعها راكب', await ev(() => { const n = c => { const r = $(`#asX tr[data-xc="${c}"] .am`); return r ? toP(r.firstChild.textContent) : 0; }; const all = $$('#asX tr[data-xc] .am').reduce((s, x) => s + toP(x.firstChild.textContent), 0); return [n('c_hwk'), n('c_hadv'), n('c_hoth'), all === toP($('#asX .cth b').textContent)]; }), [127001, 18000, 7900, true]);
   eq('لو حسن نقل العامل للجديد والأسبوع لسه مفتوح: السلفة كلها على الجديد، ولما يتقفل بتتظبط لوحدها', await ev(async () => {
     const th2 = addDays(TH, 7); ROWS.push({id: 'ad9', kind: 'adv', upd: 1, del: false, data: {w: 'w2', amt: 4000, date: th2}}); await hsPull(true); const a = IDX.tx.get(`t_hs_${th2}_adv`).np;

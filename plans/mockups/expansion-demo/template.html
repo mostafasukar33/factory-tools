@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103f38">
+<title>المكان الجديد والتوسعة | فلاش أون</title>
+<style>
+{{fonts.css}}
+{{style.css}}
+</style>
+<header><div class="wrap bar">
+  <div class="brand"><span class="logo"><svg width="26" height="28" viewBox="0 0 30 32"><path d="M7 2H28L18 14H24L6 31L11 18H2L7 2" fill="#ffcd5b"/><path d="M5 8L20 8L14 13H4Z" fill="#123e36"/></svg></span>فلاش أون<span class="div"></span><span class="brandSub">إدارة المصنع</span></div>
+  <div class="actions"><span class="badge">بيانات تجريبية</span><button class="textbtn" data-do="reset" aria-label="إعادة التجربة"><i data-i="reset"></i><span>إعادة التجربة</span></button></div>
+</div></header>
+<main class="wrap">
+  <div class="top"><h1>المكان الجديد والتوسعة</h1><button class="primary" data-do="add"><i data-i="plus"></i>تسجيل حركة</button></div>
+  <div class="hero">
+  {{factory.svg}}
+  <div id="numbers"></div>
+  </div>
+  <div class="layout">
+    <section><nav id="tabs" aria-label="الأقسام"></nav><div id="panel"></div></section>
+    <aside><div class="asideHead"><h2>آخر الحركات</h2><button class="link" data-do="all">عرض الكل <i data-i="left"></i></button></div><div id="recent"></div></aside>
+  </div>
+  <footer id="foot"></footer>
+</main>
+<dialog id="modal" aria-labelledby="title"></dialog><div role="status" id="toast"></div>
+<script>
+{{app.js}}
+</script>
+</html>

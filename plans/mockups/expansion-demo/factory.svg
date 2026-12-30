@@ -1,0 +1,41 @@
+<svg class="plant" viewBox="0 0 450 240" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="tile" width="76" height="38" patternUnits="userSpaceOnUse"><path d="M0 19L38 0L76 19L38 38Z" fill="none" stroke="#a3e3c4" stroke-width=".65" opacity=".34"/></pattern>
+ <pattern id="roof" width="8" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)"><path d="M1 0V20" stroke="#6a978a" stroke-width="1" opacity=".52"/></pattern>
+ <linearGradient id="wall"><stop stop-color="#679f8b"/><stop offset="1" stop-color="#307365"/></linearGradient>
+ <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff5ce"/><stop offset="1" stop-color="#b7d4ba"/></linearGradient>
+ <linearGradient id="door" x2="0" y2="1"><stop stop-color="#ffe399"/><stop offset="1" stop-color="#f4a632"/></linearGradient>
+ <g id="crate"><path fill="#a76f2e" d="M0 0L15 7V24L0 17Z"/><path fill="#e9a94d" d="M15 7L30 0V17L15 24Z"/><path fill="#ffdc88" d="M0 0L15 -7L30 0L15 7Z"/><path fill="#987648" d="M6 -3L21 4V11L24 9V3L9 -4Z"/></g>
+ <g id="tree"><ellipse rx="15" ry="5" fill="#103d36"/><path d="M0 0V-27" stroke="#b8a263" stroke-width="3"/><path d="M0 -54Q-24 -10 0 -9Q24 -10 0 -54" fill="#67a582"/><path d="M0 -54Q24 -10 0 -9" fill="#307663"/></g>
+ <g id="window"><path fill="#123e38" d="M0 0L27 -13V6L0 19Z"/><path stroke="#8cbca3" stroke-width="2" d="M9 -5V15M18 -10V10M0 9L27 -4"/></g>
+ <g id="stack"><path d="M0 0V-81L13 -87L26 -81V0Z" fill="#a6c6ae"/><path d="M13 -75L26 -81V0H13" fill="#428573"/><path d="M0 -81L13 -87L26 -81L13 -75Z" fill="#dce2c5"/><path d="M4 -81L13 -85L22 -81L13 -77Z" fill="#204e41"/><path d="M0 -70L13 -64V-53L0 -59Z" fill="#ffc95c"/><path d="M13 -64L26 -70V-59L13 -53Z" fill="#bf8736"/></g>
+</defs>
+<path fill="url(#tile)" d="M0 78H450V240H0Z"/>
+<g fill="none" stroke="#b7debf" opacity=".42" stroke-width="1"><path stroke-dasharray="4 4" d="M22 146L286 14L414 78V150M43 122V182L190 254M307 216L437 151M88 115V46L151 15"/><path d="M39 122H47M43 118V126M310 28H322M316 22V34M381 49H389M385 45V53M62 46H70M66 42V50M404 188H416M410 182V194"/></g>
+<path d="M32 159L228 61L404 149L208 247Z" fill="#0a332d"/>
+<path d="M44 149L235 54L396 134V142L205 237L44 157Z" fill="#3e7666"/><path d="M44 149L235 54L396 134L205 229Z" fill="#86af97"/>
+<path d="M44 149V157L205 237V229Z" fill="#b2cbb0"/>
+<path d="M84 156L227 84L366 139L212 216Z" fill="#538a77"/>
+<use href="#stack" x="155" y="111"/><use href="#stack" x="190" y="98"/>
+<path fill="url(#wall)" d="M197 109L336 41V128L197 197Z"/>
+<path fill="url(#light)" d="M94 145V82L140 49L197 109V197Z"/>
+<path fill="#e2e8cc" d="M87 82L139 45L278 12L343 42L201 114L139 58L93 87Z"/>
+<path fill="#aecfbc" d="M139 51L277 13L341 40L201 110Z"/>
+<path fill="#6e9b8a" d="M87 82L87 88L140 55L201 116L343 45V39L201 110L140 46Z"/>
+<path fill="#dde6cc" d="M85 82L137 46L277 8L344 39L201 110L137 53L92 85Z"/>
+<path fill="#89b5a2" d="M85 82L228 11L277 8L137 46Z"/>
+<path fill="url(#roof)" d="M137 46L277 8L344 39L201 110Z"/>
+<g fill="#427566"><path d="M170 47L207 35L224 46L188 61Z M229 26L260 17L279 27L247 39Z"/></g>
+<g fill="#164c40"><path d="M187 60L224 45V50L187 65Z M247 38L279 26V31L247 43Z"/></g>
+<path fill="#f0b24d" d="M98 90L194 138V144L98 96Z"/>
+<path fill="#174c42" d="M107 151V106L159 132V178Z"/>
+<path fill="url(#door)" d="M111 143V110L156 132V166Z"/>
+<path stroke="#c58430" d="M111 117L156 139M111 124L156 146M111 131L156 153M111 138L156 160"/>
+<path fill="#275f51" d="M169 183V146L187 155V192Z"/><path fill="#9cc5ac" d="M172 163V152L184 158V169Z"/>
+<use href="#window" x="207" y="130"/><use href="#window" x="239" y="114"/><use href="#window" x="271" y="98"/><use href="#window" x="303" y="82"/>
+<path d="M201 183L336 116V127L201 194Z" fill="#205d50"/><path d="M201 119L336 52V58L201 125Z" fill="#ffbe4d"/>
+<path d="M144 79L156 85L147 91L153 94L135 101L140 92L133 89Z" fill="#235444"/>
+<use href="#tree" x="66" y="144"/><use href="#tree" x="356" y="132"/><use href="#tree" x="376" y="135" transform="translate(94 34) scale(.75)"/>
+<use href="#crate" x="244" y="177"/><use href="#crate" x="276" y="161"/><use href="#crate" x="276" y="144"/><use href="#crate" x="307" y="162"/><use href="#crate" x="215" y="195"/>
+<path stroke="#fff2bd" stroke-width="2" stroke-dasharray="10 8" d="M68 150L199 215M225 208L339 151"/>
+</svg>

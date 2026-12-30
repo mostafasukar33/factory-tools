@@ -73,6 +73,16 @@ const srv = http.createServer((q, r) => {
       db.ivrs.push({id: 'ir_spk' + e.id, iv: 'ip_spk', k: 'cost', src: e.id, note: '', at: e.at, upd: e.upd, del: false, hist: [], mat: 10000, mfg: 1500, bp: 5000, frTx: [],
         date: e.date, kg: c.kg, sale: c.sale, matT: c.matT, mfgT: c.mfgT, ucT: c.ucT, fr: c.fr, net: c.net, amt: c.amt, ls: c.ls, sig: Partner.sigOf(e)});
     }
+    /* المكن والتوسعة (lib/assets.js): 20 مكنة شغالة من 4 بايعين و600 دفعة، ومصاريف مكتوب فيها «المكان الجديد» */
+    await astLoad(); reindex();
+    for (let i = 0; i < 4; i++) db.parties.push({id: 'p_spa' + i, sec: 'sup', name: 'بايع مكن سرعة ' + i, phone: '', note: '', noTot: true, ast: 1, at: 1, upd: 1, del: false});
+    for (let i = 0; i < 20; i++) {
+      const pid = 'p_spa' + i % 4, date = ds(days - 700 + i * 20);
+      db.asts.push({id: 'as_sp' + i, k: 'm', name: 'مكنة سرعة ' + i, pid, price: 50000000, ent: 'e_as_as_sp' + i, pl: 'n', note: '', inst: {a: 1000000, d: date, c: 'month', left: 40000000}, start: date, life: 10, base: 50000000, date, at: i + 1, upd: 1, del: false, hist: []});
+      db.entries.push({id: 'e_as_as_sp' + i, party: pid, kind: 'pur', date, lines: [{name: 'مكنة سرعة ' + i, unit: 'قطعة', qty: 1, price: 50000000}], disc: 0, dr: 0, cr: 50000000, at: 1, upd: 1, del: false, hist: []});
+      for (let k = 0; k < 30; k++) db.entries.push({id: 'e_spa' + i + '_' + k, party: pid, kind: 'ppay', date: ds(Math.min(days - 1, days - 700 + i * 20 + k * 10)), amt: 1000000, dr: 1000000, cr: 0, vault: 'v_main', method: 'نقدي', ast: 'as_sp' + i, at: 1, upd: 1, del: false, hist: []});
+    }
+    db.txs.forEach((x, i) => { if (x.type === 'exp' && i % 50 === 1) x.note = 'إيجار المكان الجديد'; });
     reindex(); await flushSave();
     await drLoad();
     return {mb: +(JSON.stringify(db).length / 1e6).toFixed(1), n: db.entries.length + db.txs.length};
@@ -108,6 +118,7 @@ const srv = http.createServer((q, r) => {
   await measure('قايمة العملا', pg('home'));
   await measure('كشف حساب عميل كبير', pg('p/' + big));
   await measure('الخزنة', pg('cash'));
+  await measure('المكن والتوسعة', pg('ast'));
   await measure('التقارير', pg('rep'));
   await measure('الإعدادات', pg('set'));
   await measure('تقرير الخامات بالمورد (سنة)', `async () => { repKind = 'mat'; repMatKind = 'sup'; repMode = 'year'; history.replaceState(null, '', '#rep'); route(); repKind = 'home'; repMatKind = 'name'; }`);

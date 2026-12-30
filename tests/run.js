@@ -146,6 +146,7 @@ const openParty = async (A, name) => { await A.evaluate(n => go('p/' + liveParti
    node tests/run.js --only=mkt   → حركة السوق: ١ و٢ وأول ١٠ و١٦–٢٢ (زي MARKET_ONLY=1 القديم)
    node tests/run.js --only=acc   → كل حاجة ما عدا السوق (١–١٤): الحسابات والدفتر والـPDF والمزامنة
    node tests/run.js --only=stats → أداة الإحصائيات بس (~25 ثانية)
+   node tests/run.js --only=ast   → المكن والتوسعة بس (~15 ثانية)
    node tests/run.js --only=smoke → ١ و٢ + كل الصفحات بتفتح من غير أخطاء (لتعديلات الشكل بس)
    ممكن أكتر من واحد بفاصلة: --only=acc,mkt = كله
    --dry مع أي واحد منهم = يقول هيشغّل إيه بس */
@@ -174,7 +175,7 @@ function changedModes() {
     else if (f === 'market.html' || f === 'market.webmanifest') m = 'mkt';
     else if (f === 'cash.html') m = 'acc';
     else if (f === 'payroll.html' || f === 'payroll.webmanifest' || f === 'tests/payroll.js') m = 'payroll';
-    else if (/^(tests\/(run|gasmock|speed|partner|portal)\.js|lib\/|sw\.js|fonts\/)/.test(f)) m = 'full';
+    else if (/^(tests\/(run|gasmock|speed|partner|portal|assets)\.js|lib\/|sw\.js|fonts\/)/.test(f)) m = 'full';
     else if (/^(stats\.(html|webmanifest)|tests\/stats\.js|partner\/wire\.js)$/.test(f)) m = 'stats';
     else if (/^server\/(src|test)\//.test(f)) { m = 'acc'; modes.add('srv'); }   // سيرفر المصنع: اختباره لوحده + قسم ١٠هـ (في acc)
     else if (/\.(html|webmanifest)$/.test(f) || /^(icons|calculator)\//.test(f)) m = 'smoke';
@@ -368,6 +369,13 @@ const T0 = Date.now();
       if (MODES.length === 1 && MODES[0] === 'partner') {
         await browser.close(); srv.close(); process.exit(fails ? 1 : 0);
       }
+    }
+    if (RUN.base || MODES.includes('ast')) {
+      sec('المكن والتوسعة (lib/assets.js)');
+      const D0 = await newDevice(browser, base, sheets), X = await D0.page('accounts.html');
+      await unlock(X, true); await require('./assets')(X, eq, {segOk, colOk, fs5});
+      eq('المكن والتوسعة: مفيش أخطاء في الصفحة', D0.errs, []); await D0.close();
+      if (MODES.length === 1 && MODES[0] === 'ast') { await browser.close(); srv.close(); process.exit(fails ? 1 : 0); }
     }
     if (RUN.base || MODES.includes('stats')) {
       sec('أداة الإحصائيات (stats.html)');
@@ -2983,7 +2991,7 @@ const T0 = Date.now();
       const rows = $$('#modal .pt[data-p]').length; $('#modal .pt[data-p]').click(); const h = location.hash; tab = 'mkt'; go('home'); renderHome();
       return [a === b, noPt, rows, h === '#p/' + p.id, !$('#hkLate') || typeof $('#hkLate').onclick === 'function']; }), [true, true, 1, true, true]);
     await A.click('nav button[data-go=more]'); await A.settle(200);
-    eq('المزيد: كروت بسطر شرح (التقارير والجرد والشراكة والشركاء والإعدادات…) وهو المتعلّم تحت', await A.evaluate(() => [location.hash, $$('#p-more .moc').map(b => b.dataset.mo).join(','), $$('#p-more .moc').every(b => b.querySelector('small').textContent.length > 5), $('nav button.on').dataset.go]), ['#more', 'rep,stats,jrd,ptn,part,find,cats,cl,doc,tg,set', true, 'more']);
+    eq('المزيد: كروت بسطر شرح (التقارير والجرد والشراكة والشركاء والإعدادات…) وهو المتعلّم تحت', await A.evaluate(() => [location.hash, $$('#p-more .moc').map(b => b.dataset.mo).join(','), $$('#p-more .moc').every(b => b.querySelector('small').textContent.length > 5), $('nav button.on').dataset.go]), ['#more', 'rep,stats,jrd,ptn,ast,part,find,cats,cl,doc,tg,set', true, 'more']);
     await A.click('#p-more [data-mo=jrd]'); await A.settle(200);
     eq('الجرد من المزيد بيفتح الجرد والمزيد لسه متعلّم', await A.evaluate(() => [location.hash, $('nav button.on').dataset.go, !$('#hJrd')]), ['#jrd', 'more', true]);
     eq('الوقت المتسجل من ساعة الموبايل (حتى لو الشيت رد بوقت مختلف)', await A.evaluate(() => { const t0 = Date.now(); srvClock({t: t0 + 5 * 36e5}, t0); const r = {}; touch(r); return [Math.abs(r.upd - Date.now()) < 3000, Math.abs(nowS() - Date.now()) < 3000]; }), [true, true]);

@@ -6,6 +6,7 @@ node tests/run.js               # كله (حوالي دقيقتين وربع؛ �
 node tests/run.js --only=mkt    # حركة السوق (حوالي دقيقة ونص) — زي MARKET_ONLY=1 القديم
 node tests/run.js --only=acc    # كل حاجة ما عدا السوق (حوالي دقيقة)
 node tests/run.js --only=stats  # أداة الإحصائيات بس (حوالي 25 ثانية)
+node tests/run.js --only=ast    # المكن والتوسعة بس (حوالي 10 ثواني)
 node tests/run.js --only=smoke  # تعديل شكل بس: الصفحات بتفتح من غير أخطاء (حوالي 15 ثانية)
 node tests/run.js --changed --dry   # يقول هيشغّل إيه بس
 node tests/speed.js             # السرعة: حسابات كبيرة على معالج أبطأ 4 مرات (حوالي نص دقيقة، --changed بيشغّله مع الحسابات وlib)

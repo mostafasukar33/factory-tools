@@ -181,6 +181,29 @@ const CVSHOT = `if (!IDX.ivp.get('ip_cvshot')) { const t = todayISO(), u = Date.
   db.ivps.push(v); IDX.ivp.set(v.id, v); const R = o => { const r = Object.assign({id: 'ir_cvshot_' + o.k, iv: v.id, note: '', at: u, upd: u, del: false, hist: []}, o); db.ivrs.push(r); IDX.ivr.set(r.id, r); };
   R({k: 'cap', amt: 5000000, date: addDays(t, -60)}); R({k: 'ship', date: addDays(t, -20), lines: [{n: 'خرطوم تجربة', q: 200, u: 500}], fr: 0}); R({k: 'draw', amt: 30000, date: addDays(t, -10)}); saveDB(); }
 `;
+/* المكن والتوسعة (lib/assets.js، 30/12/2026): مكنة بالتقسيط اتستلمت، ومكنة لسه، وتجهيز، وتأمين، ومكنة قديمة، ودفعة من جيب شريك، وإيجار المكان الجديد. آخر شاشات في كل مقاس علشان متأثرش على صور الجرد والخزنة */
+const ASTSHOT = `if (!IDX.ast.get('as_shot1')) { const t = todayISO(), u = Date.now(), d = n => addDays(t, -n); partSet();
+  const sp = (id, name) => { const p = {id, sec: 'sup', name, phone: '', note: '', noTot: true, ast: 1, at: u, upd: u, del: false}; db.parties.push(p); P.set(id, p); };
+  sp('p_as1', 'بايع مكن تجربة'); sp('p_as2', 'تجهيز المكان الجديد');
+  let n = 0; const it = o => { const r = Object.assign({at: u + n++, upd: u, del: false, hist: [], date: t, pl: 'n', price: 0, note: '', inst: null}, o); db.asts.push(r); IDX.ast.set(r.id, r); };
+  const en = (id, o) => { const e = Object.assign({id, at: u + n++, upd: u, del: false, hist: [], method: 'نقدي', note: '', disc: 0}, o); applyAmounts(e); e.desc = docDesc(e); db.entries.push(e); E.set(id, e); };
+  it({id: 'as_shot1', k: 'm', name: 'مكنة خرطوم 1', pid: 'p_as1', price: 150000000, ent: 'e_as_as_shot1', inst: {a: 10000000, d: addDays(t, 9), c: 'month', left: 100000000}});
+  it({id: 'as_shot2', k: 'm', name: 'مكنة خرطوم 2', pid: 'p_as1', price: 120000000});
+  it({id: 'as_shot3', k: 'f', name: 'كهربا ولوحات', pid: 'p_as2'}); it({id: 'as_shot4', k: 'd', name: 'تأمين الإيجار', pid: 'p_as2', price: 6000000});
+  it({id: 'as_shot5', k: 'm', own: 1, name: 'مكنة قديمة تجربة', pid: '', val: 40000000, date: d(5), pl: 'o'});
+  en('e_as_as_shot1', {party: 'p_as1', kind: 'pur', date: d(3), lines: [{name: 'مكنة خرطوم 1', unit: 'قطعة', qty: 1, price: 150000000}]});
+  en('e_ass1', {party: 'p_as1', kind: 'ppay', date: d(12), amt: 50000000, vault: defVault(), ast: 'as_shot1', note: 'عربون'});
+  en('e_ass2', {party: 'p_as1', kind: 'ppay', date: d(8), amt: 30000000, vault: '', by: 'pc', byk: 'l', ast: 'as_shot2', note: 'مقدم'});
+  en('e_ass3', {party: 'p_as2', kind: 'ppay', date: d(6), amt: 8500000, vault: defVault(), ast: 'as_shot3', note: 'كابلات ولوحة'}); en('e_ass4', {party: 'p_as2', kind: 'ppay', date: d(14), amt: 6000000, vault: defVault(), ast: 'as_shot4'});
+  const x = {id: 't_ass1', type: 'exp', amt: 2500000, cat: catsL('exp').find(c => c.name === 'إيجار').id, note: 'إيجار المكان الجديد', date: d(4), vault: defVault(), to: '', at: u, upd: u, del: false, hist: []}; db.txs.push(x); IDX.tx.set(x.id, x);
+  reindex(); saveDB(); }
+`;
+const astGo = (code, sel) => async A => { await A.evaluate(() => astLoad()); await accEval(ASTSHOT + "go('ast'); " + code)(A); await A.waitForSelector(sel || '#p-ast .asH'); };
+const ASTS = (sfx, vp, extra = {}) => [
+  {name: 'acc-ast-' + sfx, go: astGo(''), full: true}, {name: 'acc-ast-item-' + sfx, go: astGo("go('ast/as_shot1')", '#aiL'), full: true},
+  {name: 'acc-ast-form-' + sfx, go: async A => { await astGo('')(A); await A.click('#asNew'); await A.waitForSelector('#aiOk'); }}, {name: 'acc-ast-pay-' + sfx, go: astGo("payModal(P.get('p_as1'), 'ppay', null, {ast: 'as_shot2'})", '#pyAs')},
+  {name: 'acc-ast-exp-' + sfx, go: astGo("txModal('exp')", '#txPl')}, {name: 'acc-ast-jrd-' + sfx, go: astGo("jrDate = ''; jrStock = null; go('jrd')", '#jrAst'), full: true}
+].map(x => Object.assign({app: 'acc', vp}, x, extra, vp.width > 999 ? {full: false} : {}));
 const ptnGo = code => async A => { await A.evaluate(() => ptnLoad()); await accEval(PTSHOT + code)(A); };
 const ovGo = async A => { await accGo('overview')(A); await A.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]'); };
 const ACC = (sfx, vp, extra = {}) => [
@@ -363,6 +386,7 @@ const SCREENS = [
     {name: 'acc-ptn-home-' + s, app: 'acc', vp, go: async A => { await ptnGo(CVSHOT + "go('jrd/ptn')")(A); await A.waitForSelector('#phNew'); }},
     {name: 'acc-ptn-conv-' + s, app: 'acc', vp, go: async A => { await ptnGo(CVSHOT + "go('jrd/ptn')")(A); await A.waitForSelector('#phConv'); await A.evaluate(() => Partner.convModal('ip_cvshot')); }}]),
   {name: 'pdf-ptn', app: 'acc', vp: LAP, el: '#render .pg', go: ptnGo("go('jrd/iv/ip_ptshot'); buildReportPages(Partner.report(ivGet('ip_ptshot'))); Object.assign($('#render').style, {left: '0', zIndex: 9999})")},
+  ...ASTS('m', MOB), ...ASTS('l', LAP), ...ASTS('d', MOB, {dark: true}).slice(0, 2),
 ];
 
 const fixTime = t => { const D = Date, off = t - D.now(); class FD extends D { constructor(...a) { super(...(a.length ? a : [D.now() + off])); } static now() { return D.now() + off; } } window.Date = FD; };

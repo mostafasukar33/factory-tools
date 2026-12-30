@@ -1,0 +1,36 @@
+/* المكن والتوسعة (lib/assets.js، بطلبه 30/12/2026): بيتحمّل مع الصفحة بس. الألوان متغيرات lib/ui.css والخط --f1..--f5 بس */
+.asH{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bar);color:var(--on-bar);border-radius:14px;border-bottom:4px solid var(--gold);box-shadow:var(--shadow2);margin-bottom:10px;overflow:hidden}
+.asH>div{padding:12px 6px 12px;text-align:center;min-width:0}
+.asH>div+div{border-inline-start:1px solid color-mix(in srgb,var(--on-bar) 14%,transparent)}
+.asH span{display:block;font-size:var(--f2);font-weight:800;color:color-mix(in srgb,var(--on-bar) 75%,transparent)}
+.asH b{display:block;font-size:var(--f4);font-weight:800;line-height:1.35;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.asH .g b{color:var(--on-green)}.asH .r b{color:var(--on-red)}
+.asH p{grid-column:1/-1;margin:0;padding:7px 12px 9px;text-align:center;font-size:var(--f2);font-weight:700;border-top:1px solid color-mix(in srgb,var(--on-bar) 14%,transparent);color:color-mix(in srgb,var(--on-bar) 82%,transparent)}
+.asH p bdi{color:var(--on-bar);font-weight:800}
+.asB{display:flex;gap:8px;margin-bottom:12px}
+.asB .btn{flex:1 1 0;min-width:0;min-height:46px;padding:4px 6px;white-space:nowrap}
+.asL{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.asL .btn{flex:1 1 auto}
+.asIn{margin:0;font-size:var(--f3);line-height:1.7}
+.asW{display:block;width:100%;text-align:right;border:0;border-radius:12px;background:var(--gold-l);color:var(--gold-d);font:inherit;font-size:var(--f2);font-weight:800;padding:10px 12px;margin-bottom:10px;cursor:pointer}
+.asG{margin-bottom:12px}.asG h2{font-size:var(--f3)}.asG .hint{margin:0 0 6px}
+.asGr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:var(--f3);font-weight:800}
+.asGr small{display:block;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.asGr .btn{flex:none;width:auto}
+#p-ast .ctab{margin-bottom:12px}
+#p-ast .cmt td.am small{display:block;font-size:var(--f1);font-weight:700;color:var(--sub);margin-top:1px}
+#p-ast .cmt td.am.neg{color:var(--red)}
+#p-ast tr[data-a],#p-ast tr[data-e],#p-ast tr[data-pt],#p-ast tr[data-xc]{cursor:pointer}
+#p-ast em.late{font-style:normal;font-weight:800;color:var(--red)}
+.asK{padding:4px 14px;margin-bottom:12px}
+.asK>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:var(--f3)}
+.asK>div:last-child{border-bottom:0}
+.asK span{color:var(--sub);font-weight:700;flex:none}
+.asK b{font-weight:800;text-align:left}.asK b small{font-size:var(--f1);font-weight:700;color:var(--sub)}
+.asK a{cursor:pointer;color:var(--gold-d)}
+.asLs{max-height:55vh;overflow:auto}
+.asLs .cm{cursor:pointer}.asLs .cm .a small{display:block;font-size:var(--f1);font-weight:700;color:var(--sub)}
+.asDt{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.asDt summary{cursor:pointer;font-size:var(--f3);font-weight:800;padding:10px 0}
+.asDt[hidden]{display:none}
+@media(min-width:1000px){.asH>div{padding:18px 10px}.asB{max-width:640px}.asB .btn{min-height:50px}}

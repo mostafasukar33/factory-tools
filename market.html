@@ -371,10 +371,9 @@ html[data-theme=dark] #toast.bt{color:#0b1a10}
 html[data-theme=dark] .row.d-to .a .money{color:var(--tr)}
 .pn .c-in b{color:var(--green)}.pn .c-out b{color:var(--red)}
 /* ترتيب العملاء وآخر دفعة */
-.seg.expPlace{--n:3;margin-top:6px}
+.seg.expPlace{--n:2;margin-top:6px}
 .seg.expPlace button.on{box-shadow:inset 0 0 0 2px var(--gold);color:var(--ink)}
 .seg.expPlace button.on[data-v=n]{box-shadow:inset 0 0 0 2px var(--green);color:var(--green)}
-.seg.expPlace button.on[data-v=b]{box-shadow:inset 0 0 0 2px var(--tr);color:var(--tr)}
 .seg.cs{margin:0 0 10px}.seg.cs button{font-size:var(--f1);height:38px}
 .lp.mid{color:var(--gold-d)!important}.lp.old{color:var(--red)!important}
 .ctb .wn{display:inline-block;font-size:var(--f1);font-weight:800;background:var(--gold-l);color:var(--gold-d);border:1px solid var(--gold);border-radius:6px;padding:0 5px;margin-inline-start:6px;vertical-align:middle}
@@ -684,19 +683,25 @@ function sums(ops) {
 }
 const SD_TXT = {sinv: 'فاتورة شراء', srt: 'مرتجع شراء'};
 const sdLines = o => (o.lines || []).map(l => l.name).join('، ');
-/* علامة على المصروف بس. الحركة القديمة من غير علامة تفضل زي ما هي لحد ما يختار مكان بإيده. */
-const EXP_PLACES = {o: 'القديم', n: 'الجديد', b: 'مشترك'};
-const expPlaceName = o => o.t === 'exp' && Object.hasOwn(EXP_PLACES, o.pl) ? EXP_PLACES[o.pl] : '';
-function expPlacePicker(id, pl) {
+/* مكان المصروف: زرارين بس («مشترك» عند مصطفى). pl بيتكتب 'n' للجديد، و'o' بس لو اختاره بإيده: من غير اختيار الحسابات بتفهم من الكلام زي الأول (plOf).
+   الزرار بيتعلّم لوحده من الكلام بنفس قاعدة الحسابات (plAuto)، علشان «إيجار المكان الجديد» ميتسجلش على القديم لو نسي يدوس، واختياره بإيده بيكسب */
+const EXP_PLACES = {o: 'القديم', n: 'الجديد'};
+const expPlaceAuto = s => /(مكان|مصنع|فرع)\s+(ال)?جديد/.test(String(s || ''));
+const expPlaceName = o => o.t === 'exp' && o.pl === 'n' ? 'المكان الجديد' : '';   // العادي (القديم) من غير علامة علشان الزحمة
+const expPlaceTg = o => o.pl === 'n' ? ' (المكان الجديد)' : o.pl === 'o' ? ' (المكان القديم)' : '';
+function expPlacePicker(id) {
   const label = 'المصروف على أنهي مكان؟';
-  return `<div class="wh">${label}</div><div class="seg expPlace" id="${id}" role="group" aria-label="${label}">${Object.entries(EXP_PLACES).map(([k, name]) =>
-    `<button type="button" data-v="${k}" aria-pressed="${pl === k}" class="${pl === k ? 'on' : ''}">${name}</button>`).join('')}</div>`;
+  return `<div class="wh">${label}</div><div class="seg expPlace" id="${id}" role="group" aria-label="${label}">${Object.entries(EXP_PLACES).map(([k, name]) => `<button type="button" data-v="${k}">${name}</button>`).join('')}</div>`;
 }
-function bindExpPlace(id) {
-  const buttons = $$('#' + id + ' button');
-  buttons.forEach(b => b.onclick = () => buttons.forEach(x => {
-    x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b);
-  }));
+/* بيرجّع دالة بتقول المكان اللي يتحفظ. o = المصروف اللي بيتعدل */
+function bindExpPlace(id, note, o = {}) {
+  const auto = () => expPlaceAuto(note.value) ? 'n' : 'o';
+  let pl = o.pl || auto(), picked = !!o.pl && o.pl !== auto();
+  const show = () => $$('#' + id + ' button').forEach(x => { const on = x.dataset.v === pl; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  $$('#' + id + ' button').forEach(b => b.onclick = () => { pl = b.dataset.v; picked = true; show(); });
+  note.addEventListener('input', () => { if (!picked) { pl = auto(); show(); } });
+  show();
+  return () => pl === 'n' || picked || o.pl ? pl : '';
 }
 const opWhat = o => isSupDoc(o) ? SD_TXT[o.t] + ' — ' + o.sname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : o.t === 'cs' ? 'بيع كاش — ' + o.buyer : o.t === 'pay' ? o.cname : o.t === 'inv' ? 'فاتورة ' + o.cname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : o.t === 'spay' ? 'دفعت لـ ' + o.sname : 'سلمت لمصطفى';
 const opHow = o => isSupDoc(o) ? SD_TXT[o.t] + ((o.lines || []).length ? ' — ' + sdLines(o) : '') : o.t === 'rt' ? 'مرتجع/شغل' + (o.note ? ' — ' + o.note : '') : o.t === 'cs' ? 'من المصنع' + (csTr(o) ? ' — ' + M_TXT.tr : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'inv' ? (invHasLn(o) ? 'فاتورة — ' + sdLines(o) : 'فاتورة (إجمالي بس)') : o.t === 'hand' ? 'كاش' : o.t === 'exp' ? ['مصروف', expPlaceName(o)].filter(Boolean).join(' · ') : 'دفعة مورد';
@@ -741,7 +746,7 @@ const TG_IC = {rt: '↩️', pay: '💵', inv: '🧾', exp: '⛽', spay: '🏭',
 const tgText = o => { const a = fmt(o.amt), w = {cash: 'كاش', tr: 'تحويل', insta: 'إنستا', voda: 'فودافون كاش'};
   if (isSupDoc(o)) return `${SD_TXT[o.t]} من ${o.sname || ''} بـ ${a}: ${(o.lines || []).map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ')}`;
   return o.t === 'pay' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${a} ${w[o.m] || ''}` : o.t === 'inv' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${a}${invHasLn(o) ? ': ' + o.lines.map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ') : ''}` : o.t === 'rt' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} مرتجع/شغل بـ ${a}${o.note ? ' — ' + o.note : ''}`
-    : o.t === 'exp' ? `مصروف ${o.cat || ''}: ${a}${o.note && o.note !== o.cat ? ' — ' + o.note : ''}` : o.t === 'spay' ? `دفع للمورد ${o.sname || ''} ${a}` : o.t === 'hand' ? `سلّمك ${a} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${a} — ${o.buyer || ''}${csTr(o) ? ' (تحويل)' : ''}`
+    : o.t === 'exp' ? `مصروف ${o.cat || ''}: ${a}${o.note && o.note !== o.cat ? ' — ' + o.note : ''}${expPlaceTg(o)}` : o.t === 'spay' ? `دفع للمورد ${o.sname || ''} ${a}` : o.t === 'hand' ? `سلّمك ${a} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${a} — ${o.buyer || ''}${csTr(o) ? ' (تحويل)' : ''}`
     : o.t === 'cnt' ? `قفّل يومه: عدّ ${a} كاش${o.amt === o.sys ? ' — مظبوط ✓' : ` — المفروض ${fmtN(o.sys)}، ${o.amt < o.sys ? 'ناقص' : 'زيادة'} ${fmt(o.amt - o.sys)}`}` : 'حركة ' + a; };
 const view = o => o.t === 'cnt' ? [dayOf(o.ts) + ' ' + timeOf(o.ts), 'تقفيل اليوم', o.amt / 100, 'تقفيل يوم', o.amt === o.sys ? 'مظبوط' : 'المفروض ' + o.sys / 100] : [dayOf(o.ts) + ' ' + timeOf(o.ts), isCustOp(o) ? o.cname + (o.newc ? ' (جديد)' : '') : o.t === 'cs' ? o.buyer : o.t === 'spay' || isSupDoc(o) ? o.sname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : 'تسليم لمصطفى', o.amt / 100, isSupDoc(o) ? SD_TXT[o.t] : o.t === 'pay' ? M_SAID[o.m] || o.m : csTr(o) ? 'بيع كاش — ' + M_SAID.tr : {cs: 'بيع كاش', exp: 'مصروف', spay: 'دفعة مورد', hand: 'تسليم كاش', inv: 'فاتورة', rt: 'مرتجع/شغل'}[o.t], o.t === 'rt' ? o.note || '' : isSupDoc(o) ? sdLines(o) : ''];
 const ordView = (k, o) => k === 'ord' ? [dayOf(o.at || o.upd) + ' ' + timeOf(o.at || o.upd), o.cname || '', '', 'طلبية' + (o.st === 'done' ? ' (اتسلمت)' : o.st === 'x' ? ' (اتلغت)' : ''), (o.items || []).map(it => it.n + (it.k ? ' ' + it.k + ' ك' : '')).join('، ')]
@@ -1654,12 +1659,12 @@ function editSheet(o) {
     ${isCustOp(o) || o.t === 'cs' || o.t === 'exp' || o.t === 'spay' || o.t === 'hand' ? datePick('eD', dayOf(o.ts)) : ''}
     ${o.t === 'rt' ? `<input class="inp2 rt" id="eRt" autocomplete="off" placeholder="ملاحظة: مرتجع إيه أو شغل إيه" value="${esc(o.note || '')}">` : ''}
     ${o.t === 'pay' || o.t === 'cs' ? `<div class="seg" id="eM" style="--n:2;margin-top:10px">${['cash', 'tr'].map(k => `<button type="button" data-m="${k}" class="${k === m || (k === 'tr' && m !== 'cash') ? 'on' : ''}">${{cash: 'فلوس معايا', tr: 'تحويل لمصطفى'}[k]}</button>`).join('')}</div>` : ''}
-    ${o.t === 'exp' ? `<label class="wh" for="eNt">المصروف ده إيه؟</label><input class="inp2 exp" id="eNt" autocomplete="off" placeholder="اكتب المصروف" value="${esc(o.cat + (o.note ? ' — ' + o.note : ''))}" style="margin-top:6px">${expPlacePicker('ePl', o.pl)}` : ''}
+    ${o.t === 'exp' ? `<label class="wh" for="eNt">المصروف ده إيه؟</label><input class="inp2 exp" id="eNt" autocomplete="off" placeholder="اكتب المصروف" value="${esc(o.cat + (o.note ? ' — ' + o.note : ''))}" style="margin-top:6px">${expPlacePicker('ePl')}` : ''}
     ${o.t === 'inv' ? (lnByM(o) ? '<div class="note dn" style="margin:10px 0 0">📝 مصطفى كتب بنودها في الحسابات</div>' : '<button class="big b-sdi" id="eLn" type="button" style="margin-top:10px">📝 اكتب بنودها</button>') : ''}
     <div class="row2" style="margin-top:12px"><button class="big b-cash" id="eOk" type="button" style="margin-top:0">حفظ</button><button class="big b-redo" id="eDel" type="button" style="margin-top:0">🗑 مسح</button></div>
     <button class="lnk" id="eX" type="button">إغلاق</button>`);
   if ($('#eLn')) $('#eLn').onclick = () => nav(ciPath(), true);   // مكان النافذة في التاريخ بيبقى شاشة البنود (route بيقفل النافذة)
-  if (o.t === 'exp') bindExpPlace('ePl');
+  const place = o.t === 'exp' ? bindExpPlace('ePl', $('#eNt'), o) : null;
   bindAmt($('#eA')); if ($('#eD')) bindDate('eD');
   $$('#eM button').forEach(b => b.onclick = () => { m = b.dataset.m; $$('#eM button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#eX').onclick = closeModal;
@@ -1670,7 +1675,7 @@ function editSheet(o) {
     if (o.t === 'pay' || (o.t === 'cs' && m !== (o.m || 'cash'))) ch.m = m;
     if ($('#eD')) { const nd = dateOf('eD'); if (nd !== dayOf(o.ts)) ch.ts = tsOnDay(nd, o.ts); }
     if (o.t === 'exp') { const w = $('#eNt').value.trim().replace(/\s+/g, ' '); if (!w) return toast('اكتب المصروف ده إيه'); Object.assign(ch, {cat: w, note: ''});
-      const place = $('#ePl .on'); if (place) ch.pl = place.dataset.v;
+      const pl = place(); if (pl) ch.pl = pl;
     }
     if (o.t === 'rt') { ch.note = $('#eRt').value.trim().replace(/\s+/g, ' '); if (!ch.note) return toast('اكتب الملاحظة'); }
     if (o.t === 'cs') { ch.buyer = $('#eN').value.trim().replace(/\s+/g, ' '); if (!ch.buyer) return toast('اكتب اسم المشتري'); }
@@ -1737,12 +1742,12 @@ function drawSpend() {
     const amtBox = `<label class="amt ${spTab}" for="amt"><input id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><em>جنيه</em></label>`;
     if (spTab === 'exp') {
       $('#spBody').innerHTML = `${amtBox}<label class="wh" for="nt">المصروف ده إيه؟</label><input class="inp2 exp" id="nt" autocomplete="off" placeholder="اكتب المصروف (مثلاً: بنزين)" style="margin-top:6px">
-        ${expPlacePicker('spPl', 'o')}
+        ${expPlacePicker('spPl')}
         ${datePick('sD', sDay)}
         <button class="big b-exp" id="spOk" type="button">حفظ المصروف</button>`;
       bindAmt($('#amt')); bindDate('sD');
-      bindExpPlace('spPl');
-      $('#spOk').onclick = () => saveSpend('exp', {pl: $('#spPl .on').dataset.v, cat: $('#nt').value.trim().replace(/\s+/g, ' '), note: ''});
+      const place = bindExpPlace('spPl', $('#nt'));
+      $('#spOk').onclick = () => saveSpend('exp', {pl: place() || undefined, cat: $('#nt').value.trim().replace(/\s+/g, ' '), note: ''});
       $('#amt').focus(); setTimeout(() => { const i = $('#amt'); if (i && document.activeElement !== i) i.focus(); }, 120);
     } else {
       /* المورد من القايمة (نسخة الحسابات)، ولو مش موجود يكتب اسمه بإيده زي الأول (والأسامي اللي كتبها قبل كده تحت) */
@@ -1794,7 +1799,7 @@ async function saveSpend(t, x) {
   S.ops[o.id] = o; save(); sync(); spPick = '';
   try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
   drawSpend(); lastSave = Date.now();   // نفس الشاشة جاهزة للي بعده، واللي اتسجل بيظهر تحتها
-  toast(`✔ اتسجل: ${t === 'exp' ? x.cat + ' · ' + expPlaceName(o) : x.sname} — ${fmt(amt)} جنيه${dayOf(o.ts) !== today() ? ' بتاريخ ' + dispDate(dayOf(o.ts)) : ''}`, 3000);
+  toast(`✔ اتسجل: ${t === 'exp' ? [x.cat, expPlaceName(o)].filter(Boolean).join(' · ') : x.sname} — ${fmt(amt)} جنيه${dayOf(o.ts) !== today() ? ' بتاريخ ' + dispDate(dayOf(o.ts)) : ''}`, 3000);
 }
 
 /* ---------- بيع كاش من المصنع: المبلغ واسم المشتري بس، من غير ما يتسجل في العملاء ---------- */

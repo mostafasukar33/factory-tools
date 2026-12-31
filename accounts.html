@@ -9005,6 +9005,7 @@ function mkExpFields(o, rec, choice) {
   const pl = choice || manual || src;
   return pl ? {pl, mkPl: src} : {};
 }
+const mkPlTag = o => { const p = mkExpPlace(o); return p === 'o' ? '' : ' · ' + PL_TAG[p]; };   // القديم هو العادي: من غير علامة
 function mkExpPlace(o) {
   const t = IDX.tx.get('t_mk_' + o.id);
   if (t && !t.del) return plOf(t);
@@ -9435,7 +9436,7 @@ function mkBeep() {
   } catch (e) {}
 }
 const mkSdTxt = o => o.t === 'sinv' ? 'فاتورة شراء' : 'مرتجع شراء';
-const mkLine = o => isSD(o) ? `🏭 ${mkSdTxt(o)} من ${o.sname} بـ ${fmtP(o.amt)}` : o.t === 'cnt' ? `🔒 قفّل يومه: عدّ ${fmtP(o.amt)}${o.amt === o.sys ? ' — مظبوط ✓' : ` — ${o.amt < o.sys ? 'ناقص' : 'زيادة'} ${fmtP(Math.abs(o.amt - o.sys))}`}` : o.t === 'rt' ? `↩️ ${o.cname} مرتجع/شغل ${fmtP(o.amt)}${o.note ? ' — ' + o.note : ''}` : o.t === 'inv' ? `🧾 ${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${fmtP(o.amt)}` : o.t === 'exp' ? `مصروف ${o.cat}: ${fmtP(o.amt)}` : o.t === 'spay' ? `دفع للمورد ${o.sname} ${fmtP(o.amt)}` : o.t === 'hand' ? `سلّمك ${fmtP(o.amt)} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${fmtP(o.amt)}${o.buyer ? ' — ' + o.buyer : ''}` : `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${fmtP(o.amt)} ${MK_M[o.m] || ''}`;
+const mkLine = o => isSD(o) ? `🏭 ${mkSdTxt(o)} من ${o.sname} بـ ${fmtP(o.amt)}` : o.t === 'cnt' ? `🔒 قفّل يومه: عدّ ${fmtP(o.amt)}${o.amt === o.sys ? ' — مظبوط ✓' : ` — ${o.amt < o.sys ? 'ناقص' : 'زيادة'} ${fmtP(Math.abs(o.amt - o.sys))}`}` : o.t === 'rt' ? `↩️ ${o.cname} مرتجع/شغل ${fmtP(o.amt)}${o.note ? ' — ' + o.note : ''}` : o.t === 'inv' ? `🧾 ${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${fmtP(o.amt)}` : o.t === 'exp' ? `مصروف ${o.cat}: ${fmtP(o.amt)}${o.pl === 'n' ? ' (المكان الجديد)' : o.pl === 'o' ? ' (المكان القديم)' : ''}` : o.t === 'spay' ? `دفع للمورد ${o.sname} ${fmtP(o.amt)}` : o.t === 'hand' ? `سلّمك ${fmtP(o.amt)} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${fmtP(o.amt)}${o.buyer ? ' — ' + o.buyer : ''}` : `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${fmtP(o.amt)} ${MK_M[o.m] || ''}`;
 let mkBarT;
 function mkAlert(list) {
   const b = $('#mkBar'); if (!b) return;
@@ -9643,7 +9644,7 @@ const mkTag = m => `<span class="mtag ${m}">${MK_M[m] || m}</span>`;
 const mkDir = o => (o.t === 'cs' && !mkCsTr(o)) || (o.t === 'pay' && o.m === 'cash') ? 'd-in' : o.t === 'exp' || o.t === 'spay' ? 'd-out' : o.t === 'inv' || o.t === 'rt' ? 'd-inv' : 'd-to';
 const mkLTag = o => o.t === 'rt' ? '<span class="mtag rt">↩️ مرتجع/شغل</span>' : o.t === 'cs' ? '<span class="mtag cs">بيع كاش</span>' + (mkCsTr(o) ? ' ' + mkTag('tr') : '') : o.t === 'exp' ? '<span class="mtag exp">مصروف</span>' : o.t === 'inv' ? '<span class="mtag inv">فاتورة</span>' : mkTag(o.m || 'cash');
 const mkCatNote = o => o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '');
-const mkWhat = o => isSD(o) ? mkSdTxt(o) + ': ' + o.sname : o.t === 'rt' ? 'مرتجع/شغل: ' + o.cname + (o.note ? ' — ' + o.note : '') : o.t === 'pay' ? o.cname + ' — ' + (MK_M[o.m] || '') : o.t === 'inv' ? 'فاتورة: ' + o.cname + (mkLn(o) ? '' : ' (إجمالي بس)') : o.t === 'exp' ? 'مصروف · ' + PLACES[mkExpPlace(o)] + ' — ' + mkCatNote(o) : o.t === 'spay' ? 'دفعة لمورد: ' + o.sname : o.t === 'cs' ? 'بيع كاش من المصنع: ' + (o.buyer || '') + (mkCsTr(o) ? ' — تحويل' : '') : 'كاش سلّمه لك';
+const mkWhat = o => isSD(o) ? mkSdTxt(o) + ': ' + o.sname : o.t === 'rt' ? 'مرتجع/شغل: ' + o.cname + (o.note ? ' — ' + o.note : '') : o.t === 'pay' ? o.cname + ' — ' + (MK_M[o.m] || '') : o.t === 'inv' ? 'فاتورة: ' + o.cname + (mkLn(o) ? '' : ' (إجمالي بس)') : o.t === 'exp' ? 'مصروف' + mkPlTag(o) + ': ' + mkCatNote(o) : o.t === 'spay' ? 'دفعة لمورد: ' + o.sname : o.t === 'cs' ? 'بيع كاش من المصنع: ' + (o.buyer || '') + (mkCsTr(o) ? ' — تحويل' : '') : 'كاش سلّمه لك';
 /* حصّلت / راح لمصطفى / مصروف / معايا — نفس حسبة شريكك */
 function mkSums(ops) {
   let col = 0, toM = 0, sp = 0, inv = 0;
@@ -9739,7 +9740,7 @@ const mkGName = g => g.kind === 'hand' ? 'كاش سلّمهولك' : g.name;
 const mkWho = m => m === 'cash' ? MK_PN : m === 'tr' ? MK_ME : (MK_M[m] || m);
 const mkPill = o => o.t === 'pay' ? `<span class="mqp ${o.m === 'cash' ? 'ah' : 'b'}">${mkWho(o.m)}</span>`
   : o.t === 'cs' ? `<span class="mqp ${mkCsTr(o) ? 'b' : 'ah'}">بيع كاش${mkCsTr(o) ? ' · تحويل' : ''}</span>`
-  : o.t === 'spay' ? '<span class="mqp r">دفعة لمورد</span>' : o.t === 'exp' ? `<span class="mqp r">مصروف · ${PLACES[mkExpPlace(o)]}</span>`
+  : o.t === 'spay' ? '<span class="mqp r">دفعة لمورد</span>' : o.t === 'exp' ? `<span class="mqp r">مصروف${mkPlTag(o)}</span>`
   : o.t === 'hand' ? '<span class="mqp b">تسليم</span>' : o.t === 'inv' ? '<span class="mqp y">فاتورة</span>' : isSD(o) ? `<span class="mqp y">${mkSdTxt(o)}</span>` : '<span class="mqp y">مرتجع/شغل</span>';
 const mkWhen = o => (isoOf(o.ts) !== todayISO() ? dispDate(isoOf(o.ts)) + ' · ' : '') + dispTime(o.ts);
 const mkFixed = o => { const s = mkSt(o.id); return mkState(o) === 'new' && s && s.back && s.bv !== o.upd ? ' <span class="mqfx">اتصلحت</span>' : ''; };

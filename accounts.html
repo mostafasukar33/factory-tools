@@ -5898,7 +5898,7 @@ function txModal(type, t, opts = {}) {
     ${type === 'tr' ? `<div class="g2 fld"><div><label>من خزنة</label><select class="inp" id="txV">${vaultOpts(v0)}</select></div><div><label>إلى خزنة</label><select class="inp" id="txTo">${vaultOpts(t ? t.to : (vs.find(v => v.id !== v0) || {}).id)}</select></div></div>`
       : `<div class="fld"><label>البند</label><select class="inp" id="txC">${isNew ? '<option value="" selected>— اختار البند —</option>' : ''}${cats.map(c => `<option value="${esc(c.id)}" ${t && t.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}${t && t.cat && !cats.some(c => c.id === t.cat) ? `<option value="${esc(t.cat)}" selected>${esc(cName(t.cat))}</option>` : ''}</select></div>
          <div class="fld"><label>الخزنة</label><select class="inp" id="txV">${vaultOpts(v0)}</select></div>`}
-    ${type === 'exp' && (astOn() || opts.pl) ? `<div class="fld"><label>المصروف على المكان</label><div class="seg s3" id="txPl">${Object.entries(PLACES).map(([k, n]) => `<button type="button" data-v="${k}" class="${(t ? plOf(t) : opts.pl || 'o') === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
+    ${type === 'exp' && (astOn() || opts.pl || (t && t.id.startsWith('t_mk_'))) ? placeField('txPl', t ? plOf(t) : opts.pl || 'o') : ''}
     <div class="fld"><label>التاريخ</label><input class="inp" id="txD" type="date" value="${t ? t.date : opts.date || todayISO()}"></div>
     ${isNew && type !== 'tr' ? '' : `<div class="fld"><label>ملاحظة (اختياري)</label><input class="inp" id="txN" value="${esc(t ? t.note || '' : '')}" autocomplete="off"></div>`}
     ${t ? histHtml(t) : ''}
@@ -5931,7 +5931,7 @@ function txModal(type, t, opts = {}) {
   let pl = t ? plOf(t) : opts.pl || 'o', plSet = !!(t ? t.pl : opts.pl);
   if ($('#txPl')) {
     const auto = () => { const c = $('#txC'); return plAuto($('#txN').value + ' ' + (c && c.value ? c.options[c.selectedIndex].text : '')) ? 'n' : 'o'; };
-    const show = () => $$('#txPl button').forEach(x => x.classList.toggle('on', x.dataset.v === pl));
+    const show = () => selectPlace($('#txPl'), pl);
     const guess = () => { if (!plSet) { pl = auto(); show(); } };
     $$('#txPl button').forEach(b => b.onclick = () => { pl = b.dataset.v; plSet = true; show(); });
     $('#txN').addEventListener('input', guess); $('#txC').addEventListener('change', guess);
@@ -7617,6 +7617,16 @@ const AST_K = {m: 'مكنة', f: 'تجهيز', d: 'تأمين'}, AST_DEP = 'نص
 NOT_PL.add(AST_BACK[0]); SPECIAL_CATS.add(AST_BACK[0]);   // رد اللي الشريك دفعه من جيبه: سداد دين مش مصروف
 const RENT = 'newRent', ASX = 'p_asx';   // عقد المكان الجديد (إعداد مشترك)، وحساب «نقل وتركيب المكن» (التكاليف الزيادة)
 const PLACES = {o: 'القديم', n: 'الجديد', b: 'مشترك'}, PL_TAG = {n: 'المكان الجديد', b: 'المكانين'};
+function placeField(id, pl) {
+  const label = 'المصروف على المكان';
+  return `<div class="fld"><label>${label}</label><div class="seg s3" id="${id}" role="group" aria-label="${label}">${Object.entries(PLACES).map(([k, n]) =>
+    `<button type="button" data-v="${k}" aria-pressed="${pl === k}" class="${pl === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
+}
+function selectPlace(group, pl) {
+  group.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === pl); b.setAttribute('aria-pressed', b.dataset.v === pl);
+  });
+}
 const astL = () => db.asts.filter(a => !a.del).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
 const astOn = () => !!db && (db.asts.some(a => !a.del) || !!getSet(RENT, null));   // عقد إيجار المكان الجديد لوحده كفاية
 const plAuto = s => /(مكان|مصنع|فرع)\s+(ال)?جديد/.test(String(s || ''));
@@ -8906,7 +8916,10 @@ function mkFollow() {
     else {
       Object.assign(rec, {amt: o.amt, date: day});
       if (rec.hsx && o.amt > rec.hsx) rec.amt = o.amt - rec.hsx;   // اتقسمت عهدة + مرتب حسن (lib/hsn.js): المرتب ثابت والعهدة هي الباقي
-      if (o.t === 'exp') rec.note = o.cat + (o.note ? ' — ' + o.note : '');
+      if (o.t === 'exp') {
+        rec.note = o.cat + (o.note ? ' — ' + o.note : '');
+        Object.assign(rec, mkExpFields(o, rec));
+      }
       if (o.t === 'cs') { rec.note = mkCsNote(o); if (mkCsTr(o) === isMkv(rec.vault)) rec.vault = mkCsTr(o) ? mkCsVault() : MKV; }
     }
     if (isE) { applyAmounts(rec); rec.desc = docDesc(rec); }
@@ -8984,6 +8997,19 @@ function mkAsExp(o) {
 }
 /* مصروف أحمد بيتحط في البند من كلامه زي مصروفك (بطلبه 24/10/2026، catGuess)، واللي مش مفهوم "مصاريف السوق" زي الأول.
    مين صرف بيبان من الخزنة (خزنة السوق = أحمد): شاشة الخزنة بتكتب "منك/أحمد/الاتنين" جنب كل بند. لو الشريك عدّل المصروف بعد النقل والكلام زي ما هو، البند بيفضل (لو مصطفى غيّره بإيده) */
+/* mkPl = آخر اختيار وصل من أحمد. لو pl مختلف، مصطفى صحّحه في التأكيد أو الخزنة.
+   مصروف قديم من غير مكان يفضل بيتفهم من الكلام لحد ما حد يختار بإيده. */
+function mkExpFields(o, rec, choice) {
+  const src = Object.hasOwn(PLACES, o.pl) ? o.pl : '';
+  const manual = rec && rec.pl && rec.pl !== rec.mkPl ? rec.pl : '';
+  const pl = choice || manual || src;
+  return pl ? {pl, mkPl: src} : {};
+}
+function mkExpPlace(o) {
+  const t = IDX.tx.get('t_mk_' + o.id);
+  if (t && !t.del) return plOf(t);
+  return mkExpFields(o, t).pl || plOf({note: mkCatNote(o), cat: mkExpCat(o)});
+}
 function mkExpCat(o, make) {
   const g = catGuess('exp', (o.cat || '') + ' ' + (o.note || ''));
   return !g ? 'c_mkexp' : g.make ? (make ? catMake('exp', g.make) : g.id) : g.id;
@@ -9026,7 +9052,7 @@ function mkMove(o, f) {
     else { const e = addEntry(Object.assign({id: 'e_mk_' + o.id}, x)); applyAmounts(e); e.desc = docDesc(e); }
   } else {
     const xn = o.cat + (o.note ? ' — ' + o.note : '');
-    const x = o.t === 'exp' ? {type: 'exp', amt: f.amt, vault: f.vault, to: '', cat: rec && rec.note === xn && rec.cat ? rec.cat : mkExpCat(o, true), note: xn}
+    const x = o.t === 'exp' ? {type: 'exp', amt: f.amt, vault: f.vault, to: '', cat: rec && rec.note === xn && rec.cat ? rec.cat : mkExpCat(o, true), note: xn, ...mkExpFields(o, rec, f.pl)}
       : o.t === 'cs' ? {type: 'inc', amt: f.amt, vault: f.vault, to: '', cat: 'c_inc1', note: mkCsNote(o)}
       : {type: 'tr', amt: f.amt, vault: f.vault, to: f.to, cat: '', note: 'كاش من شريكك'};
     if (rec) { Object.assign(rec, x, {date: f.date, at: now, del: false}); delete rec.delAt; touch(rec); }
@@ -9617,7 +9643,7 @@ const mkTag = m => `<span class="mtag ${m}">${MK_M[m] || m}</span>`;
 const mkDir = o => (o.t === 'cs' && !mkCsTr(o)) || (o.t === 'pay' && o.m === 'cash') ? 'd-in' : o.t === 'exp' || o.t === 'spay' ? 'd-out' : o.t === 'inv' || o.t === 'rt' ? 'd-inv' : 'd-to';
 const mkLTag = o => o.t === 'rt' ? '<span class="mtag rt">↩️ مرتجع/شغل</span>' : o.t === 'cs' ? '<span class="mtag cs">بيع كاش</span>' + (mkCsTr(o) ? ' ' + mkTag('tr') : '') : o.t === 'exp' ? '<span class="mtag exp">مصروف</span>' : o.t === 'inv' ? '<span class="mtag inv">فاتورة</span>' : mkTag(o.m || 'cash');
 const mkCatNote = o => o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '');
-const mkWhat = o => isSD(o) ? mkSdTxt(o) + ': ' + o.sname : o.t === 'rt' ? 'مرتجع/شغل: ' + o.cname + (o.note ? ' — ' + o.note : '') : o.t === 'pay' ? o.cname + ' — ' + (MK_M[o.m] || '') : o.t === 'inv' ? 'فاتورة: ' + o.cname + (mkLn(o) ? '' : ' (إجمالي بس)') : o.t === 'exp' ? 'مصروف: ' + mkCatNote(o) : o.t === 'spay' ? 'دفعة لمورد: ' + o.sname : o.t === 'cs' ? 'بيع كاش من المصنع: ' + (o.buyer || '') + (mkCsTr(o) ? ' — تحويل' : '') : 'كاش سلّمه لك';
+const mkWhat = o => isSD(o) ? mkSdTxt(o) + ': ' + o.sname : o.t === 'rt' ? 'مرتجع/شغل: ' + o.cname + (o.note ? ' — ' + o.note : '') : o.t === 'pay' ? o.cname + ' — ' + (MK_M[o.m] || '') : o.t === 'inv' ? 'فاتورة: ' + o.cname + (mkLn(o) ? '' : ' (إجمالي بس)') : o.t === 'exp' ? 'مصروف · ' + PLACES[mkExpPlace(o)] + ' — ' + mkCatNote(o) : o.t === 'spay' ? 'دفعة لمورد: ' + o.sname : o.t === 'cs' ? 'بيع كاش من المصنع: ' + (o.buyer || '') + (mkCsTr(o) ? ' — تحويل' : '') : 'كاش سلّمه لك';
 /* حصّلت / راح لمصطفى / مصروف / معايا — نفس حسبة شريكك */
 function mkSums(ops) {
   let col = 0, toM = 0, sp = 0, inv = 0;
@@ -9713,7 +9739,7 @@ const mkGName = g => g.kind === 'hand' ? 'كاش سلّمهولك' : g.name;
 const mkWho = m => m === 'cash' ? MK_PN : m === 'tr' ? MK_ME : (MK_M[m] || m);
 const mkPill = o => o.t === 'pay' ? `<span class="mqp ${o.m === 'cash' ? 'ah' : 'b'}">${mkWho(o.m)}</span>`
   : o.t === 'cs' ? `<span class="mqp ${mkCsTr(o) ? 'b' : 'ah'}">بيع كاش${mkCsTr(o) ? ' · تحويل' : ''}</span>`
-  : o.t === 'spay' ? '<span class="mqp r">دفعة لمورد</span>' : o.t === 'exp' ? '<span class="mqp r">مصروف</span>'
+  : o.t === 'spay' ? '<span class="mqp r">دفعة لمورد</span>' : o.t === 'exp' ? `<span class="mqp r">مصروف · ${PLACES[mkExpPlace(o)]}</span>`
   : o.t === 'hand' ? '<span class="mqp b">تسليم</span>' : o.t === 'inv' ? '<span class="mqp y">فاتورة</span>' : isSD(o) ? `<span class="mqp y">${mkSdTxt(o)}</span>` : '<span class="mqp y">مرتجع/شغل</span>';
 const mkWhen = o => (isoOf(o.ts) !== todayISO() ? dispDate(isoOf(o.ts)) + ' · ' : '') + dispTime(o.ts);
 const mkFixed = o => { const s = mkSt(o.id); return mkState(o) === 'new' && s && s.back && s.bv !== o.upd ? ' <span class="mqfx">اتصلحت</span>' : ''; };
@@ -10174,14 +10200,19 @@ function mkConfirm(ops, to) {
           : mkCashOp(o) && o.t !== 'hand' ? `<div class="fld"><label>الفلوس</label><div class="mkcash">💵 مع شريكك</div><input type="hidden" data-f="v" value="${MKV}"></div>`
           : o.t === 'hand' ? `<div class="fld"><label>استلمتها في خزنة</label><select class="inp" data-f="t">${vaultOpts(mkHandTo())}</select><input type="hidden" data-f="v" value="${MKV}"></div>`
           : `<div class="fld"><label>← الخزنة</label><select class="inp" data-f="v">${o.t === 'cs' ? vaultOpts(mkCsVault()) : vaultOpts(mkVaultFor(key(o)), 'من غير خزنة (في حساب العميل بس)')}</select></div>`}</div>
+      ${o.t === 'exp' ? placeField('mvPl' + i, mkExpPlace(o)) : ''}
       <div class="fld"><label>التاريخ</label><input class="inp" type="date" data-f="d" value="${isoOf(o.ts)}"></div></div>`).join('')}
     <div id="mvW"></div>
     <div class="mfoot">${ops.length > 1 ? `<div class="dtot"><span>الإجمالي</span><b id="mvT">${fmtP(ops.reduce((s, o) => s + o.amt, 0))}</b></div>` : ''}
       <div class="mrow"><button class="btn green" id="mvOk" type="button">${kind === 'hand' ? 'استلمت' : 'سجّل'}</button><button class="btn line" id="mvX" type="button">إلغاء</button></div></div>`, true);
+  $$('#modal .mvr .seg button').forEach(b => b.onclick = () => {
+    const group = b.closest('.seg');
+    selectPlace(group, b.dataset.v); group.dataset.choice = b.dataset.v;
+  });
   $$('#modal [data-f=amt]').forEach(el => { bindMoney(el); el.addEventListener('input', () => { if ($('#mvT')) $('#mvT').textContent = fmtP($$('#modal [data-f=amt]').reduce((s, x) => s + toP(x.value), 0)); }); });
   $('#mvX').onclick = () => { closeModal(); renderMkt(); };
   $('#mvOk').onclick = () => {
-    const rows = $$('#modal .mvr').map(el => ({o: ops[+el.dataset.i], amt: toP(el.querySelector('[data-f=amt]').value), vault: el.querySelector('[data-f=v]').value, to: el.querySelector('[data-f=t]') ? el.querySelector('[data-f=t]').value : '', date: el.querySelector('[data-f=d]').value}));
+    const rows = $$('#modal .mvr').map(el => ({o: ops[+el.dataset.i], pl: el.querySelector('.seg')?.dataset.choice, amt: toP(el.querySelector('[data-f=amt]').value), vault: el.querySelector('[data-f=v]').value, to: el.querySelector('[data-f=t]') ? el.querySelector('[data-f=t]').value : '', date: el.querySelector('[data-f=d]').value}));
     for (const r of rows) {
       if (!(r.amt > 0)) return toast('اكتب المبلغ');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return toast('اختار التاريخ');
@@ -10193,7 +10224,7 @@ function mkConfirm(ops, to) {
     if (kind === 'pay' || kind === 'spay' || kind === 'rt') pid = mkEnsureParty(kind === 'spay' ? 'sup' : 'mkt', to);
     let n = 0;
     const grp = kind === 'pay' && rows.length > 1 ? 'g_' + ops[0].id : '';   // دفعات نفس العميل اللي اتنقلت مع بعض = "دفعة" واحدة في حسابه
-    rows.forEach(r => { if (mkMove(r.o, {pid, amt: r.amt, date: r.date, vault: r.vault, to: r.to, grp})) n++; db.cfg.mkv = Object.assign({}, db.cfg.mkv, {[key(r.o)]: r.vault}, r.o.t === 'hand' ? {handTo: r.to} : {}); });
+    rows.forEach(r => { if (mkMove(r.o, {pid, pl: r.pl, amt: r.amt, date: r.date, vault: r.vault, to: r.to, grp})) n++; db.cfg.mkv = Object.assign({}, db.cfg.mkv, {[key(r.o)]: r.vault}, r.o.t === 'hand' ? {handTo: r.to} : {}); });
     saveDB(); closeModal(); renderMkt(); renderMkHome(); mkSync();
     toast(n ? `اتنقلت ✔ (${n === 1 ? 'عملية' : n + ' عمليات'})` : 'اتنقلت قبل كده ✔');
   };

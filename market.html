@@ -961,6 +961,7 @@ const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 function route() {
   mPush = false; hideModal();
   const h = decodeURIComponent(location.hash.slice(1)), [a, b] = h.split('/');
+  if ((a === 'p' || a === 'v') && document.activeElement) document.activeElement.blur();   // جاي من خانة البحث: الكيبورد يقفل قبل ما صفحة العميل أو المورد تفتح
   scr = a === 'p' && b ? {v: 'pay', cid: b} : a === 'ok' && b && S.ops[b] ? {v: 'ok', op: b} : a === 'x' ? {v: 'spend'} : a === 'b' ? {v: 'sale'} : a === 'c' ? {v: 'c'} : (a === 'ci' || a === 'cg') && b ? {v: 'cdoc', cid: b, k: a === 'cg' ? 'cp' : 'inv', op: h.split('/')[2] || ''} : a === 'vd' && b ? {v: 'sdoc', sid: b, k: h.split('/')[2] === 'srt' ? 'srt' : 'sinv', op: h.split('/')[3] || ''} : a === 'v' ? (b ? {v: 'sup', sid: b} : {v: 'v'}) : a === 's' ? {v: 's'} : a === 'a' ? (isDay(b) ? {v: 'day', day: b} : /^\d{4}-\d{2}$/.test(b || '') ? {v: 'mon', mon: b} : {v: 'a'}) : {v: 'home'};
   render(); window.scrollTo(0, 0);
   if (a === 'ord') { history.replaceState(null, '', location.pathname); ordLoad('ordOpen'); }   // دوسة على إشعار طلبية
@@ -1586,11 +1587,10 @@ function drawPay() {
     if ($('#cpGo')) $('#cpGo').onclick = () => nav('cg/' + c.id);
     if ($('#coOk')) { $('#coOk').addEventListener('mousedown', e => e.preventDefault()); $('#coOk').onclick = () => saveGave(c); }
   };
-  $$('#pyT button').forEach(b => b.onclick = () => { pyTab = b.dataset.v; $$('#pyT button').forEach(x => x.classList.toggle('on', x === b)); btns(); inp.focus(); });
+  $$('#pyT button').forEach(b => b.onclick = () => { pyTab = b.dataset.v; $$('#pyT button').forEach(x => x.classList.toggle('on', x === b)); btns(); });
   btns();
   $('#cSt').onclick = () => { const c1 = customers().get(c.id) || c, al = aliases(); mkStOpen(c1.st, {name: c1.name, sup: false, pend: custOps(c1.id, al).filter(o => !['done', 'rm'].includes(opState(o)))}); };
-  /* لوحة الأرقام تفتح لوحدها */
-  inp.focus(); setTimeout(() => { if (document.activeElement !== inp) inp.focus(); }, 120);
+  /* لوحة الأرقام متفتحش لوحدها (بطلبه 1/1/2027: «بتغطي على الشاشة قبل ما أختار أعمل إيه»): بتفتح لما يدوس على خانة المبلغ */
   drawPayInfo();
 }
 /* الجزء اللي بيتحدث لوحده (الرصيد واللي اتسجل النهارده) من غير ما نلمس خانة المبلغ */
@@ -1805,7 +1805,7 @@ function drawSpend() {
       pk();
       $$('#spBody .chip').forEach(c => c.onclick = () => { $('#sn').value = c.dataset.n; spPick = ''; pk(); $('#amt').focus(); });
       $('#spOk').onclick = () => saveSpend('spay', {sname: $('#sn').value.trim().replace(/\s+/g, ' '), sid: spPick || byN.get(norm($('#sn').value)) || ''});
-      setTimeout(() => { const f = spPick ? $('#amt') : $('#sn'); f && f.focus(); }, 100);
+      /* والمورد زي العميل: الكيبورد ميفتحش لوحده ويغطي على قايمة الموردين والتاريخ وزرار الحفظ */
     }
   };
   body(); drawSpendList();

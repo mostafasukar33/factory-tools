@@ -611,6 +611,9 @@ const payOps = () => liveOps().filter(o => o.t === 'pay');
 /* cp = «أخدت منه شغل» ببنوده (بينزل من اللي عليه ويتحسب مشتريات عند مصطفى)، وco = «اديته فلوس» كاش من اللي معاه (بيتحسب على العميل، مش مصروف). بطلب مصطفى 1/1/2027:
    كله جوه حساب العميل من غير حساب مورد. عميل الشراكة (c.old من الحسابات) بيفضل «مرتجع/شغل» القديم بس */
 const isCustOp = o => o.t === 'pay' || o.t === 'inv' || o.t === 'rt' || o.t === 'cp' || o.t === 'co';
+/* شغل بالإجمالي من غير أصناف (بطلبه 1/1/2027، الطريقة العادية عند أحمد): سطر واحد «وحدة × 1» اسمه الملاحظة، فالحسابات بتعامله زي أي شغل (isGotTot هناك نفس الشرط) */
+const TOT_NM = 'بالإجمالي', TOT_U = 'وحدة', cpLines = (amt, note) => [{name: (note || TOT_NM).slice(0, 80), unit: TOT_U, qty: 1, price: amt}];
+const cpTot = o => o.t === 'cp' && (o.lines || []).length === 1 && o.lines[0].unit === TOT_U && +o.lines[0].qty === 1;
 const GOT = 'أخدنا شغل: ';   // أول كلام سطر الشغل في كشف الحسابات (نفس GOT في accounts.html)
 /* فاتورة العميل ببنودها (بطلبه 26/11/2026): أحمد بيختار «بالإجمالي» (مصطفى بيكتب البنود) أو «ببنودها» (lines زي فاتورة المورد).
    lnByM = مصطفى كتب أو عدّل بنودها في الحسابات (st.ln من الحسابات): اللي كتب البنود الأول هو اللي بيتعتمد، فالتعديل من عنده */
@@ -750,7 +753,7 @@ function merge(r) {
 const TG_IC = {cp: '📦', co: '💸', rt: '↩️', pay: '💵', inv: '🧾', exp: '⛽', spay: '🏭', hand: '🤝', cs: '🏭', sinv: '🧾', srt: '↩️'};
 const tgText = o => { const a = fmt(o.amt), w = {cash: 'كاش', tr: 'تحويل', insta: 'إنستا', voda: 'فودافون كاش'};
   if (isSupDoc(o)) return `${SD_TXT[o.t]} من ${o.sname || ''} بـ ${a}: ${(o.lines || []).map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ')}`;
-  if (o.t === 'cp') return `أخد شغل من ${o.cname}${o.newc ? ' (عميل جديد)' : ''} بـ ${a}: ${o.lines.map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ')}`;
+  if (o.t === 'cp') return `أخد شغل من ${o.cname}${o.newc ? ' (عميل جديد)' : ''} بـ ${a}${cpTot(o) ? ' — ' + o.lines[0].name : ': '}${cpTot(o) ? '' : o.lines.map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ')}`;
   if (o.t === 'co') return `إدى ${o.cname}${o.newc ? ' (عميل جديد)' : ''} ${a} كاش (بتتحسب عليه)`;
   return o.t === 'pay' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${a} ${w[o.m] || ''}` : o.t === 'inv' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${a}${invHasLn(o) ? ': ' + o.lines.map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ') : ''}` : o.t === 'rt' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} مرتجع/شغل بـ ${a}${o.note ? ' — ' + o.note : ''}`
     : o.t === 'exp' ? `مصروف ${o.cat || ''}: ${a}${o.note && o.note !== o.cat ? ' — ' + o.note : ''}${expPlaceTg(o)}` : o.t === 'spay' ? `دفع للمورد ${o.sname || ''} ${a}` : o.t === 'hand' ? `سلّمك ${a} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${a} — ${o.buyer || ''}${csTr(o) ? ' (تحويل)' : ''}`
@@ -1395,7 +1398,7 @@ function invDup(cid, amt, day, skip) {
 function gotItems(cid) {
   const m = new Map(), c = S.cust[cid], put = (name, unit, price, date) => { name = String(name || '').trim(); if (!name || !(price > 0)) return; const k = norm(name), x = m.get(k); if (!x || x.date <= date) m.set(k, {name, unit: unit || '', price, date: date || ''}); };
   if (c && Array.isArray(c.s)) c.s.forEach(r => { if (Array.isArray(r) && r[2] && String(r[1]).startsWith(GOT)) put(r[1].slice(GOT.length), String(r[2]).split(' ').slice(1).join(' '), +r[3] || 0, r[0]); });
-  custOps(cid, aliases()).filter(o => o.t === 'cp').sort((a, b) => a.ts - b.ts).forEach(o => (o.lines || []).forEach(l => put(l.name, l.unit, l.price, dayOf(o.ts))));
+  custOps(cid, aliases()).filter(o => o.t === 'cp' && !cpTot(o)).sort((a, b) => a.ts - b.ts).forEach(o => (o.lines || []).forEach(l => put(l.name, l.unit, l.price, dayOf(o.ts))));
   return [...m.values()].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 }
 const dupTxt = (w, amt) => `${w === 'm' ? 'مصطفى مسجل' : 'انت مسجل'} فاتورة بنفس المبلغ (${fmt(amt)}) للعميل ده في نفس اليوم.`;
@@ -1419,10 +1422,10 @@ function drawSDoc() {
   if (!name) return back();
   const ret = k === 'srt', mine = GT ? gotItems(scr.cid) : CU ? ciItems(scr.cid) : sdItems(scr.sid, name), byK = new Map(mine.map(x => [norm(x.name), x]));
   let book = null; const anyItem = kk => byK.get(kk) || (book = book || allItems()).get(kk);   // أصناف المورد الأول، وبعدين أي صنف بآخر سعر (بيتحسب وقت الحاجة بس)
-  const init = o0 && Array.isArray(o0.lines) && o0.lines.length ? o0.lines.map(l => ({name: l.name, unit: l.unit, qty: String(l.qty), price: fmt(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
+  const init = !(o0 && cpTot(o0)) && o0 && Array.isArray(o0.lines) && o0.lines.length ? o0.lines.map(l => ({name: l.name, unit: l.unit, qty: String(l.qty), price: fmt(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
   const okTxt = o0 ? 'حفظ التعديل' : GT ? '📦 سجّل الشغل' : ret ? 'حفظ المرتجع' : 'حفظ الفاتورة';
-  const tot0 = k === 'inv' && o0 && !invHasLn(o0) ? o0.amt : 0;   // فاتورة اتسجلت بالإجمالي وبيكتب بنودها دلوقتي
-  $('#main').innerHTML = `<div class="cust"><b>${esc(name)}<small class="lp">${GT ? '📦 أخدت منه شغل' : CU ? '🧾 فاتورة' : ret ? '↩️ مرتجع شراء' : '🧾 فاتورة شراء'}${o0 ? (tot0 ? ' — اكتب بنودها' : ' — تعديل') : ''}</small></b>${v ? `<div><span>${supWord(v.bal)}</span>${v.bal ? `<b class="money">${fmt(v.bal)}</b>` : ''}</div>` : c ? `<div><span>${c.bal < 0 ? 'له عندنا' : 'عليه'}</span>${c.bal ? `<b class="money${c.bal < 0 ? ' neg' : ''}">${fmt(c.bal)}</b>` : ''}</div>` : ''}</div>
+  const tot0 = o0 && (k === 'inv' ? !invHasLn(o0) : cpTot(o0)) ? o0.amt : 0;   // فاتورة اتسجلت بالإجمالي وبيكتب بنودها دلوقتي
+  $('#main').innerHTML = `<div class="cust"><b>${esc(name)}<small class="lp">${GT ? '📦 أخدت منه شغل' : CU ? '🧾 فاتورة' : ret ? '↩️ مرتجع شراء' : '🧾 فاتورة شراء'}${o0 ? (tot0 ? GT ? ' — اكتب أصنافه' : ' — اكتب بنودها' : ' — تعديل') : ''}</small></b>${v ? `<div><span>${supWord(v.bal)}</span>${v.bal ? `<b class="money">${fmt(v.bal)}</b>` : ''}</div>` : c ? `<div><span>${c.bal < 0 ? 'له عندنا' : 'عليه'}</span>${c.bal ? `<b class="money${c.bal < 0 ? ' neg' : ''}">${fmt(c.bal)}</b>` : ''}</div>` : ''}</div>
     <div class="sdh"><span>الصنف</span><span>الوحدة</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span><span></span></div>
     <div id="sdL"></div>
     ${datePick('sdD', o0 ? dayOf(o0.ts) : today())}
@@ -1575,7 +1578,7 @@ function drawPay() {
   const btns = () => {
     $('#pyBtns').innerHTML = pyTab === 'pay'
       ? `${['cash', 'tr'].map(m => `<button class="big b-${m}" data-m="${m}" type="button">${M_BTN[m]}</button>`).join('')}<p class="hint">دوسة على الزرار بتحفظ على طول</p>${c.old ? '' : '<button class="big b-give" id="coOk" type="button">💸 اديته فلوس (من اللي معاك)</button>'}`
-      : pyTab === 'rt' ? `<input class="inp2 rt" id="rtN" autocomplete="off" placeholder="ملاحظة: ${c.old ? 'مرتجع إيه أو شغل إيه' : 'مرتجع إيه'}"><button class="big b-rt" id="rtOk" type="button">↩️ سجّل ${c.old ? '' : 'مرتجع '}(بيتخصم من حسابه)</button><p class="hint">بيتخصم من حساب العميل بس. ملوش دعوة بالكاش اللي معاك.</p>${c.old ? '' : '<button class="big b-got" id="cpGo" type="button">📦 أخدت منه شغل (اكتب الأصناف)</button>'}`
+      : pyTab === 'rt' ? `<input class="inp2 rt" id="rtN" autocomplete="off" placeholder="ملاحظة: مرتجع إيه أو شغل إيه"><button class="big b-rt" id="rtOk" type="button">↩️ سجّل ${c.old ? '' : 'مرتجع '}(بيتخصم من حسابه)</button><p class="hint">بيتخصم من حساب العميل بس. ملوش دعوة بالكاش اللي معاك.</p>${c.old ? '' : '<button class="big b-got" id="cpOk" type="button">📦 أخدت منه شغل (بالإجمالي)</button><button class="more" id="cpGo" type="button" style="margin-top:8px">📝 أو اكتب أصناف الشغل</button>'}`
       : `<button class="big b-again" id="invOk" type="button">🧾 سجّل بالإجمالي</button><button class="big b-sdi" id="invLn" type="button">📝 اكتب البنود</button><p class="hint">بالإجمالي: اكتب المبلغ فوق ومصطفى بيكتب البنود من عنده. أو اكتب البنود بنفسك وتدخل حساباته ببنودها.</p>`;
     $$('#pyBtns .big[data-m]').forEach(b => {
       b.addEventListener('mousedown', e => e.preventDefault());   // علشان الكيبورد ميقفلش ويتحرك الزرار قبل الدوسة
@@ -1584,6 +1587,7 @@ function drawPay() {
     if ($('#invOk')) { $('#invOk').addEventListener('mousedown', e => e.preventDefault()); $('#invOk').onclick = () => saveInv(c); }
     if ($('#invLn')) $('#invLn').onclick = () => nav('ci/' + c.id);
     if ($('#rtOk')) $('#rtOk').onclick = () => saveRt(c);
+    if ($('#cpOk')) { $('#cpOk').addEventListener('mousedown', e => e.preventDefault()); $('#cpOk').onclick = () => saveGot(c); }
     if ($('#cpGo')) $('#cpGo').onclick = () => nav('cg/' + c.id);
     if ($('#coOk')) { $('#coOk').addEventListener('mousedown', e => e.preventDefault()); $('#coOk').onclick = () => saveGave(c); }
   };
@@ -1641,6 +1645,19 @@ async function saveGave(c) {
   save(); sync();
   savedHere(`✔ اتسجل: اديته ${fmt(amt)} — اتحسبت عليه`);
 }
+/* «أخدت منه شغل» بالإجمالي: المبلغ والملاحظة (اختياري) وبس. الأصناف لو حب من «أو اكتب أصناف الشغل» أو من التعديل بعدين */
+async function saveGot(c) {
+  if (Date.now() - lastSave < 700) return;
+  const amt = amtOf($('#amt')), note = $('#rtN').value.trim().replace(/\s+/g, ' '), day = dateOf('pyD');
+  if (!(amt > 0)) { toast('اكتب المبلغ الأول'); $('#amt').focus(); return; }
+  lastSave = Date.now();
+  if (custOps(c.id, aliases()).some(o => o.t === 'cp' && o.amt === amt && dayOf(o.ts) === day) && !(await ask(`انت مسجل شغل منه بنفس المبلغ (${fmt(amt)}) في نفس اليوم. ده شغل تاني؟`, 'أيوه، شغل تاني', 'لأ، ده نفسه'))) { lastSave = 0; return; }
+  const now = nowS(), o = {id: newId(), t: 'cp', cid: c.id, cname: c.name, newc: !!c.nw, amt, lines: cpLines(amt, note), ts: tsOnDay(day), cr: now, upd: now, del: false};
+  S.ops[o.id] = o;
+  save(); sync();
+  if ($('#rtN')) $('#rtN').value = '';
+  savedHere(`✔ اتسجل شغل ${fmt(amt)} — نزل من حسابه`);
+}
 async function saveRt(c) {
   if (Date.now() - lastSave < 700) return;
   const amt = amtOf($('#amt')), note = $('#rtN').value.trim().replace(/\s+/g, ' ');
@@ -1671,12 +1688,12 @@ async function saveInv(c) {
 }
 
 /* ---------- تعديل أي حركة بسهولة (نافذة من تحت): المبلغ والنوع والاسم، أو مسحها ---------- */
-const EDIT_TITLE = {co: 'اديته فلوس', rt: 'مرتجع / شغل', pay: 'دفعة عميل', inv: 'فاتورة (إجمالي)', exp: 'مصروف', spay: 'دفعة لمورد', hand: 'تسليم كاش لمصطفى', cs: 'بيع كاش من المصنع'};
+const EDIT_TITLE = {cp: 'أخدت منه شغل', co: 'اديته فلوس', rt: 'مرتجع / شغل', pay: 'دفعة عميل', inv: 'فاتورة (إجمالي)', exp: 'مصروف', spay: 'دفعة لمورد', hand: 'تسليم كاش لمصطفى', cs: 'بيع كاش من المصنع'};
 function editSheet(o) {
   if (!o || o.del) return;
   if (isSupDoc(o)) return nav(`vd/${supIdOf(o) || o.sid || '-'}/${o.t}/${o.id}`);   // فاتورة/مرتجع المورد بيتعدّلوا في نفس شاشة البنود
   const ciPath = () => `${o.t === 'cp' ? 'cg' : 'ci'}/${aliases()[o.cid] || o.cid}/${o.id}`;
-  if (o.t === 'cp') return nav(ciPath());
+  if (o.t === 'cp' && !cpTot(o)) return nav(ciPath());
   if (invHasLn(o) && !lnByM(o)) return nav(ciPath());   // فاتورة العميل ببنودها: نفس الشاشة
   /* التعديل والمسح في أي وقت (بطلب صاحب المشروع)، حتى بعد ما مصطفى ينقلها: التعديل بيتطبق عنده لوحده وبيوصله إشعار */
   const s = opState(o);
@@ -1690,6 +1707,7 @@ function editSheet(o) {
     <label class="amt sm" for="eA" style="margin-top:6px"><input id="eA" type="text" inputmode="decimal" autocomplete="off" value="${fmt(o.amt)}"><em>جنيه</em></label>
     ${isCustOp(o) || o.t === 'cs' || o.t === 'exp' || o.t === 'spay' || o.t === 'hand' ? datePick('eD', dayOf(o.ts)) : ''}
     ${o.t === 'rt' ? `<input class="inp2 rt" id="eRt" autocomplete="off" placeholder="ملاحظة: مرتجع إيه أو شغل إيه" value="${esc(o.note || '')}">` : ''}
+    ${o.t === 'cp' ? `<input class="inp2 rt" id="eGt" autocomplete="off" placeholder="ملاحظة: شغل إيه (اختياري)" value="${esc(o.lines[0].name === TOT_NM ? '' : o.lines[0].name)}"><button class="big b-sdi" id="eLn" type="button" style="margin-top:10px">📝 اكتب أصنافه</button>` : ''}
     ${o.t === 'pay' || o.t === 'cs' ? `<div class="seg" id="eM" style="--n:2;margin-top:10px">${['cash', 'tr'].map(k => `<button type="button" data-m="${k}" class="${k === m || (k === 'tr' && m !== 'cash') ? 'on' : ''}">${{cash: 'فلوس معايا', tr: 'تحويل لمصطفى'}[k]}</button>`).join('')}</div>` : ''}
     ${o.t === 'exp' ? `<label class="wh" for="eNt">المصروف ده إيه؟</label><input class="inp2 exp" id="eNt" autocomplete="off" placeholder="اكتب المصروف" value="${esc(o.cat + (o.note ? ' — ' + o.note : ''))}" style="margin-top:6px">${expPlacePicker('ePl')}` : ''}
     ${o.t === 'inv' ? (lnByM(o) ? '<div class="note dn" style="margin:10px 0 0">📝 مصطفى كتب بنودها في الحسابات</div>' : '<button class="big b-sdi" id="eLn" type="button" style="margin-top:10px">📝 اكتب بنودها</button>') : ''}
@@ -1712,6 +1730,7 @@ function editSheet(o) {
     if (o.t === 'rt') { ch.note = $('#eRt').value.trim().replace(/\s+/g, ' '); if (!ch.note) return toast('اكتب الملاحظة'); }
     if (o.t === 'cs') { ch.buyer = $('#eN').value.trim().replace(/\s+/g, ' '); if (!ch.buyer) return toast('اكتب اسم المشتري'); }
     if (o.t === 'spay') { ch.sname = $('#eN').value.trim().replace(/\s+/g, ' '); if (!ch.sname) return toast('اكتب اسم المورد'); if (norm(ch.sname) !== norm(o.sname)) ch.sid = supByName().get(norm(ch.sname)) || ''; }
+    if (o.t === 'cp') { const l = cpLines(amt, $('#eGt').value.trim().replace(/\s+/g, ' ')); if (l[0].name !== o.lines[0].name || amt !== o.amt) ch.lines = l; }
     if (Object.keys(ch).every(k => (o[k] ?? '') === ch[k])) return closeModal();
     Object.assign(o, ch); bump(o); save(); sync(); closeModal(); toast('اتعدّلت ✔'); refresh();
   };

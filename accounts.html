@@ -2747,6 +2747,8 @@ const isCustE = e => { const p = e && e.party && P.get(e.party); return !!p && p
 const isBuy = e => e.kind === 'pur' || e.kind === 'rpur';
 const isGot = e => isBuy(e) && isCustE(e), isGave = e => e.kind === 'ppay' && isCustE(e);
 const GOT = 'أخدنا شغل: ', GAVE = 'دفعة من المصنع';   // في الكشف (عند مصطفى وعند العميل). تطبيق أحمد بيعرف أصناف الشغل من GOT (gotItems في market.html)
+/* شغل بالإجمالي من غير أصناف (عند أحمد بطلبه 1/1/2027): سطر واحد «وحدة × 1» (cpTot في market.html). في الكشف من غير كمية وسعر، وسعره مش «آخر سعر» للصنف */
+const isGotTot = e => isGot(e) && (e.lines || []).length === 1 && e.lines[0].unit === 'وحدة' && +e.lines[0].qty === 1;
 const isPtnCust = pid => db.ivps.some(v => !v.del && v.mode === 'k' && ptnParts(v).some(x => x.party === pid));
 const canGot = p => p.sec !== 'sup' && !p.noTot && !isPtnCust(p.id);
 const METHODS = ['نقدي', 'تحويل', 'شيك'];
@@ -3534,8 +3536,8 @@ function ledgerTable(p) {
 function rowsOf(e) {
   const ref = '';
   if (isDoc(e)) {
-    const up = e.kind === 'inv' || e.kind === 'rpur', got = isGot(e), ret = isRet(e) || got;   // up = بيتحط في المدين. شغل أخدناه من عميل: سطره زي المرتجع (بينقّص) ومكتوب عليه GOT
-    const out = (e.lines || []).map((l, li) => ({li, date: e.date, desc: (got && e.kind === 'pur' ? GOT : ret ? 'مرتجع: ' : '') + l.name, ref, qty: `${fmtQ(l.qty)} ${l.unit}`, price: l.price, dr: up ? lineTot(l) : 0, cr: up ? 0 : lineTot(l), ret}));
+    const up = e.kind === 'inv' || e.kind === 'rpur', got = isGot(e), tot = got && isGotTot(e), ret = isRet(e) || got;   // up = بيتحط في المدين. شغل أخدناه من عميل: سطره زي المرتجع (بينقّص) ومكتوب عليه GOT
+    const out = (e.lines || []).map((l, li) => ({li, date: e.date, desc: (got && e.kind === 'pur' ? GOT : ret ? 'مرتجع: ' : '') + l.name, ref, qty: tot ? '' : `${fmtQ(l.qty)} ${l.unit}`, price: tot ? 0 : l.price, dr: up ? lineTot(l) : 0, cr: up ? 0 : lineTot(l), ret}));
     if (e.disc) out.push({date: e.date, desc: 'خصم', ref, dr: up ? 0 : e.disc, cr: up ? e.disc : 0, ret});
     return out;
   }
@@ -9856,7 +9858,7 @@ function mkNtBox() {
   const al = mkAlias();
   const row = ({o, k}) => {
     const pid = mkPid(o, al), nm = pid ? P.get(pid).name : isSupO(o) ? o.sname : o.cname, tt = o.t === 'inv' ? 'فاتورة' : mkSdTxt(o), s = mkSt(o.id), rec = mkRec(o), dup = k === 'wait' && pid && !rec && mkDupOf(o, pid);
-    const ls = mkDocLines(o).map(l => `${l.name} ${fmtQ(l.qty)} ${l.unit} × ${fmtP(l.price)}`).join('، ');
+    const l0 = mkDocLines(o), ls = o.t === 'cp' && l0.length === 1 && l0[0].unit === 'وحدة' && l0[0].qty === 1 ? l0[0].name : l0.map(l => `${l.name} ${fmtQ(l.qty)} ${l.unit} × ${fmtP(l.price)}`).join('، ');
     const w = k === 'new' && o.t === 'cp' ? 'أخد منه شغل، ونزل من حسابه' : k === 'new' ? `سجّل ${tt} ودخلت حسابه` : k === 'del' ? `مسح ${tt}${rec && rec.del ? ' واتشالت من حسابه' : ' — امسحها من حسابه بإيدك'}` : k === 'edit' ? (s && s.dv !== o.upd ? `عدّل ${tt} — انت كنت عدّلتها، ظبطها بإيدك` : `عدّل ${tt} واتعدّلت في حسابه`)
       : `${tt} مدخلتش لوحدها: ${isLocked(isoOf(o.ts)) ? 'الفترة مقفولة' : dup ? (o.t === 'cp' ? '🔁 مسجّل شغل منه بنفس المبلغ في نفس اليوم' : '🔁 عندك فاتورة بنفس المبلغ في نفس اليوم') : pid && !rec && o.t === 'cp' && isPtnCust(pid) ? 'ده عميل شراكة، فشغله مش هيبان في حساب الشريك' : pid ? 'كنت شلتها من حسابه' : isSupO(o) ? 'المورد مش في حساباتك' : 'العميل مش في حساباتك'}`;
     return `<div class="mqg${k === 'wait' ? ' dec' : ''}" data-nt="${esc(o.id)}" role="button" tabindex="0">${mkHead(o.t === 'srt' ? '↩' : o.t === 'cp' ? '📦' : '🧾', k === 'wait' || k === 'del' ? 'r' : 'y', esc(nm), `${esc(w)} · ${mkWhen(o)}${ls ? '<br>' + esc(ls) : ''}`, o.amt)}${k === 'wait' ? `<div class="mqbs"><button class="mqb1" data-sdin="${esc(o.id)}" type="button">${dup ? 'دخّلها برضه' : 'دخّلها'}</button><button class="mqb2" data-sdig="${esc(o.id)}" type="button">${dup ? 'دي نفسها، تجاهلها' : 'تجاهلها'}</button></div>` : ''}</div>`;

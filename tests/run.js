@@ -4082,7 +4082,7 @@ const T0 = Date.now();
 
       /* أحمد: أخدت منه شغل بـ 30,000 */
       await M.evaluate(id => { pyTab = 'rt'; nav('p/' + id); }, cid); await M.settle(200);
-      eq('تبويب مرتجع/شغل: المرتجع زي الأول، وتحته «أخدت منه شغل»', await M.evaluate(() => [$$('#pyT button').length, $('#rtOk').textContent, $('#cpGo').textContent]), [3, '↩️ سجّل مرتجع (بيتخصم من حسابه)', '📦 أخدت منه شغل (اكتب الأصناف)']);
+      eq('تبويب مرتجع/شغل: المرتجع زي الأول، وتحته «أخدت منه شغل» بالإجمالي، والأصناف اختياري', await M.evaluate(() => [$$('#pyT button').length, $('#rtOk').textContent, $('#cpOk').textContent, $('#cpGo').textContent]), [3, '↩️ سجّل مرتجع (بيتخصم من حسابه)', '📦 أخدت منه شغل (بالإجمالي)', '📝 أو اكتب أصناف الشغل']);
       await M.click('#cpGo'); await M.settle(200);
       const ln = (i, n, q, p) => M.evaluate(([i, n, q, p]) => { const li = $$('#sdL .sdi')[i]; [['name', n], ['qty', q], ['price', p]].forEach(([f, v]) => { const el = li.querySelector(`[data-f=${f}]`); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }); li.querySelector('[data-f=unit]').value = 'لفة'; }, [i, n, q, p]);
       await ln(0, 'خرطوم جاهز تجربة', '100', '200'); await ln(1, 'كشاف تجربة', '20', '500');
@@ -4147,6 +4147,30 @@ const T0 = Date.now();
       await sync2(); await A.evaluate(() => renderMkt()); await A.settle(200);
       eq('نفس المبلغ في نفس اليوم متسجل بإيد مصطفى: بيستنى «دخّلها برضه / دي نفسها»', await A.evaluate(i => [mkState(mkDb().ops[i]), $('#mqNt').textContent.includes('مسجّل شغل منه بنفس المبلغ'), $(`#mqNt [data-sdig="${i}"]`).textContent], dp), ['new', true, 'دي نفسها، تجاهلها']);
       await A.click(`#mqNt [data-sdig="${dp}"]`); await A.settle(200); await A.evaluate(i => { const e = E.get(i); e.del = true; e.delAt = nowS(); touch(e); saveDB(); }, man); await sync2();
+
+      /* بالإجمالي من غير أصناف (بطلبه 1/1/2027): الطريقة العادية عند أحمد */
+      const G0 = await books(), g0 = await mine();
+      await M.evaluate(id => { pyTab = 'rt'; nav('p/' + id); }, cid); await M.settle(200);
+      await M.click('#cpOk'); const ask0 = await M.textContent('#toast');
+      await M.fill('#amt', '4500'); await M.fill('#rtN', 'سلك تجربة'); await M.click('#cpOk'); await M.settle(300);
+      const gt = await M.evaluate(() => liveOps().filter(o => o.t === 'cp').sort((a, b) => b.cr - a.cr)[0]);
+      eq('شغل بالإجمالي: المبلغ وملاحظة بس، نزل من حسابه والكاش زي ما هو، وفضل في نفس الصفحة', [ask0, await M.textContent('#toast'), gt.amt, ...(await mine()).map((v, i) => v - g0[i]), await M.evaluate(() => [scr.v, $('#amt').value, $('#rtN').value, $('#tdy .row b').textContent])], ['اكتب المبلغ الأول', '✔ اتسجل شغل 4,500 — نزل من حسابه', 450000, -450000, 0, ['pay', '', '', 'أخدت منه شغل — سلك تجربة']]);
+      await M.evaluate(() => { lastSave = 0; });   // حماية الدوستين ورا بعض (0.7 ثانية)
+      await M.fill('#amt', '4500'); await M.click('#cpOk'); await M.settle(200);
+      eq('نفس المبلغ في نفس اليوم: بيسأل «ده شغل تاني؟»', await M.evaluate(() => $('#modal').textContent.includes('ده شغل تاني؟')), true);
+      await M.click('#aN'); await M.settle(200); await sync2();
+      const G1 = await books();
+      eq('دخل الحسابات لوحده مشتريات مش خصم، وفي الكشف «أخدنا شغل: سلك تجربة» من غير كمية ولا سعر', [G1.bal - G0.bal, G1.purch - G0.purch, G1.sales - G0.sales, G1.buy - G0.buy, await A.evaluate(([i, id]) => { const r = stmtData(id, '', '').rows.find(r => r.e.id === 'e_mk_' + i); return [r.desc, r.qty, r.price, r.pd, mkNtList().some(x => x.o.id === i)]; }, [gt.id, cid])], [-450000, 450000, 0, 450000, ['أخدنا شغل: سلك تجربة', '', 0, 450000, true]]);
+      eq('تليجرام بالإجمالي والملاحظة، ومش بيتقترح كصنف بسعر', [tgTexts().some(t => t.includes('أخد شغل من عميل شغل تجربة بـ 4,500 — سلك تجربة')), await M.evaluate(id => gotItems(id).some(x => x.name === 'سلك تجربة'), cid)], [true, false]);
+      await M.evaluate(i => editSheet(S.ops[i]), gt.id); await M.settle(200);
+      eq('تعديله نافذة صغيرة (المبلغ والملاحظة)، وفيها «اكتب أصنافه»', await M.evaluate(() => [scr.v, $('#eGt').value, $('#eLn').textContent]), ['pay', 'سلك تجربة', '📝 اكتب أصنافه']);
+      await M.fill('#eA', '5000'); await M.fill('#eGt', ''); await M.click('#eOk'); await M.settle(300); await sync2();
+      eq('التعديل وصل الحسابات، ومن غير ملاحظة بيتكتب «بالإجمالي»', [(await books()).bal - G0.bal, await A.evaluate(i => E.get('e_mk_' + i).lines[0].name, gt.id)], [-500000, 'بالإجمالي']);
+      await M.evaluate(i => editSheet(S.ops[i]), gt.id); await M.settle(200); await M.click('#eLn'); await M.settle(300);
+      eq('«اكتب أصنافه»: شاشة الأصناف فاضية ومكتوب الإجمالي القديم', await M.evaluate(() => [scr.v, scr.k, $('#sdL [data-f=name]').value, $('#main').textContent.includes('كنت كاتب إجماليها 5,000')]), ['cdoc', 'cp', '', true]);
+      await ln(0, 'سلك 2 مم تجربة', '5', '1000'); await M.click('#sdOk'); await M.settle(300); await sync2();
+      eq('بقى بأصنافه في الحسابات بنفس الإجمالي', [(await books()).bal - G0.bal, await A.evaluate(i => { const e = E.get('e_mk_' + i); return [e.lines[0].name, +e.lines[0].qty, rowsOf(e)[0].qty]; }, gt.id)], [-500000, ['سلك 2 مم تجربة', 5, '5 لفة']]);
+      await M.evaluate(i => { S.ops[i].del = true; bump(S.ops[i]); save(); }, gt.id); await sync2();
 
       /* مصطفى من صفحة العميل: نفس الحركتين */
       await A.evaluate(id => { go('p/' + id); }, cid); await A.settle(300);

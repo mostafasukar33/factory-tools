@@ -38,6 +38,7 @@ module.exports = async function stats(device, unlock, eq) {
     doc('sup3', 'pur', 20, [{name: 'خامة سابك بيور', unit: 'كيلو', qty: 100, price: 6100}]); doc('sup2', 'pur', 1, [{name: 'نحاس أحمر', unit: 'كيلو', qty: 5, price: 45000}]); doc('sup3', 'pur', 15, [{name: 'صبغة تجربة', unit: 'كيلو', qty: 10, price: 10000}]); doc('sup3', 'pur', 4, [{name: 'صبغة تجربة', unit: 'كيلو', qty: 10, price: 10100}]);   // النحاس غلي 7% والصبغة 1% بس
     doc('mkt1', 'inv', 10, [{name: I[0][0], unit: I[0][1], qty: 3, price: 61000}]);
     doc('mkt99', 'inv', 3, [L(0, 900)]);
+    doc('mkt3', 'pur', 2, [{name: 'شغل من عميل تجربة', unit: 'لفة', qty: 40, price: 21000}]); db.entries.push(Object.assign({id: 'e_stgv', party: 'mkt3', kind: 'ppay', date: back(1), dr: 333300, cr: 0, amt: 333300, vault: 'v_mkt', note: ''}, base));   // أخدنا منه شغل واديناه فلوس (1/1/2027)
     let j = 0; const T = (type, cat, d, amt, note, o) => db.txs.push(Object.assign({id: 't_st' + j++, type, cat, date: back(d), amt, note, vault: 'v_main', to: ''}, base, o));
     const ce = catsL('exp').map(c => c.id);
     for (let d = 400; d >= 0; d -= 4) { T('exp', ce[d / 4 % ce.length], d, 45000 + d * 111, d % 3 ? '' : 'ملاحظة تجربة ' + d); if (d % 20 === 0) T('inc', 'c_inc1', d, 230000 + d, 'بيع كاش'); if (d % 28 === 0) { T('exp', 'c_psal', d, 300000, 'مرتب', {pt: 'pa'}); T('exp', 'c_pdraw', d, 80000, '', {pt: 'pb'}); T('exp', ce[0], d, 500000, 'قسط جمعية تجربة'); } }
@@ -61,7 +62,7 @@ module.exports = async function stats(device, unlock, eq) {
   await B.fill('#pinI', pin); await B.click('#pinG'); await B.waitForSelector('.hero');
   /* نفس أرقام الحسابات بالقرش: فترات مختلفة */
   const want = await A.evaluate(() => { const t = todayISO(), R = [[t, t], [weekStart(t), t], [t.slice(0, 8) + '01', t], [t.slice(0, 4) + '-01-01', t], [addDays(t, -200), addDays(t, -33)], ['2000-01-01', t]];
-    return R.map(([f, z]) => { const p = profitOf(f, z), m = fbMoves(f, z).R; let col = 0, paid = 0; db.entries.forEach(e => { const q = P.get(e.party); if (e.del || q.noTot || e.date < f || e.date > z) return; if (e.kind === 'pay') col += e.amt; if (e.kind === 'ppay') paid += e.amt; });
+    return R.map(([f, z]) => { const p = profitOf(f, z), m = fbMoves(f, z).R; let col = 0, paid = 0; db.entries.forEach(e => { const q = P.get(e.party); if (e.del || q.noTot || e.date < f || e.date > z) return; if (e.kind === 'pay') col += e.amt; if (e.kind === 'ppay' && q.sec === 'sup') paid += e.amt; });
       return [f, z, [p.sales, p.cs, p.purch, p.exp, p.inc, p.sal, p.draw, p.net, col, paid, fbSum(m, x => x.dir === 'in'), fbSum(m, x => x.dir === 'out')]]; }); });
   for (const [f, z, w] of want) eq(`الإحصائيات = الحسابات بالقرش (${f} ← ${z})`, await B.evaluate(([f, z]) => { const a = St.agg(f, z); return [a.sales, a.cs, a.purch, a.exp, a.inc, a.sal, a.draw, a.net, a.col, a.paid, a.cin, a.cout]; }, [f, z]), w);
   eq('المتأخرين في الدفع = نفس قايمة الحسابات', await B.evaluate(() => St.people().filter(p => p.late).map(p => p.name).sort()), await A.evaluate(() => lateParties().map(p => p.name).sort()));
@@ -105,8 +106,9 @@ module.exports = async function stats(device, unlock, eq) {
   eq('كل شهر لوحده لكل عميل ومورد = الحسابات بالقرش', await B.evaluate(() => St.D.parties.map((p, i) => [p[0], [...St.party(i).M].map(([m, o]) => [m, o.s, o.c, o.end])])), await A.evaluate(() => db.parties.filter(p => !p.noTot).map(p => {
     const s = p.sec === 'sup', g = s ? -1 : 1, l = partyEntries(p.id).filter(e => e.kind !== 'open'), out = []; if (!l.length) return [p.name, out];
     const next = m => addDays(m + '-01', 32).slice(0, 7); let m = l.map(e => e.date).sort()[0].slice(0, 7);
-    for (; m <= todayISO().slice(0, 7); m = next(m)) { const q = l.filter(e => e.date.slice(0, 7) === m), pay = q.filter(e => e.kind === (s ? 'ppay' : 'pay')).reduce((n, e) => n + e.amt, 0), all = q.reduce((n, e) => n + (e.dr || 0) - (e.cr || 0), 0) * g; out.unshift([m, all + pay, pay, g * balance(p.id, next(m) + '-01')]); }
+    for (; m <= todayISO().slice(0, 7); m = next(m)) { const q = l.filter(e => e.date.slice(0, 7) === m), pay = q.filter(e => e.kind === (s ? 'ppay' : 'pay')).reduce((n, e) => n + e.amt, 0), all = q.filter(e => !isGot(e) && !isGave(e)).reduce((n, e) => n + (e.dr || 0) - (e.cr || 0), 0) * g; out.unshift([m, all + pay, pay, g * balance(p.id, next(m) + '-01')]); }
     return [p.name, out]; })));
+  eq('عميل أخدنا منه شغل واديناه فلوس: كل واحدة لوحدها، مش مبيعات ولا تحصيل', await B.evaluate(() => { const T = St.party(St.D.parties.findIndex(p => p[0].startsWith('مؤسسة تجربة'))), s = k => [...T.M.values()].reduce((n, o) => n + o[k], 0); return [s('got'), s('gave')]; }), [840000, 333300]);
   eq('عمر الدين: مجموعه = الرصيد', await B.evaluate(() => St.D.parties.map((p, i) => St.party(i)).filter(T => T.age.reduce((a, b) => a + b, 0) !== Math.max(0, T.bal)).length), 0);
   /* محتاج متابعة، أولوية التحصيل، ديون العملاء من إمتى، زاد وقلّ */
   const vals = (h, s = '#m') => B.evaluate(([h, s]) => { const b = [...document.querySelectorAll(s + ' .box')].find(x => x.querySelector('h2').textContent === h); return b && [...b.querySelectorAll('.rw')].map(r => [r.querySelector('span').firstChild.textContent, Math.round(+r.querySelector(':scope>.n').textContent.replace(/,/g, '') * 100) / 100]); }, [h, s]);
@@ -121,6 +123,7 @@ module.exports = async function stats(device, unlock, eq) {
   await tab('sales'); await B.click('[data-a="per:month"]');
   eq('أصناف زادت وقلّت: مجموع الفروق = فرق المبيعات بالأصناف', await B.evaluate(() => { const R = St.range(), s = (f, t) => [...St.agg(f, t).item.values()].reduce((n, x) => n + x.v, 0); return Math.round(s(R.f, R.t) - s(R.pf, R.pt)) / 100; }), Math.round((await vals('أصناف بيعها زاد أو قلّ')).reduce((n, x) => n + x[1], 0) * 100) / 100);
   await B.click('[data-a="per:year"]');
+  if (await B.evaluate(() => St.D.day.slice(5) < '01-31')) await B.click('.per [data-a="step:-1"]');   // أول السنة: لسه مفيش فواتير كفاية في السنة الجديدة، فالسنة اللي فاتت
   /* البحث: من غير همزات، والعميل والمورد */
   const find = async (q, w) => { await B.click('#bFind'); await B.fill('#fI', q); await B.waitForFunction(w => document.querySelector('#fR .rw span')?.firstChild.data === w, w); };
   const back = async () => { const h = await B.textContent('#shT'); await B.click('#sh [data-a=back]'); await B.waitForFunction(h => !document.querySelector('#sh.on') || document.querySelector('#shT').textContent !== h, h); };

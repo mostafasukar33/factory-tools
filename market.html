@@ -217,7 +217,9 @@ html[data-theme=dark] .seg button.on{background:#3a352a;color:var(--ink)}
 .inp2.rt{border:2px solid var(--gold-d)}
 #pyT button.rt.on{color:var(--gold-d)}html[data-theme=dark] #pyT button.rt.on{color:var(--gold-d)}
 #pyT button{white-space:nowrap}
-.row.t-rt .a .money{color:var(--gold-d)}
+.row.t-rt .a .money,.row.t-cp .a .money{color:var(--gold-d)}
+.b-give{background:var(--card);color:var(--red);border:1.5px solid var(--red)}.b-got{background:var(--gold-l);color:var(--gold-d);border:1.5px solid var(--gold)}
+#pyBtns .b-give,#pyBtns .b-got{margin-top:18px}
 html[data-theme=dark] .b-cash{color:#0b1a10}
 .b-again{background:var(--bar);color:#fff}
 html[data-theme=dark] .b-again{background:#34312a}
@@ -606,7 +608,10 @@ const cntOf = d => Object.values(S.ops).filter(o => o.t === 'cnt' && !o.del && o
 const payOps = () => liveOps().filter(o => o.t === 'pay');
 /* حركات العميل: دفعات + فواتير (فاتورة = إجمالي بس، ومصطفى هو اللي بيكتب بنودها) */
 /* حركات العملاء: دفعة / فاتورة / مرتجع أو شغل (rt: مبلغ + ملاحظة بيتخصم من حساب العميل، ملوش دعوة بالكاش) */
-const isCustOp = o => o.t === 'pay' || o.t === 'inv' || o.t === 'rt';
+/* cp = «أخدت منه شغل» ببنوده (بينزل من اللي عليه ويتحسب مشتريات عند مصطفى)، وco = «اديته فلوس» كاش من اللي معاه (بيتحسب على العميل، مش مصروف). بطلب مصطفى 1/1/2027:
+   كله جوه حساب العميل من غير حساب مورد. عميل الشراكة (c.old من الحسابات) بيفضل «مرتجع/شغل» القديم بس */
+const isCustOp = o => o.t === 'pay' || o.t === 'inv' || o.t === 'rt' || o.t === 'cp' || o.t === 'co';
+const GOT = 'أخدنا شغل: ';   // أول كلام سطر الشغل في كشف الحسابات (نفس GOT في accounts.html)
 /* فاتورة العميل ببنودها (بطلبه 26/11/2026): أحمد بيختار «بالإجمالي» (مصطفى بيكتب البنود) أو «ببنودها» (lines زي فاتورة المورد).
    lnByM = مصطفى كتب أو عدّل بنودها في الحسابات (st.ln من الحسابات): اللي كتب البنود الأول هو اللي بيتعتمد، فالتعديل من عنده */
 const invHasLn = o => o.t === 'inv' && Array.isArray(o.lines) && o.lines.length > 0;
@@ -615,11 +620,11 @@ const custAll = () => liveOps().filter(isCustOp);
 function customers() {
   const al = aliases(), m = new Map();
   /* lp = تاريخ آخر دفعة في الحسابات، want = مصطفى عاوزه يحصّل منه {amt, at, note} (الاتنين بييجوا مع رصيد العميل) */
-  Object.values(S.cust).forEach(c => { if (!c.del) m.set(c.id, {id: c.id, name: c.name, bal: c.bal || 0, lim: c.lim || '', lp: c.lp || '', avg: c.avg || 0, want: c.want && c.want.amt > 0 ? c.want : null, st: Array.isArray(c.s) ? {s: c.s, sf: c.sf || '', so: c.so || 0} : null}); });
+  Object.values(S.cust).forEach(c => { if (!c.del) m.set(c.id, {id: c.id, name: c.name, bal: c.bal || 0, lim: c.lim || '', lp: c.lp || '', avg: c.avg || 0, old: !!c.old, want: c.want && c.want.amt > 0 ? c.want : null, st: Array.isArray(c.s) ? {s: c.s, sf: c.sf || '', so: c.so || 0} : null}); });
   S.newc.forEach(c => { if (!al[c.id] && !m.has(c.id)) m.set(c.id, {id: c.id, name: c.name, bal: 0, nw: true}); });
   custAll().forEach(o => { const id = al[o.cid] || o.cid; if (!m.has(id)) m.set(id, {id, name: o.cname, bal: 0, nw: id.startsWith('n_')}); });
   /* الصافي = رصيده في الحسابات + الفواتير اللي اتسجلت هنا − الدفعات والمرتجع/الشغل اللي اتسجلوا هنا، لسه متنقلتش (واللي مصطفى شالها من الحسابات مبتتحسبش) */
-  custAll().forEach(o => { if (!['done', 'rm'].includes(opState(o))) { const c = m.get(al[o.cid] || o.cid); if (c) c.bal += o.t === 'inv' ? o.amt : -o.amt; } });
+  custAll().forEach(o => { if (!['done', 'rm'].includes(opState(o))) { const c = m.get(al[o.cid] || o.cid); if (c) c.bal += o.t === 'inv' || o.t === 'co' ? o.amt : -o.amt; } });
   /* آخر دفعة = الأحدث بين اللي في الحسابات واللي سجّلها الشريك هنا */
   custAll().forEach(o => { if (o.t !== 'pay' || opState(o) === 'rm') return; const c = m.get(al[o.cid] || o.cid), d = dayOf(o.ts); if (c && d > (c.lp || '')) c.lp = d; });
   return m;
@@ -673,12 +678,12 @@ function suppliers() {
 /* اللي معايا كاش دلوقتي = كاش حصّلته − مصروفات − دفعات موردين − كاش سلمته لمصطفى (التحويلات مش على الشريك) */
 /* بيع كاش اتحوّل لمصطفى على طول (m: 'tr'). القديم من غير m = كاش مع الشريك */
 const csTr = o => o.t === 'cs' && o.m === 'tr';
-const cashSign = o => o.t === 'pay' ? (o.m === 'cash' ? 1 : 0) : o.t === 'cs' ? (csTr(o) ? 0 : 1) :o.t === 'inv' || o.t === 'rt' || isSupDoc(o) ? 0 : -1;
+const cashSign = o => o.t === 'pay' ? (o.m === 'cash' ? 1 : 0) : o.t === 'cs' ? (csTr(o) ? 0 : 1) :o.t === 'inv' || o.t === 'rt' || o.t === 'cp' || isSupDoc(o) ? 0 : -1;
 const cashNow = () => liveOps().reduce((s, o) => s + cashSign(o) * o.amt, 0);
 /* حصّلت / راح لمصطفى (تحويلات + كاش سلمته) / مصروف (مصروفات + دفعات موردين) / معايا */
 function sums(ops) {
   let col = 0, toM = 0, sp = 0, inv = 0;
-  ops.forEach(o => { if (o.t === 'pay') { col += o.amt; if (o.m !== 'cash') toM += o.amt; } else if (o.t === 'cs') { col += o.amt; if (csTr(o)) toM += o.amt; } else if (o.t === 'inv' || o.t === 'rt' || isSupDoc(o)) { if (o.t === 'inv') inv += o.amt; } else if (o.t === 'hand') toM += o.amt; else sp += o.amt; });
+  ops.forEach(o => { if (o.t === 'pay') { col += o.amt; if (o.m !== 'cash') toM += o.amt; } else if (o.t === 'cs') { col += o.amt; if (csTr(o)) toM += o.amt; } else if (o.t === 'inv' || o.t === 'rt' || o.t === 'cp' || isSupDoc(o)) { if (o.t === 'inv') inv += o.amt; } else if (o.t === 'hand') toM += o.amt; else sp += o.amt; });
   return {col, toM, sp, inv, left: col - toM - sp};
 }
 const SD_TXT = {sinv: 'فاتورة شراء', srt: 'مرتجع شراء'};
@@ -703,8 +708,8 @@ function bindExpPlace(id, note, o = {}) {
   show();
   return () => pl === 'n' || picked || o.pl ? pl : '';
 }
-const opWhat = o => isSupDoc(o) ? SD_TXT[o.t] + ' — ' + o.sname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : o.t === 'cs' ? 'بيع كاش — ' + o.buyer : o.t === 'pay' ? o.cname : o.t === 'inv' ? 'فاتورة ' + o.cname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : o.t === 'spay' ? 'دفعت لـ ' + o.sname : 'سلمت لمصطفى';
-const opHow = o => isSupDoc(o) ? SD_TXT[o.t] + ((o.lines || []).length ? ' — ' + sdLines(o) : '') : o.t === 'rt' ? 'مرتجع/شغل' + (o.note ? ' — ' + o.note : '') : o.t === 'cs' ? 'من المصنع' + (csTr(o) ? ' — ' + M_TXT.tr : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'inv' ? (invHasLn(o) ? 'فاتورة — ' + sdLines(o) : 'فاتورة (إجمالي بس)') : o.t === 'hand' ? 'كاش' : o.t === 'exp' ? ['مصروف', expPlaceName(o)].filter(Boolean).join(' · ') : 'دفعة مورد';
+const opWhat = o => o.t === 'cp' ? '📦 أخدت شغل من ' + o.cname : o.t === 'co' ? '💸 اديت ' + o.cname : isSupDoc(o) ? SD_TXT[o.t] + ' — ' + o.sname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : o.t === 'cs' ? 'بيع كاش — ' + o.buyer : o.t === 'pay' ? o.cname : o.t === 'inv' ? 'فاتورة ' + o.cname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : o.t === 'spay' ? 'دفعت لـ ' + o.sname : 'سلمت لمصطفى';
+const opHow = o => o.t === 'cp' ? 'أخدت منه شغل — ' + sdLines(o) : o.t === 'co' ? 'اديته فلوس (كاش)' : isSupDoc(o) ? SD_TXT[o.t] + ((o.lines || []).length ? ' — ' + sdLines(o) : '') : o.t === 'rt' ? 'مرتجع/شغل' + (o.note ? ' — ' + o.note : '') : o.t === 'cs' ? 'من المصنع' + (csTr(o) ? ' — ' + M_TXT.tr : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'inv' ? (invHasLn(o) ? 'فاتورة — ' + sdLines(o) : 'فاتورة (إجمالي بس)') : o.t === 'hand' ? 'كاش' : o.t === 'exp' ? ['مصروف', expPlaceName(o)].filter(Boolean).join(' · ') : 'دفعة مورد';
 const pending = () => Object.values(S.ops).filter(o => o.sy !== o.upd);
 /* حركة مستنية تتبعت من أكتر من ساعة (من آخر مرة اتسجلت أو اتعدّلت) = تنبيه أحمر فوق في كل الشاشات */
 const STUCK_MS = 3600000;
@@ -742,13 +747,15 @@ function merge(r) {
   return true;
 }
 /* نص تنبيه تليجرام بيتبعت جاهز مع العملية، فكود الشيت مش محتاج يتحدّث لو الجمل اتغيرت */
-const TG_IC = {rt: '↩️', pay: '💵', inv: '🧾', exp: '⛽', spay: '🏭', hand: '🤝', cs: '🏭', sinv: '🧾', srt: '↩️'};
+const TG_IC = {cp: '📦', co: '💸', rt: '↩️', pay: '💵', inv: '🧾', exp: '⛽', spay: '🏭', hand: '🤝', cs: '🏭', sinv: '🧾', srt: '↩️'};
 const tgText = o => { const a = fmt(o.amt), w = {cash: 'كاش', tr: 'تحويل', insta: 'إنستا', voda: 'فودافون كاش'};
   if (isSupDoc(o)) return `${SD_TXT[o.t]} من ${o.sname || ''} بـ ${a}: ${(o.lines || []).map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ')}`;
+  if (o.t === 'cp') return `أخد شغل من ${o.cname}${o.newc ? ' (عميل جديد)' : ''} بـ ${a}: ${o.lines.map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ')}`;
+  if (o.t === 'co') return `إدى ${o.cname}${o.newc ? ' (عميل جديد)' : ''} ${a} كاش (بتتحسب عليه)`;
   return o.t === 'pay' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${a} ${w[o.m] || ''}` : o.t === 'inv' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${a}${invHasLn(o) ? ': ' + o.lines.map(l => `${l.name} ${l.qty} ${l.unit || ''} × ${fmt(l.price)}`).join('، ') : ''}` : o.t === 'rt' ? `${o.cname}${o.newc ? ' (عميل جديد)' : ''} مرتجع/شغل بـ ${a}${o.note ? ' — ' + o.note : ''}`
     : o.t === 'exp' ? `مصروف ${o.cat || ''}: ${a}${o.note && o.note !== o.cat ? ' — ' + o.note : ''}${expPlaceTg(o)}` : o.t === 'spay' ? `دفع للمورد ${o.sname || ''} ${a}` : o.t === 'hand' ? `سلّمك ${a} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${a} — ${o.buyer || ''}${csTr(o) ? ' (تحويل)' : ''}`
     : o.t === 'cnt' ? `قفّل يومه: عدّ ${a} كاش${o.amt === o.sys ? ' — مظبوط ✓' : ` — المفروض ${fmtN(o.sys)}، ${o.amt < o.sys ? 'ناقص' : 'زيادة'} ${fmt(o.amt - o.sys)}`}` : 'حركة ' + a; };
-const view = o => o.t === 'cnt' ? [dayOf(o.ts) + ' ' + timeOf(o.ts), 'تقفيل اليوم', o.amt / 100, 'تقفيل يوم', o.amt === o.sys ? 'مظبوط' : 'المفروض ' + o.sys / 100] : [dayOf(o.ts) + ' ' + timeOf(o.ts), isCustOp(o) ? o.cname + (o.newc ? ' (جديد)' : '') : o.t === 'cs' ? o.buyer : o.t === 'spay' || isSupDoc(o) ? o.sname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : 'تسليم لمصطفى', o.amt / 100, isSupDoc(o) ? SD_TXT[o.t] : o.t === 'pay' ? M_SAID[o.m] || o.m : csTr(o) ? 'بيع كاش — ' + M_SAID.tr : {cs: 'بيع كاش', exp: 'مصروف', spay: 'دفعة مورد', hand: 'تسليم كاش', inv: 'فاتورة', rt: 'مرتجع/شغل'}[o.t], o.t === 'rt' ? o.note || '' : isSupDoc(o) ? sdLines(o) : ''];
+const view = o => o.t === 'cnt' ? [dayOf(o.ts) + ' ' + timeOf(o.ts), 'تقفيل اليوم', o.amt / 100, 'تقفيل يوم', o.amt === o.sys ? 'مظبوط' : 'المفروض ' + o.sys / 100] : [dayOf(o.ts) + ' ' + timeOf(o.ts), isCustOp(o) ? o.cname + (o.newc ? ' (جديد)' : '') : o.t === 'cs' ? o.buyer : o.t === 'spay' || isSupDoc(o) ? o.sname : o.t === 'exp' ? o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '') : 'تسليم لمصطفى', o.amt / 100, isSupDoc(o) ? SD_TXT[o.t] : o.t === 'pay' ? M_SAID[o.m] || o.m : csTr(o) ? 'بيع كاش — ' + M_SAID.tr : {cs: 'بيع كاش', exp: 'مصروف', spay: 'دفعة مورد', hand: 'تسليم كاش', inv: 'فاتورة', rt: 'مرتجع/شغل', cp: 'أخد منه شغل', co: 'اداله فلوس'}[o.t], o.t === 'rt' ? o.note || '' : isSupDoc(o) || o.t === 'cp' ? sdLines(o) : ''];
 const ordView = (k, o) => k === 'ord' ? [dayOf(o.at || o.upd) + ' ' + timeOf(o.at || o.upd), o.cname || '', '', 'طلبية' + (o.st === 'done' ? ' (اتسلمت)' : o.st === 'x' ? ' (اتلغت)' : ''), (o.items || []).map(it => it.n + (it.k ? ' ' + it.k + ' ك' : '')).join('، ')]
   : [dayOf(o.upd) + ' ' + timeOf(o.upd), o.name || '', '', 'تسعير', `${o.n1} ${o.p1 / 100} × ${o.a}% + ${o.n2} ${o.p2 / 100}`];
 /* السطر اللي بيضيع في الشيت (4/11/2026، "رصيد ايمن عند أحمد 22500 وعند مصطفى صفر"): كود الشيت قبل نسخة 8 كان بيسيب القفل قبل ما اللي كتبه يتحفظ،
@@ -900,9 +907,9 @@ function dotHtml() {
   return '<span class="dot" id="dot"><i></i>متصل</span>';
 }
 function drawTop() {
-  const t = $('#top'), sub = scr.v === 'pay' || scr.v === 'sup' || scr.v === 'sdoc' || scr.v === 'cdoc' || scr.v === 'spend' || scr.v === 'sale' || scr.v === 'ok';
+  const t = $('#top'), ttl = scr.v === 'cdoc' && scr.k === 'cp' ? 'أخدت منه شغل' : TITLE[scr.v], sub = scr.v === 'pay' || scr.v === 'sup' || scr.v === 'sdoc' || scr.v === 'cdoc' || scr.v === 'spend' || scr.v === 'sale' || scr.v === 'ok';
   drawStuck();
-  t.innerHTML = sub ? `<button class="back" id="bBack" type="button">→ رجوع</button>${TITLE[scr.v] ? `<b style="font-size:var(--f3)">${TITLE[scr.v]}</b>` : ''}${dotHtml()}`
+  t.innerHTML = sub ? `<button class="back" id="bBack" type="button">→ رجوع</button>${ttl ? `<b style="font-size:var(--f3)">${ttl}</b>` : ''}${dotHtml()}`
     : `${LOGO}<h1>${TITLE[scr.v] || 'حركة السوق'}${scr.v === 'home' ? '<small>فلاش أون</small>' : ''}</h1>${dotHtml()}`;
   if ($('#bBack')) $('#bBack').onclick = () => nav(scr.v === 'pay' ? 'c' : scr.v === 'sup' ? 'v' : scr.v === 'sdoc' ? (S.sup[scr.sid] ? 'v/' + scr.sid : 'v') : scr.v === 'cdoc' ? 'p/' + scr.cid : scr.v === 'spend' ? spBack : '');
 }
@@ -954,7 +961,7 @@ const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 function route() {
   mPush = false; hideModal();
   const h = decodeURIComponent(location.hash.slice(1)), [a, b] = h.split('/');
-  scr = a === 'p' && b ? {v: 'pay', cid: b} : a === 'ok' && b && S.ops[b] ? {v: 'ok', op: b} : a === 'x' ? {v: 'spend'} : a === 'b' ? {v: 'sale'} : a === 'c' ? {v: 'c'} : a === 'ci' && b ? {v: 'cdoc', cid: b, op: h.split('/')[2] || ''} : a === 'vd' && b ? {v: 'sdoc', sid: b, k: h.split('/')[2] === 'srt' ? 'srt' : 'sinv', op: h.split('/')[3] || ''} : a === 'v' ? (b ? {v: 'sup', sid: b} : {v: 'v'}) : a === 's' ? {v: 's'} : a === 'a' ? (isDay(b) ? {v: 'day', day: b} : /^\d{4}-\d{2}$/.test(b || '') ? {v: 'mon', mon: b} : {v: 'a'}) : {v: 'home'};
+  scr = a === 'p' && b ? {v: 'pay', cid: b} : a === 'ok' && b && S.ops[b] ? {v: 'ok', op: b} : a === 'x' ? {v: 'spend'} : a === 'b' ? {v: 'sale'} : a === 'c' ? {v: 'c'} : (a === 'ci' || a === 'cg') && b ? {v: 'cdoc', cid: b, k: a === 'cg' ? 'cp' : 'inv', op: h.split('/')[2] || ''} : a === 'vd' && b ? {v: 'sdoc', sid: b, k: h.split('/')[2] === 'srt' ? 'srt' : 'sinv', op: h.split('/')[3] || ''} : a === 'v' ? (b ? {v: 'sup', sid: b} : {v: 'v'}) : a === 's' ? {v: 's'} : a === 'a' ? (isDay(b) ? {v: 'day', day: b} : /^\d{4}-\d{2}$/.test(b || '') ? {v: 'mon', mon: b} : {v: 'a'}) : {v: 'home'};
   render(); window.scrollTo(0, 0);
   if (a === 'ord') { history.replaceState(null, '', location.pathname); ordLoad('ordOpen'); }   // دوسة على إشعار طلبية
 }
@@ -987,31 +994,31 @@ function stHtml(o) {
 }
 /* سطر عملية: دوسة عليه بتفتح التعديل */
 /* نفس معنى الألوان في التطبيقين: أخضر = فلوس دخلت معاك، أحمر = فلوس طلعت، دهبي = فاتورة/مستني مصطفى، أزرق = راحت لمصطفى */
-const dirOf = o => (o.t === 'cs' && !csTr(o)) || (o.t === 'pay' && o.m === 'cash') ? 'd-in' : o.t === 'exp' || o.t === 'spay' ? 'd-out' : o.t === 'inv' || isSupDoc(o) ? 'd-inv' : o.t === 'rt' ? '' : 'd-to';
+const dirOf = o => (o.t === 'cs' && !csTr(o)) || (o.t === 'pay' && o.m === 'cash') ? 'd-in' : o.t === 'exp' || o.t === 'spay' || o.t === 'co' ? 'd-out' : o.t === 'inv' || o.t === 'cp' || isSupDoc(o) ? 'd-inv' : o.t === 'rt' ? '' : 'd-to';
 const opRow = (o, withDay, noName) => `<div class="row t-${o.t} ${dirOf(o)}" data-o="${esc(o.id)}"><div class="m"><b>${esc(noName ? opHow(o) : opWhat(o))}</b><small>${withDay ? dispDate(dayOf(o.ts)) + ' · ' : ''}${timeOf(o.ts)}${noName ? '' : ' · ' + esc(opHow(o))}</small></div><div class="a"><b class="money">${fmt(o.amt)}</b>${stHtml(o)}</div></div>`;
 /* حركات اليوم متجمعة بالنوع، كل نوع تحت بعضه وبإجماليه (المصروفات لوحدها والموردين لوحدهم) */
-const GROUPS = [['in', 'تحصيل وفواتير العملاء', o => o.t === 'pay' || o.t === 'inv'], ['rt', 'مرتجع / شغل (اتخصم من العملاء)', o => o.t === 'rt'], ['cs', 'بيع كاش من المصنع', o => o.t === 'cs'], ['exp', 'المصروفات', o => o.t === 'exp'], ['sdoc', 'فواتير ومرتجعات الموردين', isSupDoc], ['spay', 'دفعات الموردين', o => o.t === 'spay'], ['hand', 'سلّمت لمصطفى', o => o.t === 'hand']];
+const GROUPS = [['in', 'تحصيل وفواتير العملاء', o => o.t === 'pay' || o.t === 'inv'], ['rt', 'مرتجع / شغل (اتخصم من العملاء)', o => o.t === 'rt'], ['cp', 'شغل أخدته من العملاء', o => o.t === 'cp'], ['co', 'فلوس اديتها لعملاء', o => o.t === 'co'], ['cs', 'بيع كاش من المصنع', o => o.t === 'cs'], ['exp', 'المصروفات', o => o.t === 'exp'], ['sdoc', 'فواتير ومرتجعات الموردين', isSupDoc], ['spay', 'دفعات الموردين', o => o.t === 'spay'], ['hand', 'سلّمت لمصطفى', o => o.t === 'hand']];
 const dayList = ops => GROUPS.map(([k, t, f]) => { const g = ops.filter(f); return g.length ? `<div class="gh g-${k}"><span>${t} (${g.length})</span><b class="money">${fmt(g.reduce((a, o) => a + o.amt, 0))}</b></div><div class="list">${g.map(o => opRow(o)).join('')}</div>` : ''; }).join('');
 const bindOps = root => $$(root + ' .row[data-o], ' + root + ' tr[data-o], ' + root + ' .mr[data-o]').forEach(r => r.onclick = () => editSheet(S.ops[r.dataset.o]));
 /* اليوم زي "بالتاريخ" في خزنة الحسابات (بطلب مصطفى 23/10/2026، المصاريف كانت سايحة على بعضها):
    جدول البيان | وارد | منصرف للكاش اللي في إيدك بس. الوارد فوق والمنصرف تحته (الأقدم الأول)، وكل حركة سطر لوحده (الدوس بيعدّلها).
    اللي مش كاش معاك (تحويل لمصطفى، تسليم، فاتورة، مرتجع) سطر رمادي تحت. "بدأ بـ" و"قفل اليوم بـ" = الكاش اللي معاك */
 const cashBefore = d => liveOps().reduce((n, o) => dayOf(o.ts) < d ? n + cashSign(o) * o.amt : n, 0);
-const ldName = o => isSupDoc(o) ? (o.t === 'sinv' ? '🏭 فاتورة شراء ' : '↩️ مرتجع شراء ') + o.sname : o.t === 'cs' ? 'بيع كاش' + (o.buyer ? ' — ' + o.buyer : '') : o.t === 'pay' ? o.cname : o.t === 'exp' ? o.cat : o.t === 'spay' ? 'دفعت لـ ' + o.sname : o.t === 'hand' ? '⇄ سلّمت لمصطفى' : o.t === 'inv' ? '🧾 فاتورة ' + o.cname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : '⇄ ' + o.cname;
-const ldSub = o => [timeOf(o.ts), expPlaceName(o), o.t === 'exp' ? (o.note && o.note !== o.cat ? o.note : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'cs' && csTr(o) ? M_TXT.tr : o.t === 'rt' ? o.note || '' : o.t === 'inv' ? (invHasLn(o) ? sdLines(o) : 'إجمالي بس') : isSupDoc(o) ? sdLines(o) : '']
+const ldName = o => o.t === 'cp' || o.t === 'co' ? opWhat(o) : isSupDoc(o) ? (o.t === 'sinv' ? '🏭 فاتورة شراء ' : '↩️ مرتجع شراء ') + o.sname : o.t === 'cs' ? 'بيع كاش' + (o.buyer ? ' — ' + o.buyer : '') : o.t === 'pay' ? o.cname : o.t === 'exp' ? o.cat : o.t === 'spay' ? 'دفعت لـ ' + o.sname : o.t === 'hand' ? '⇄ سلّمت لمصطفى' : o.t === 'inv' ? '🧾 فاتورة ' + o.cname : o.t === 'rt' ? '↩️ مرتجع/شغل ' + o.cname : '⇄ ' + o.cname;
+const ldSub = o => [timeOf(o.ts), expPlaceName(o), o.t === 'exp' ? (o.note && o.note !== o.cat ? o.note : '') : o.t === 'pay' ? M_TXT[o.m] : o.t === 'cs' && csTr(o) ? M_TXT.tr : o.t === 'rt' ? o.note || '' : o.t === 'inv' ? (invHasLn(o) ? sdLines(o) : 'إجمالي بس') : isSupDoc(o) || o.t === 'cp' ? sdLines(o) : '']
   .filter(Boolean).map(esc).join(' · ') + stHtml(o);
 /* تبويبين تحت الحركات (بطلب مصطفى 24/10/2026): الفواتير (والمرتجعات) لوحدها، والمتحصلات = الفلوس بس.
    المتحصلات 3 مربعات بكلام واضح بدل ألوان الجدول: دخل جيبك (أخضر)، اتحوّل لمصطفى على طول (أزرق، مش داخل في حسبته)،
    طلع من جيبك (أحمر: مصروف ومورد واللي سلّمه لمصطفى)، وتحتهم سطر الحسبة: بدأت بـ + دخل − طلع = معاك */
 let ldTab = 'col';
 const isTrIn = o => (o.t === 'pay' && o.m !== 'cash') || csTr(o);
-const isInvTab = o => o.t === 'inv' || o.t === 'rt' || isSupDoc(o);
+const isInvTab = o => o.t === 'inv' || o.t === 'rt' || o.t === 'cp' || isSupDoc(o);
 const ldHas = ops => ops.some(o => ldTab === 'inv' ? isInvTab(o) : !isInvTab(o));
 const ldTabs = () => `<div class="seg ldt" id="ldT" style="--n:2"><button type="button" data-v="inv" class="${ldTab === 'inv' ? 'on' : ''}">الفواتير</button><button type="button" data-v="col" class="${ldTab === 'col' ? 'on' : ''}">المتحصلات</button></div>`;
 const bindLdTabs = redraw => $$('#ldT button').forEach(b => b.onclick = () => { if (ldTab !== b.dataset.v) { ldTab = b.dataset.v; redraw(); } });
 const ldHead = (d, side) => `<div class="fbh"><b>${d === today() ? 'النهارده' : AR_DAYS[dowOf(d)]} ${dispDate(d)}</b><span>${side}</span></div>`;
 function invDay(d, ops) {
-  const L = ops.filter(o => o.t === 'inv').sort((a, b) => a.ts - b.ts), R = ops.filter(o => o.t === 'rt').sort((a, b) => a.ts - b.ts), V = ops.filter(isSupDoc).sort((a, b) => a.ts - b.ts), tot = L.reduce((n, o) => n + o.amt, 0);
+  const L = ops.filter(o => o.t === 'inv').sort((a, b) => a.ts - b.ts), R = ops.filter(o => o.t === 'rt').sort((a, b) => a.ts - b.ts), V = ops.filter(o => isSupDoc(o) || o.t === 'cp').sort((a, b) => a.ts - b.ts), tot = L.reduce((n, o) => n + o.amt, 0);
   const row = (o, nm) => `<tr class="fbr" data-o="${esc(o.id)}" role="button" tabindex="0"><td><b>${esc(nm)}</b><small>${ldSub(o)}</small></td><td class="c"><span class="n">${fmt(o.amt)}</span></td></tr>`;
   return `<section class="fbd" data-d="${d}">${ldHead(d, L.length === 1 ? 'فاتورة واحدة' : L.length === 2 ? 'فاتورتين' : L.length ? L.length + (L.length <= 10 ? ' فواتير' : ' فاتورة') : '')}
     <table class="fbt"><thead><tr><th>العميل</th><th class="c">المبلغ</th></tr></thead><tbody>
@@ -1383,6 +1390,13 @@ function invDup(cid, amt, day, skip) {
   (c && Array.isArray(c.s) ? c.s : []).forEach((r, i) => { if (!Array.isArray(r) || r[0] !== day || r[6]) return; const k = r[7] ? 'g' + r[7] : 'r' + i, x = g.get(k) || {t: 0, q: false}; x.t += +r[4] || 0; x.q = x.q || !!r[2]; g.set(k, x); });
   return [...g.values()].some(x => x.q && x.t === amt) ? 'm' : '';
 }
+/* أصناف الشغل اللي أخدناه من العميل ده قبل كده بآخر سعر: من كشفه (GOT) واللي أحمد سجله هنا */
+function gotItems(cid) {
+  const m = new Map(), c = S.cust[cid], put = (name, unit, price, date) => { name = String(name || '').trim(); if (!name || !(price > 0)) return; const k = norm(name), x = m.get(k); if (!x || x.date <= date) m.set(k, {name, unit: unit || '', price, date: date || ''}); };
+  if (c && Array.isArray(c.s)) c.s.forEach(r => { if (Array.isArray(r) && r[2] && String(r[1]).startsWith(GOT)) put(r[1].slice(GOT.length), String(r[2]).split(' ').slice(1).join(' '), +r[3] || 0, r[0]); });
+  custOps(cid, aliases()).filter(o => o.t === 'cp').sort((a, b) => a.ts - b.ts).forEach(o => (o.lines || []).forEach(l => put(l.name, l.unit, l.price, dayOf(o.ts))));
+  return [...m.values()].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+}
 const dupTxt = (w, amt) => `${w === 'm' ? 'مصطفى مسجل' : 'انت مسجل'} فاتورة بنفس المبلغ (${fmt(amt)}) للعميل ده في نفس اليوم.`;
 /* كل الأصناف بآخر سعر (زي itemBook في الحسابات، بطلبه 26/11/2026 «مرتجع الشراء زي عندي»): لما يكتب صنف مش من أصناف المورد ده
    (زي شغل المورد اشتراه مننا) السعر بييجي من آخر مرة الصنف ده اتباع أو اتشرى: كشوف العملا والموردين اللي جاية من الحسابات واللي أحمد سجله هنا */
@@ -1397,25 +1411,26 @@ function allItems() {
 function drawSDoc() {
   lastSave = 0;
   const CU = scr.v === 'cdoc', o0 = scr.op ? S.ops[scr.op] : null, back = () => nav(CU ? 'p/' + scr.cid : S.sup[scr.sid] ? 'v/' + scr.sid : 'v', true);
-  if (scr.op && (!o0 || o0.del || !(CU ? o0.t === 'inv' : isSupDoc(o0)))) return back();
+  if (scr.op && (!o0 || o0.del || !(CU ? o0.t === scr.k : isSupDoc(o0)))) return back();
   if (CU && o0 && lnByM(o0)) { back(); return toast('مصطفى كتب بنود الفاتورة دي في الحسابات. التعديل من عنده.', 4000); }
-  const k = CU ? 'inv' : o0 ? o0.t : scr.k, c = CU ? customers().get(scr.cid) : null, v = CU ? null : suppliers().get(scr.sid);
+  const k = CU ? scr.k : o0 ? o0.t : scr.k, GT = k === 'cp', c = CU ? customers().get(scr.cid) : null, v = CU ? null : suppliers().get(scr.sid);
   const name = CU ? (c ? c.name : o0 ? o0.cname : '') : v ? v.name : o0 ? o0.sname : '';
   if (!name) return back();
-  const ret = k === 'srt', mine = CU ? ciItems(scr.cid) : sdItems(scr.sid, name), byK = new Map(mine.map(x => [norm(x.name), x]));
+  const ret = k === 'srt', mine = GT ? gotItems(scr.cid) : CU ? ciItems(scr.cid) : sdItems(scr.sid, name), byK = new Map(mine.map(x => [norm(x.name), x]));
   let book = null; const anyItem = kk => byK.get(kk) || (book = book || allItems()).get(kk);   // أصناف المورد الأول، وبعدين أي صنف بآخر سعر (بيتحسب وقت الحاجة بس)
   const init = o0 && Array.isArray(o0.lines) && o0.lines.length ? o0.lines.map(l => ({name: l.name, unit: l.unit, qty: String(l.qty), price: fmt(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
-  const tot0 = CU && o0 && !invHasLn(o0) ? o0.amt : 0;   // فاتورة اتسجلت بالإجمالي وبيكتب بنودها دلوقتي
-  $('#main').innerHTML = `<div class="cust"><b>${esc(name)}<small class="lp">${CU ? '🧾 فاتورة' : ret ? '↩️ مرتجع شراء' : '🧾 فاتورة شراء'}${o0 ? (tot0 ? ' — اكتب بنودها' : ' — تعديل') : ''}</small></b>${v ? `<div><span>${supWord(v.bal)}</span>${v.bal ? `<b class="money">${fmt(v.bal)}</b>` : ''}</div>` : c ? `<div><span>${c.bal < 0 ? 'له عندنا' : 'عليه'}</span>${c.bal ? `<b class="money${c.bal < 0 ? ' neg' : ''}">${fmt(c.bal)}</b>` : ''}</div>` : ''}</div>
+  const okTxt = o0 ? 'حفظ التعديل' : GT ? '📦 سجّل الشغل' : ret ? 'حفظ المرتجع' : 'حفظ الفاتورة';
+  const tot0 = k === 'inv' && o0 && !invHasLn(o0) ? o0.amt : 0;   // فاتورة اتسجلت بالإجمالي وبيكتب بنودها دلوقتي
+  $('#main').innerHTML = `<div class="cust"><b>${esc(name)}<small class="lp">${GT ? '📦 أخدت منه شغل' : CU ? '🧾 فاتورة' : ret ? '↩️ مرتجع شراء' : '🧾 فاتورة شراء'}${o0 ? (tot0 ? ' — اكتب بنودها' : ' — تعديل') : ''}</small></b>${v ? `<div><span>${supWord(v.bal)}</span>${v.bal ? `<b class="money">${fmt(v.bal)}</b>` : ''}</div>` : c ? `<div><span>${c.bal < 0 ? 'له عندنا' : 'عليه'}</span>${c.bal ? `<b class="money${c.bal < 0 ? ' neg' : ''}">${fmt(c.bal)}</b>` : ''}</div>` : ''}</div>
     <div class="sdh"><span>الصنف</span><span>الوحدة</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span><span></span></div>
     <div id="sdL"></div>
     ${datePick('sdD', o0 ? dayOf(o0.ts) : today())}
-    <div class="sdt"><span>${ret ? 'إجمالي المرتجع' : 'إجمالي الفاتورة'}</span><b class="money" id="sdT">0</b></div>
+    <div class="sdt"><span>${GT ? 'إجمالي الشغل' : ret ? 'إجمالي المرتجع' : 'إجمالي الفاتورة'}</span><b class="money" id="sdT">0</b></div>
     ${tot0 ? `<p class="hint" style="margin-top:4px">كنت كاتب إجماليها ${fmt(tot0)}</p>` : ''}
     <div id="sdW"></div>
-    <button class="big ${ret ? 'b-sdr' : 'b-sdi'}" id="sdOk" type="button">${o0 ? 'حفظ التعديل' : ret ? 'حفظ المرتجع' : 'حفظ الفاتورة'}</button>
+    <button class="big ${ret ? 'b-sdr' : 'b-sdi'}" id="sdOk" type="button">${okTxt}</button>
     ${o0 ? '<div style="text-align:center"><button class="oops" id="sdDel" type="button">🗑 امسحها</button></div>' : ''}
-    <p class="hint">${CU ? 'بتتضاف على حساب العميل وبتدخل حسابات مصطفى ببنودها لوحدها' : (ret ? 'بينزل من اللي ليه' : 'بتزوّد اللي ليه') + ' وبتدخل حسابات مصطفى لوحدها'}. مبتلمسش الكاش اللي معاك.</p>`;
+    <p class="hint">${GT ? 'بينزل من حساب العميل وبيدخل حسابات مصطفى لوحده' : CU ? 'بتتضاف على حساب العميل وبتدخل حسابات مصطفى ببنودها لوحدها' : (ret ? 'بينزل من اللي ليه' : 'بتزوّد اللي ليه') + ' وبتدخل حسابات مصطفى لوحدها'}. مبتلمسش الكاش اللي معاك.</p>`;
   bindDate('sdD');
   const F = (li, f) => li.querySelector(`[data-f=${f}]`);
   const qtyOf = li => Math.round((+normDigits(F(li, 'qty').value).replace(/[٫،]/g, '.').replace(/[^\d.]/g, '') || 0) * 1000) / 1000;
@@ -1464,7 +1479,7 @@ function drawSDoc() {
       const s = norm(el.value);
       rows = mine.filter(x => !s || norm(x.name).includes(s)).slice(0, 5);
       if (!rows.length || (rows.length === 1 && norm(rows[0].name) === s)) return hide();
-      box.innerHTML = `<div class="sh">${CU ? 'اتباع للعميل ده قبل كده' : 'اتشرى من المورد ده قبل كده'}</div>` + rows.map((x, i) => `<div class="sr" data-i="${i}"><span>${esc(x.name)}<small>${esc(x.unit || '')}${x.date ? ' — آخر مرة ' + dispDate(x.date) : ''}</small></span>${x.price ? `<b>${fmt(x.price)}</b>` : ''}</div>`).join('');
+      box.innerHTML = `<div class="sh">${GT ? 'أخدته منه قبل كده' : CU ? 'اتباع للعميل ده قبل كده' : 'اتشرى من المورد ده قبل كده'}</div>` + rows.map((x, i) => `<div class="sr" data-i="${i}"><span>${esc(x.name)}<small>${esc(x.unit || '')}${x.date ? ' — آخر مرة ' + dispDate(x.date) : ''}</small></span>${x.price ? `<b>${fmt(x.price)}</b>` : ''}</div>`).join('');
       box.classList.add('on');
     };
     box.onmousedown = ev => ev.preventDefault();
@@ -1487,7 +1502,7 @@ function drawSDoc() {
   $('#sdL').innerHTML = init.map(rowHtml).join('');
   $$('#sdL .sdi').forEach(bindRow); tidy(); calc();
   let warned = false;
-  $('#sdL').addEventListener('input', () => { if (warned) { warned = false; $('#sdW').innerHTML = ''; $('#sdOk').textContent = o0 ? 'حفظ التعديل' : ret ? 'حفظ المرتجع' : 'حفظ الفاتورة'; } });
+  $('#sdL').addEventListener('input', () => { if (warned) { warned = false; $('#sdW').innerHTML = ''; $('#sdOk').textContent = okTxt; } });
   $('#sdOk').onclick = () => {
     if (Date.now() - lastSave < 700) return;
     const raw = read().filter(l => l.name || l.qty || l.price);
@@ -1504,7 +1519,8 @@ function drawSDoc() {
       const w = [], seen = new Set();
       ls.forEach(l => { const kk = norm(l.name), x = byK.get(kk); if (seen.has(kk)) return; seen.add(kk);
         if (x && x.price > 0 && x.unit === l.unit && (l.price >= x.price * 5 || l.price * 5 <= x.price)) w.push(`سعر "${l.name}" (${fmt(l.price)}) بعيد أوي عن آخر سعر (${fmt(x.price)}). اتأكد إن مفيش صفر زيادة أو ناقص.`); });
-      if (CU && !o0) { const dw = invDup(scr.cid, amt, dayOf(ts)); if (dw) w.push(dupTxt(dw, amt) + ' متأكد إنها مش متكررة؟'); }
+      if (GT && custOps(scr.cid, aliases()).some(o => o.t === 'cp' && o !== o0 && o.amt === amt && dayOf(o.ts) === dayOf(ts))) w.push(`انت مسجل شغل منه بنفس المبلغ (${fmt(amt)}) في نفس اليوم. متأكد إنه مش متكرر؟`);
+      if (k === 'inv' && !o0) { const dw = invDup(scr.cid, amt, dayOf(ts)); if (dw) w.push(dupTxt(dw, amt) + ' متأكد إنها مش متكررة؟'); }
       if (tot0 && amt !== tot0) w.push(`إجمالي البنود (${fmt(amt)}) مش زي الإجمالي اللي كنت كاتبه (${fmt(tot0)}).`);
       if (!CU && !o0 && liveOps().some(o => o.t === k && o.amt === amt && (o.sid === scr.sid || norm(o.sname) === norm(name)) && nowS() - (o.cr || o.ts) < 120000)) w.push(`سجلت ${ret ? 'مرتجع' : 'فاتورة'} بنفس المبلغ (${fmt(amt)}) للمورد ده من شوية. متأكد إنها مش متكررة؟`);
       if (w.length) { warned = true; $('#sdW').innerHTML = `<div class="note">${w.map(esc).join('<br>')}</div>`; $('#sdOk').textContent = 'متأكد، احفظ برضه'; return; }
@@ -1512,12 +1528,12 @@ function drawSDoc() {
     lastSave = Date.now();
     const now = nowS();
     if (o0) { Object.assign(o0, {lines: ls, amt, ts}); bump(o0); }
-    else if (CU) { const o = {id: newId(), t: 'inv', cid: c ? c.id : scr.cid, cname: name, newc: !!(c && c.nw), amt, lines: ls, ts, cr: now, upd: now, del: false}; S.ops[o.id] = o; }
+    else if (CU) { const o = {id: newId(), t: k, cid: c ? c.id : scr.cid, cname: name, newc: !!(c && c.nw), amt, lines: ls, ts, cr: now, upd: now, del: false}; S.ops[o.id] = o; }
     else { const o = {id: newId(), t: k, sid: S.sup[scr.sid] ? scr.sid : '', sname: name, amt, lines: ls, ts, cr: now, upd: now, del: false}; if (!o.sid) delete o.sid; S.ops[o.id] = o; }
     save(); sync();
     try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
     back();
-    toast(CU ? `✔ ${o0 ? 'اتعدّلت' : 'اتسجلت'} فاتورة ${name} — ${fmt(amt)} جنيه` : `✔ ${o0 ? 'اتعدّل' : 'اتسجل'} ${ret ? 'مرتجع شراء' : 'فاتورة'} ${name} — ${fmt(amt)} جنيه`, 3000);
+    toast(GT ? `✔ ${o0 ? 'اتعدّل' : 'اتسجل'} شغل من ${name} — ${fmt(amt)} جنيه نزلوا من حسابه` : CU ? `✔ ${o0 ? 'اتعدّلت' : 'اتسجلت'} فاتورة ${name} — ${fmt(amt)} جنيه` : `✔ ${o0 ? 'اتعدّل' : 'اتسجل'} ${ret ? 'مرتجع شراء' : 'فاتورة'} ${name} — ${fmt(amt)} جنيه`, 3000);
   };
   if ($('#sdDel')) $('#sdDel').onclick = async () => { if (await delOp(o0)) back(); };
   if (!o0) setTimeout(() => { const f = $('#sdL [data-f=name]'); f && f.focus(); }, 120);
@@ -1557,8 +1573,8 @@ function drawPay() {
   bindAmt(inp); bindDate('pyD');
   const btns = () => {
     $('#pyBtns').innerHTML = pyTab === 'pay'
-      ? `${['cash', 'tr'].map(m => `<button class="big b-${m}" data-m="${m}" type="button">${M_BTN[m]}</button>`).join('')}<p class="hint">دوسة على الزرار بتحفظ على طول</p>`
-      : pyTab === 'rt' ? `<input class="inp2 rt" id="rtN" autocomplete="off" placeholder="ملاحظة: مرتجع إيه أو شغل إيه"><button class="big b-rt" id="rtOk" type="button">↩️ سجّل (بيتخصم من حسابه)</button><p class="hint">بيتخصم من حساب العميل بس. ملوش دعوة بالكاش اللي معاك.</p>`
+      ? `${['cash', 'tr'].map(m => `<button class="big b-${m}" data-m="${m}" type="button">${M_BTN[m]}</button>`).join('')}<p class="hint">دوسة على الزرار بتحفظ على طول</p>${c.old ? '' : '<button class="big b-give" id="coOk" type="button">💸 اديته فلوس (من اللي معاك)</button>'}`
+      : pyTab === 'rt' ? `<input class="inp2 rt" id="rtN" autocomplete="off" placeholder="ملاحظة: ${c.old ? 'مرتجع إيه أو شغل إيه' : 'مرتجع إيه'}"><button class="big b-rt" id="rtOk" type="button">↩️ سجّل ${c.old ? '' : 'مرتجع '}(بيتخصم من حسابه)</button><p class="hint">بيتخصم من حساب العميل بس. ملوش دعوة بالكاش اللي معاك.</p>${c.old ? '' : '<button class="big b-got" id="cpGo" type="button">📦 أخدت منه شغل (اكتب الأصناف)</button>'}`
       : `<button class="big b-again" id="invOk" type="button">🧾 سجّل بالإجمالي</button><button class="big b-sdi" id="invLn" type="button">📝 اكتب البنود</button><p class="hint">بالإجمالي: اكتب المبلغ فوق ومصطفى بيكتب البنود من عنده. أو اكتب البنود بنفسك وتدخل حساباته ببنودها.</p>`;
     $$('#pyBtns .big[data-m]').forEach(b => {
       b.addEventListener('mousedown', e => e.preventDefault());   // علشان الكيبورد ميقفلش ويتحرك الزرار قبل الدوسة
@@ -1567,6 +1583,8 @@ function drawPay() {
     if ($('#invOk')) { $('#invOk').addEventListener('mousedown', e => e.preventDefault()); $('#invOk').onclick = () => saveInv(c); }
     if ($('#invLn')) $('#invLn').onclick = () => nav('ci/' + c.id);
     if ($('#rtOk')) $('#rtOk').onclick = () => saveRt(c);
+    if ($('#cpGo')) $('#cpGo').onclick = () => nav('cg/' + c.id);
+    if ($('#coOk')) { $('#coOk').addEventListener('mousedown', e => e.preventDefault()); $('#coOk').onclick = () => saveGave(c); }
   };
   $$('#pyT button').forEach(b => b.onclick = () => { pyTab = b.dataset.v; $$('#pyT button').forEach(x => x.classList.toggle('on', x === b)); btns(); inp.focus(); });
   btns();
@@ -1610,6 +1628,19 @@ async function savePay(c, m) {
   savedHere(`✔ اتسجلت دفعة ${fmt(amt)} — ${M_TXT[m]}`);
 }
 
+/* «اديته فلوس»: بتطلع من الكاش اللي مع أحمد وبتتحسب على العميل. بيسأل قبل الحفظ علشان متتداسش مكان «قبضت» */
+async function saveGave(c) {
+  if (Date.now() - lastSave < 700) return;
+  const amt = amtOf($('#amt'));
+  if (!(amt > 0)) { toast('اكتب المبلغ الأول'); $('#amt').focus(); return; }
+  const day = dateOf('pyD'), dup = custOps(c.id, aliases()).some(o => o.t === 'co' && o.amt === amt && nowS() - (o.cr || o.ts) < 120000);
+  if (!(await ask(`${dup ? 'سجلت نفس المبلغ ده من شوية. ' : ''}اديت ${c.name} ${fmt(amt)} جنيه من الفلوس اللي معاك؟`, dup ? 'أيوه، مرة تانية' : 'أيوه، اديته', 'لأ', true))) return;
+  lastSave = Date.now();
+  const now = nowS(), o = {id: newId(), t: 'co', cid: c.id, cname: c.name, newc: !!c.nw, amt, ts: tsOnDay(day), cr: now, upd: now, del: false};
+  S.ops[o.id] = o;
+  save(); sync();
+  savedHere(`✔ اتسجل: اديته ${fmt(amt)} — اتحسبت عليه`);
+}
 async function saveRt(c) {
   if (Date.now() - lastSave < 700) return;
   const amt = amtOf($('#amt')), note = $('#rtN').value.trim().replace(/\s+/g, ' ');
@@ -1640,11 +1671,12 @@ async function saveInv(c) {
 }
 
 /* ---------- تعديل أي حركة بسهولة (نافذة من تحت): المبلغ والنوع والاسم، أو مسحها ---------- */
-const EDIT_TITLE = {rt: 'مرتجع / شغل', pay: 'دفعة عميل', inv: 'فاتورة (إجمالي)', exp: 'مصروف', spay: 'دفعة لمورد', hand: 'تسليم كاش لمصطفى', cs: 'بيع كاش من المصنع'};
+const EDIT_TITLE = {co: 'اديته فلوس', rt: 'مرتجع / شغل', pay: 'دفعة عميل', inv: 'فاتورة (إجمالي)', exp: 'مصروف', spay: 'دفعة لمورد', hand: 'تسليم كاش لمصطفى', cs: 'بيع كاش من المصنع'};
 function editSheet(o) {
   if (!o || o.del) return;
   if (isSupDoc(o)) return nav(`vd/${supIdOf(o) || o.sid || '-'}/${o.t}/${o.id}`);   // فاتورة/مرتجع المورد بيتعدّلوا في نفس شاشة البنود
-  const ciPath = () => `ci/${aliases()[o.cid] || o.cid}/${o.id}`;
+  const ciPath = () => `${o.t === 'cp' ? 'cg' : 'ci'}/${aliases()[o.cid] || o.cid}/${o.id}`;
+  if (o.t === 'cp') return nav(ciPath());
   if (invHasLn(o) && !lnByM(o)) return nav(ciPath());   // فاتورة العميل ببنودها: نفس الشاشة
   /* التعديل والمسح في أي وقت (بطلب صاحب المشروع)، حتى بعد ما مصطفى ينقلها: التعديل بيتطبق عنده لوحده وبيوصله إشعار */
   const s = opState(o);
@@ -1686,7 +1718,7 @@ function editSheet(o) {
   $('#eDel').onclick = async () => { if (await delOp(o)) refresh(); };
 }
 async function delOp(o) {
-  if (!(await ask(`تمسح ${o.t === 'pay' ? 'دفعة' : o.t === 'inv' ? 'فاتورة' : o.t === 'rt' ? 'مرتجع/شغل' : o.t === 'hand' ? 'تسليم' : o.t === 'cs' ? 'بيع كاش' : isSupDoc(o) ? SD_TXT[o.t] : o.t === 'spay' ? 'دفعة مورد' : 'مصروف'} ${fmt(o.amt)} (${opWhat(o)}${o.t === 'pay' ? ' — ' + M_SAID[o.m] : csTr(o) ? ' — ' + M_SAID.tr : ''})؟`, 'أيوه امسحها', 'لأ', true))) return false;
+  if (!(await ask(`تمسح ${o.t === 'pay' ? 'دفعة' : o.t === 'inv' ? 'فاتورة' : o.t === 'rt' ? 'مرتجع/شغل' : o.t === 'cp' ? 'شغل' : o.t === 'co' ? 'فلوس اديتها' : o.t === 'hand' ? 'تسليم' : o.t === 'cs' ? 'بيع كاش' : isSupDoc(o) ? SD_TXT[o.t] : o.t === 'spay' ? 'دفعة مورد' : 'مصروف'} ${fmt(o.amt)} (${opWhat(o)}${o.t === 'pay' ? ' — ' + M_SAID[o.m] : csTr(o) ? ' — ' + M_SAID.tr : ''})؟`, 'أيوه امسحها', 'لأ', true))) return false;
   o.del = true; bump(o); save(); sync();
   toast('اتمسحت ✔');
   return true;
@@ -1698,6 +1730,8 @@ function sentHtml(o, c) {
   return o.t === 'pay' ? `${esc(c ? c.name : o.cname)}<br>دفع ${m} جنيه ${esc(M_SAID[o.m])}`
     : o.t === 'inv' ? `فاتورة ${esc(c ? c.name : o.cname)}<br>${invHasLn(o) ? '' : 'إجمالي '}${m} جنيه`
     : o.t === 'rt' ? `مرتجع/شغل ${esc(c ? c.name : o.cname)}<br>${m} جنيه — ${esc(o.note || '')}`
+    : o.t === 'cp' ? `أخدت شغل من ${esc(c ? c.name : o.cname)}<br>${m} جنيه`
+    : o.t === 'co' ? `اديت ${esc(c ? c.name : o.cname)}<br>${m} جنيه كاش`
     : o.t === 'cs' ? `بيع كاش من المصنع<br>${esc(o.buyer)} — ${m} جنيه${csTr(o) ? ' ' + esc(M_SAID.tr) : ''}`
     : o.t === 'exp' ? `صرفت ${m} جنيه<br>${esc(o.cat)}${o.note && o.note !== o.cat ? ' — ' + esc(o.note) : ''}`
     : o.t === 'spay' ? `دفعت لـ ${esc(o.sname)}<br>${m} جنيه`

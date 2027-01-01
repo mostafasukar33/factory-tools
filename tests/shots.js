@@ -215,6 +215,7 @@ const ASTS = (sfx, vp, extra = {}) => [
   {name: 'acc-ast-exp-' + sfx, go: astGo("txModal('exp')", '#txPl')}, {name: 'acc-ast-jrd-' + sfx, go: astGo("jrDate = ''; jrStock = null; go('jrd')", '#jrAst'), full: true}
 ].map(x => Object.assign({app: 'acc', vp}, x, extra, vp.width > 999 ? {full: false} : {}));
 const ptnGo = code => async A => { await A.evaluate(() => ptnLoad()); await accEval(PTSHOT + code)(A); };
+const gotGo = `var p = ${party}; var mk = (o) => { const e = addEntry(Object.assign({party: p.id, date: todayISO(), note: ''}, o)); applyAmounts(e); e.desc = docDesc(e); }; mk({kind: 'pur', lines: [{name: 'خرطوم جاهز تجربة', unit: 'لفة', qty: 100, price: 20000}, {name: 'كشاف تجربة', unit: 'قطعة', qty: 20, price: 50000}], disc: 0}); mk({kind: 'ppay', amt: 1000000, vault: defVault()}); tab = 'mkt'; go('p/' + p.id)`;   // عميل أخدنا منه شغل واديناه فلوس (1/1/2027)
 const ovGo = async A => { await accGo('overview')(A); await A.waitForSelector('#fxBody:not(.fxOld) [data-fx=liquidity]'); };
 const ACC = (sfx, vp, extra = {}) => [
   {name: 'acc-ov-' + sfx, go: ovGo},   // الرئيسية (المربعات، 24/12/2026)
@@ -290,6 +291,12 @@ const SCREENS = [
   {name: 'acc-tg-m', app: 'acc', vp: MOB, full: true, go: accEval("go('more'); putSet('tgOpts', Object.assign(tgOpts(), {mute: 0})); tgModal()")},   // التحكم في تليجرام (22/11/2026)
   {name: 'acc-tg-off-m', app: 'acc', vp: MOB, full: true, go: accEval("go('more'); putSet('tgOpts', Object.assign(tgOpts(), {mute: tgMuteAt('d')})); tgModal()")},
   {name: 'acc-invtap-m', app: 'acc', vp: MOB, go: async A => { await accEval(`tab = 'mkt'; go('p/' + ${party}.id)`)(A); await A.waitForSelector('#p-party .ldg tr[data-li]'); await A.evaluate(() => [...$$('#p-party .ldg tr[data-li]')].pop().click()); await A.waitForSelector('#mask.on'); }},   // دوسة على سطر فاتورة في صفحة الحساب
+  {name: 'acc-got-m', app: 'acc', vp: MOB, go: accEval(gotGo)},   // شغل أخدناه من عميل وفلوس اديناهاله (1/1/2027)
+  {name: 'acc-got-top-m', app: 'acc', vp: MOB, go: async A => { await accEval(gotGo)(A); await A.evaluate(() => { $('#p-party').scrollTop = 0; }); }},
+  {name: 'acc-got-menu-m', app: 'acc', vp: MOB, go: async A => { await accEval(gotGo)(A); await A.evaluate(() => $('#ppMore').click()); }},
+  {name: 'acc-got-l', app: 'acc', vp: LAP, go: accEval(gotGo)},
+  {name: 'pdf-got', app: 'acc', vp: LAP, el: '#render .pg', go: accEval(gotGo + "; buildStmtPages(p, stmtData(p.id, addDays(todayISO(), -20), todayISO())); Object.assign($('#render').style, {left: '0', zIndex: 9999})")},
+  {name: 'acc-co-m', app: 'acc', vp: MOB, full: true, go: accEval("const c = liveParties().find(p => p.sec === 'mkt'), d = mkDb(), t = Date.now(); d.ops.m_co1 = {id: 'm_co1', t: 'co', cid: c.id, cname: c.name, amt: 1000000, ts: t, upd: t, del: false}; d.ops.m_cp1 = {id: 'm_cp1', t: 'cp', cid: c.id, cname: c.name, amt: 3000000, lines: [{name: 'خرطوم جاهز تجربة', unit: 'لفة', qty: 150, price: 20000}], ts: t, upd: t, del: false}; mkSupDocPut(d.ops.m_cp1, c.id); mkView = 'in'; go('mkt'); renderMkt()")},
   {name: 'acc-party-top-m', app: 'acc', vp: MOB, go: async A => { await accEval(`tab = 'mkt'; go('p/' + ${party}.id)`)(A); await A.evaluate(() => { $('#p-party').scrollTop = 0; }); }},
   {name: 'acc-lock-m', app: 'acc', vp: MOB, go: accEval("$('#bLock').click()")},
   ...ACC('l', LAP),
@@ -323,6 +330,8 @@ const SCREENS = [
   {name: 'mkt-supacc-m', app: 'mkt', vp: MOB, full: true, go: mktGo('v/v1')},
   {name: 'mkt-sdoc-m', app: 'mkt', vp: MOB, full: true, go: async M => { await M.evaluate(() => nav('vd/v1/sinv')); await M.fill('#sdL .sdi:first-child [data-f=name]', 'خامة'); }},
   {name: 'mkt-payinv-m', app: 'mkt', vp: MOB, full: true, go: async M => { await M.evaluate(() => { pyTab = 'inv'; nav('p/p2'); document.activeElement && document.activeElement.blur(); }); }},
+  {name: 'mkt-payrt-m', app: 'mkt', vp: MOB, full: true, go: async M => { await M.evaluate(() => { pyTab = 'rt'; nav('p/p2'); document.activeElement && document.activeElement.blur(); }); }},   // أخدت منه شغل (1/1/2027)
+  {name: 'mkt-got-m', app: 'mkt', vp: MOB, full: true, go: async M => { await M.evaluate(() => nav('cg/p2')); await M.fill('#sdL .sdi:first-child [data-f=name]', 'خرطوم جاهز'); await M.fill('#sdL .sdi:first-child [data-f=qty]', '100'); await M.fill('#sdL .sdi:first-child [data-f=price]', '200'); }},
   {name: 'mkt-cdoc-m', app: 'mkt', vp: MOB, full: true, go: async M => { await M.evaluate(() => nav('ci/p2')); await M.fill('#sdL .sdi:first-child [data-f=name]', 'لف'); }},
   {name: 'mkt-supneg-m', app: 'mkt', vp: MOB, full: true, go: mktGo('v/v4')},
   {name: 'mkt-suppay-m', app: 'mkt', vp: MOB, full: true, go: async M => { await M.evaluate(() => { spTab = 'spay'; spPick = ''; nav('x'); document.activeElement && document.activeElement.blur(); }); }},

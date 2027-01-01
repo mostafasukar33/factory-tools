@@ -1677,7 +1677,7 @@ const T0 = Date.now();
     }
 
     sec('١٣) الأرباح ولوحة النهارده والبحث');
-    const PR = await A.evaluate(() => { const y = todayISO().slice(0, 4) + '-01-01', x = profitOf(y, todayISO()), ex = db.txs.filter(t => !t.del && t.type === 'exp' && !t.pt && !NOT_PL.has(t.cat) && t.date >= y).reduce((s, t) => s + t.amt, 0); return [x.sales, x.purch, x.part, x.exp === ex, x.before === x.sales - x.purch - x.exp + x.inc, x.after === x.before - x.part]; });
+    const PR = await A.evaluate(() => { const y = '2026-01-01', x = profitOf(y, todayISO()), ex = db.txs.filter(t => !t.del && t.type === 'exp' && !t.pt && !NOT_PL.has(t.cat) && t.date >= y).reduce((s, t) => s + t.amt, 0); return [x.sales, x.purch, x.part, x.exp === ex, x.before === x.sales - x.purch - x.exp + x.inc, x.after === x.before - x.part]; });
     eq('الأرباح: المبيعات والمشتريات والشركاء لوحدهم والربح قبل وبعد', PR, [968500, 5050000, 7000, true, true, true]);
     await A.evaluate(() => { repKind = 'home'; repSum = 'month'; go('rep'); renderReports(); }); await A.settle(200);
     eq('التقارير: أول صفحة كروت، والأرقام من نفس حسبة التقارير بالقرش', await A.evaluate(() => {
@@ -4063,6 +4063,113 @@ const T0 = Date.now();
       await sync2();
       eq('رصيد العميل رجع زي ما كان عند مصطفى وأحمد', [await A.evaluate(id => balance(id), cid), await M.evaluate(id => customers().get(id).bal, cid)], [b0, mb0]);
       await M.evaluate(() => nav('')); await M.settle(100);
+    }
+
+    sec('٢٢ب٤) شغل وفلوس في حساب العميل نفسه: «أخدت منه شغل» و«اديته فلوس» من غير حساب مورد');
+    {
+      /* بطلبه 1/1/2027: «الحساب كله يبقى جوه العميل، مش عاوز أفتحله حساب مورد» */
+      const sync2 = async () => { for (let i = 0; i < 2; i++) { await bg(M, 'sync()'); await bg(A, 'mkSync()'); } await bg(M, 'sync()'); await M.settle(200); };
+      await A.evaluate(() => localStorage.setItem('fo_auto', '1')); await sync2();
+      const cid = await A.evaluate(() => { const now = nowS(), p = {id: 'p_got27', sec: 'mkt', name: 'عميل شغل تجربة', phone: '', note: '', noTot: false, at: now, upd: now, del: false}; db.parties.push(p); P.set(p.id, p);
+        const doc = {kind: 'inv', date: todayISO(), no: '', lines: [{name: 'خرطوم بيع تجربة', unit: 'لفة', qty: 100, price: 50000}], disc: 0, note: ''}; applyAmounts(addEntry(Object.assign({party: p.id, desc: docDesc(doc)}, doc))); saveDB(); return p.id; });
+      await sync2();
+      const books = () => A.evaluate(id => { const t = todayISO(), p = profitOf(t, t), w = Overview.cashWeek(t), pu = Overview.purchases(t, t), a = scReport(t, t); return {bal: balance(id), sales: p.sales, purch: p.purch, exp: p.exp, before: p.before, sups: liveParties().filter(x => x.sec === 'sup').length, mk: vaultBal(MKV), pay: w.pay, ppay: w.ppay, buy: pu.raw + pu.rest, raw: pu.raw, out: F0(t), rep: a.fin[1]};
+        function F0(t) { return Factory.analyze(Overview.read(t, t), t, t).sums.ppay || 0; } }, cid);
+      const mine = () => M.evaluate(id => [customers().get(id).bal, cashNow()], cid);
+      const B0 = await books(), [m0, c0] = await mine();
+      eq('العميل عليه 50,000 عند مصطفى وعند أحمد', [B0.bal, m0], [5000000, 5000000]);
+
+      /* أحمد: أخدت منه شغل بـ 30,000 */
+      await M.evaluate(id => { pyTab = 'rt'; nav('p/' + id); }, cid); await M.settle(200);
+      eq('تبويب مرتجع/شغل: المرتجع زي الأول، وتحته «أخدت منه شغل»', await M.evaluate(() => [$$('#pyT button').length, $('#rtOk').textContent, $('#cpGo').textContent]), [3, '↩️ سجّل مرتجع (بيتخصم من حسابه)', '📦 أخدت منه شغل (اكتب الأصناف)']);
+      await M.click('#cpGo'); await M.settle(200);
+      const ln = (i, n, q, p) => M.evaluate(([i, n, q, p]) => { const li = $$('#sdL .sdi')[i]; [['name', n], ['qty', q], ['price', p]].forEach(([f, v]) => { const el = li.querySelector(`[data-f=${f}]`); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }); li.querySelector('[data-f=unit]').value = 'لفة'; }, [i, n, q, p]);
+      await ln(0, 'خرطوم جاهز تجربة', '100', '200'); await ln(1, 'كشاف تجربة', '20', '500');
+      eq('نفس شاشة البنود بعنوان «أخدت منه شغل» والإجمالي 30,000', await M.evaluate(() => [scr.v, scr.k, $('#top').textContent.includes('أخدت منه شغل'), $('#sdT').textContent, $('#sdOk').textContent]), ['cdoc', 'cp', true, '30,000', '📦 سجّل الشغل']);
+      await M.click('#sdOk'); await M.settle(300);
+      const cp = await M.evaluate(() => liveOps().filter(o => o.t === 'cp')[0]);
+      eq('عند أحمد: نزل من اللي عليه، والكاش اللي معاه زي ما هو، ورجع لصفحة العميل', [cp.amt, cp.lines.length, ...await mine(), await M.evaluate(() => scr.v)], [3000000, 2, 2000000, c0, 'pay']);
+      await sync2();
+      const B1 = await books();
+      eq('دخل الحسابات لوحده على حساب العميل: شرا مش خصم (المبيعات زي ما هي، والمشتريات زادت، والربح نقص بيه بس)', [await A.evaluate(i => { const e = E.get('e_mk_' + i); return [e.kind, e.party, e.lines.length]; }, cp.id), B1.bal, B1.sales - B0.sales, B1.purch - B0.purch, B1.before - B0.before], [['pur', cid, 2], 2000000, 0, 3000000, -3000000]);
+      eq('مفيش أي حساب مورد اتفتح، والشغل في «مشتريات مش خامات» بس (الخرطوم الجاهز مش خامة)', [B1.sups - B0.sups, B1.buy - B0.buy, B1.raw - B0.raw], [0, 3000000, 0]);
+      eq('إشعار في الوارد مش مجموعة مستنية، وتليجرام فيه الكلام', [await A.evaluate(i => { const x = mkNtList().find(x => x.o.id === i); renderMkt(); return [x && x.k, mkGroups().some(g => g.ops.some(o => o.id === i))]; }, cp.id), tgTexts().some(t => t.includes('أخد شغل من عميل شغل تجربة'))], [['new', false], true]);
+      eq('عند أحمد: سطوره في الكشف «أخدنا شغل»، بتتقترح المرة الجاية في الشغل ومش في الفاتورة', await M.evaluate(id => [S.cust[id].s.filter(r => r[1].startsWith(GOT)).map(r => [r[4], r[6]]), gotItems(id).map(x => [x.name, x.unit, x.price]).sort((a, b) => a[2] - b[2]), ciItems(id).map(x => x.name)], cid), [[[-2000000, 'ret'], [-1000000, 'ret']], [['خرطوم جاهز تجربة', 'لفة', 20000], ['كشاف تجربة', 'لفة', 50000]], ['خرطوم بيع تجربة']]);
+
+      /* شغل تاني بـ 30,000: يبقى له عندنا 10,000 */
+      await M.evaluate(id => nav('cg/' + id), cid); await M.settle(200);
+      await ln(0, 'خرطوم جاهز تجربة', '150', '200'); await M.click('#sdOk'); await M.settle(200);
+      eq('نفس المبلغ لنفس العميل في نفس اليوم: تنبيه والدوسة الأولى مبتحفظش', await M.evaluate(() => [$('#sdW').textContent.includes('انت مسجل شغل منه بنفس المبلغ'), liveOps().filter(o => o.t === 'cp').length]), [true, 1]);
+      await M.click('#sdOk'); await M.settle(300); await sync2();
+      eq('الرصيد قلب لوحده: له عندنا 10,000 عند مصطفى وأحمد', [(await books()).bal, (await mine())[0], await M.evaluate(() => $('#cBox').textContent.includes('له عندنا'))], [-1000000, -1000000, true]);
+
+      /* اديته فلوس 10,000 */
+      const B2 = await books();
+      await M.evaluate(id => { pyTab = 'pay'; nav('p/' + id); }, cid); await M.settle(200);
+      await M.click('#coOk'); eq('«اديته فلوس» من غير مبلغ: بيطلب المبلغ', await M.textContent('#toast'), 'اكتب المبلغ الأول');
+      await M.fill('#amt', '10000'); await M.click('#coOk'); await M.settle(200);
+      eq('بيسأل قبل ما يسجل (علشان متتداسش مكان «قبضت»)', await M.evaluate(() => [$('#modal').textContent.includes('اديت عميل شغل تجربة 10,000 جنيه'), liveOps().some(o => o.t === 'co')]), [true, false]);
+      await M.click('#aY'); await M.settle(300);
+      const co = await M.evaluate(() => liveOps().find(o => o.t === 'co'));
+      eq('عند أحمد: الحساب خالص، والكاش نقص 10,000، وفي «طلع من جيبك»', [...await mine(), await M.evaluate(() => { ldTab = 'col'; return ledgerDay(today(), liveOps().filter(o => dayOf(o.ts) === today())).includes('💸 اديت عميل شغل تجربة'); })], [0, c0 - 1000000, true]);
+      await sync2();
+      eq('الفلوس مبتدخلش لوحدها: مستنية موافقة مصطفى في الوارد، لوحدها مش جوه دفعات العميل', [(await books()).bal, await A.evaluate(i => { const g = mkGroups().find(g => g.ops.some(o => o.id === i)); return [g.kind, g.k, mkReady().some(o => o.id === i)]; }, co.id)], [-1000000, ['co', 'co:' + cid, true]]);
+      await A.evaluate(() => { mkView = 'in'; go('mkt'); renderMkt(); }); await A.settle(300);
+      await A.click(`#p-mkt [data-mv="co:${cid}"]`); await A.waitForSelector('#mvOk');
+      eq('شاشة التأكيد: فلوس لعميل، من الكاش اللي مع أحمد ومش مصروف', await A.evaluate(() => [$('#modal h3').textContent, $('#modal').textContent.includes('لـ عميل شغل تجربة'), $('#modal').textContent.includes('ومش مصروف'), $('#modal [data-f=v]').value === MKV]), ['تأكيد فلوس اداها لعميل', true, true, true]);
+      await A.click('#mvOk'); await closed(A); await sync2();
+      const B3 = await books();
+      eq('بعد الموافقة: الحساب خالص، وخزنة السوق نقصت، ومفيش مصروف ولا مشتريات ولا أثر على الربح', [B3.bal, B3.mk - B2.mk, B3.exp - B2.exp, B3.purch - B2.purch, B3.before - B2.before], [0, -1000000, 0, 0, 0]);
+      eq('مش محسوبة «دفعات للموردين» ولا تحصيل، وفي الخزنة «فلوس لعميل» من أحمد', [B3.ppay - B2.ppay, B3.pay - B2.pay, B3.out - B2.out, await A.evaluate(i => { const x = fbMoves(todayISO(), todayISO()).R.find(x => x.m.r.id === 'e_mk_' + i); return [x.g, x.dir, x.side, fbKind(x)]; }, co.id)], [0, 0, 0, ['mkgave', 'out', 'mk', 'فلوس لعميل']]);
+      eq('تقرير المبيعات والتحصيلات: أول + باع − حصّل − شغل + فلوس = آخر', await A.evaluate(id => { const t = todayISO(), r = scReport(t, t), g = n => toP((r.sum.find(x => x[0] === n) || [0, '0'])[1].split(' (')[0]), cs = cashSums(t, t).cs;
+        return [r.rows.find(x => x.id === id).cells.slice(1), toP(r.fin[1].replace('-', '')) * (r.fin[1].includes('-') ? -1 : 1) === liveParties().filter(p => p.sec !== 'sup' && !p.noTot).reduce((n, p) => n + balance(p.id, t), 0) + g('إجمالي المبيعات') - g('إجمالي التحصيل') - g('أخدنا منهم شغل') + g('اديناهم فلوس')]; }, cid), [['50,000', '', '0'], true]);
+      eq('فحص البيانات سليم بعد الحركتين', await bg(A, `(async () => { await drLoad(); return (await docRun(false)).bad.map(x => x.t); })()`), []);
+
+      /* الكشف: عند أحمد وعند مصطفى بنفس السطور، والورقة */
+      const st = await M.evaluate(async id => { await new Promise((ok, no) => { if (window.MkStmt) return ok(); const s = document.createElement('script'); s.src = 'lib/mkstmt.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+        const c = customers().get(id), now = nowS(), pend = [{t: 'cp', ts: now, amt: 100, lines: [{name: 'س', unit: 'لفة', qty: 1, price: 100}]}, {t: 'co', ts: now, amt: 100}], x = MkStmt.stmtOf(Object.assign({}, c.st, {sup: false, pend}), c.st.sf, today()); return [x.close === c.bal, x.rows.map(r => r.desc)]; }, cid);
+      eq('كشف أحمد للعميل: كل الحركات بالترتيب ويقفل على الرصيد (واللي لسه منزلش بنفس الكلام)', st, [true, ['خرطوم بيع تجربة', 'أخدنا شغل: خرطوم جاهز تجربة', 'أخدنا شغل: كشاف تجربة', 'أخدنا شغل: خرطوم جاهز تجربة', 'دفعة من المصنع', 'أخدنا شغل: س', 'دفعة من المصنع']]);
+      eq('ورقة كشف الحساب في الحسابات: الشغل في المدفوع وإجماليه، والفلوس في الإجمالي، والرصيد خالص', await A.evaluate(id => { const s = stmtData(id, '', ''), pg = buildStmtPages(P.get(id), s).map(x => x.textContent).join(' '); $('#render').innerHTML = ''; return [s.close, s.tg, s.tp, pg.includes('إجمالي الشغل'), pg.includes('دفعة من المصنع'), pg.includes('حركة السوق')]; }, cid), [0, 6000000, 6000000, true, true, false]);
+      eq('فاتورة الشغل لوحدها: «فاتورة مشتريات» بالموجب', await A.evaluate(i => { const e = E.get('e_mk_' + i), p = P.get(e.party), s = invOnlyData(p, e), t = buildStmtPages(p, s).map(x => x.textContent).join(' '); $('#render').innerHTML = ''; return [t.includes('فاتورة مشتريات'), s.close * s.sg, t.includes('أخدنا شغل'), docTitle(e)]; }, cp.id), [true, 3000000, false, 'شغل أخدناه منه']);
+
+      /* تعديل ومسح من أحمد */
+      await M.evaluate(i => editSheet(S.ops[i]), cp.id); await M.settle(200);
+      eq('تعديل الشغل بيفتح نفس شاشته ببنوده', await M.evaluate(() => [scr.k, $$('#sdL .sdi').length, $('#sdOk').textContent]), ['cp', 3, 'حفظ التعديل']);
+      await ln(1, 'كشاف تجربة', '10', '500'); await M.click('#sdOk'); await M.settle(300);
+      await M.evaluate(i => { S.ops[i].amt = 600000; bump(S.ops[i]); save(); }, co.id); await sync2();
+      eq('تعديل أحمد بيتطبق في الحسابات لوحده: الشغل 25,000 والفلوس 6,000', [await A.evaluate(([a, b]) => [docTotal(E.get('e_mk_' + a)), E.get('e_mk_' + b).amt], [cp.id, co.id]), (await books()).bal, (await mine())[0]], [[2500000, 600000], 100000, 100000]);
+      await M.evaluate(i => { S.ops[i].del = true; bump(S.ops[i]); save(); }, co.id); await sync2();
+      eq('مسحها: اتشالت من الحسابات والكاش رجع', [await A.evaluate(i => E.get('e_mk_' + i).del, co.id), (await books()).bal, await mine()], [true, -500000, [-500000, c0]]);
+      /* نفس الشغل مصطفى كتبه بإيده في نفس اليوم: مبيدخلش مرتين */
+      const man = await A.evaluate(id => { const d = {party: id, kind: 'pur', date: todayISO(), no: '', lines: [{name: 'شغل يدوي تجربة', unit: 'قطعة', qty: 1, price: 12300}], disc: 0, note: ''}, e = addEntry(d); applyAmounts(e); saveDB(); return e.id; }, cid);
+      const dp = await M.evaluate(id => { const now = nowS(), o = {id: newId(), t: 'cp', cid: id, cname: 'عميل شغل تجربة', newc: false, amt: 12300, lines: [{name: 'شغل يدوي تجربة', unit: 'قطعة', qty: 1, price: 12300}], ts: now, cr: now, upd: now, del: false}; S.ops[o.id] = o; save(); return o.id; }, cid);
+      await sync2(); await A.evaluate(() => renderMkt()); await A.settle(200);
+      eq('نفس المبلغ في نفس اليوم متسجل بإيد مصطفى: بيستنى «دخّلها برضه / دي نفسها»', await A.evaluate(i => [mkState(mkDb().ops[i]), $('#mqNt').textContent.includes('مسجّل شغل منه بنفس المبلغ'), $(`#mqNt [data-sdig="${i}"]`).textContent], dp), ['new', true, 'دي نفسها، تجاهلها']);
+      await A.click(`#mqNt [data-sdig="${dp}"]`); await A.settle(200); await A.evaluate(i => { const e = E.get(i); e.del = true; e.delAt = nowS(); touch(e); saveDB(); }, man); await sync2();
+
+      /* مصطفى من صفحة العميل: نفس الحركتين */
+      await A.evaluate(id => { go('p/' + id); }, cid); await A.settle(300);
+      eq('صفحة العميل: زرار «أخدت منه شغل» و«اديته فلوس»، ومجموعهم ظاهر', await A.evaluate(() => [!!$('#ppGot'), !!$('#ppGave'), $('#p-party').textContent.includes('أخدت منه شغل')]), [true, true, true]);
+      await A.evaluate(() => $('#ppGot').click()); await A.waitForSelector('#dcOk');
+      eq('نافذة الشغل: من غير سؤال «نزلت فين» ولا تحذير', await A.evaluate(() => [$('#modal h3').textContent.startsWith('📦 أخدت منه شغل'), !!$('#dcPl')]), [true, false]);
+      await A.fill('.li [data-f=name]', 'صنف من مصطفى تجربة'); await A.fill('.li [data-f=qty]', '2'); await A.fill('.li [data-f=price]', '1000'); await A.click('#dcOk'); await closed(A);
+      await A.evaluate(() => $('#ppGave').click()); await A.waitForSelector('#pyOk');
+      const v1 = await A.evaluate(() => vaultBal(''));
+      await A.fill('#pyAmt', '7000'); await A.click('#pyOk'); await closed(A);
+      eq('مصطفى سجّلهم: −2,000 شغل و+7,000 فلوس من خزنته، والحساب خالص', [(await books()).bal, await A.evaluate(() => vaultBal('')) - v1, await A.evaluate(id => partyEntries(id).slice(-2).map(e => e.kind), cid)], [0, -700000, ['pur', 'ppay']]);
+
+      /* عميل الشراكة: بيفضل على القديم */
+      await A.evaluate(id => { db.ivps.push({id: 'iv_got27', name: 'شريك تجربة شغل', mode: 'k', pct: 50, mfg: 0, party: '', parties: [{party: id, from: todayISO()}], at: nowS(), upd: nowS(), del: false}); saveDB(); }, cid); await sync2();
+      await M.evaluate(id => { pyTab = 'rt'; nav('p/' + id); }, cid); await M.settle(200);
+      const old = await M.evaluate(() => { const r = [!!$('#cpGo'), $('#rtOk').textContent]; $('#pyT [data-v=pay]').click(); return [...r, !!$('#coOk')]; });
+      const pp = await M.evaluate(id => { const now = nowS(), o = {id: newId(), t: 'cp', cid: id, cname: 'عميل شغل تجربة', newc: false, amt: 5000, lines: [{name: 'شغل شراكة تجربة', unit: 'قطعة', qty: 1, price: 5000}], ts: now, cr: now, upd: now, del: false}; S.ops[o.id] = o; save(); return o.id; }, cid);
+      await sync2(); await A.evaluate(id => { go('p/' + id); }, cid); await A.settle(200);
+      eq('عميل الشراكة: عند أحمد «مرتجع/شغل» القديم بس، ومفيش الزرارين عند مصطفى، ولو جه شغل بيستنى قراره', [old, await A.evaluate(i => [!!$('#ppGot'), mkState(mkDb().ops[i])], pp)], [[false, '↩️ سجّل (بيتخصم من حسابه)', false], [false, 'new']]);
+
+      /* نشيل كل ده */
+      await M.evaluate(() => { liveOps().filter(o => o.t === 'cp' || o.t === 'co').forEach(o => { o.del = true; bump(o); }); save(); }); await sync2();
+      await A.evaluate(id => { db.ivps.splice(db.ivps.findIndex(v => v.id === 'iv_got27'), 1); db.entries.forEach(e => { if (e.party === id && !e.del) { e.del = true; e.delAt = nowS(); touch(e); } }); const p = P.get(id); p.del = true; touch(p); const d = mkDb(); d.ns = d.ns || {}; mkNtList().forEach(x => { d.ns[x.o.id] = x.o.upd; }); saveDB(); go('home'); }, cid);
+      await sync2(); await M.evaluate(() => { pyTab = 'pay'; nav(''); }); await M.settle(100);
     }
 
     {

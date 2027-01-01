@@ -298,7 +298,7 @@ const fs=require('node:fs'), path=require('node:path');
   await p.waitForFunction(()=>$('#fxBody:not(.fxOld) [data-fx="weekly:raw"] b')?.textContent==='148,000');   // 68,500 القديم + 63,000 + 5,000 + 6,000 + 3,000 + 2,500
   await p.click('[data-fx="weekly:raw"]');
   const raw=await p.innerText('.fxDetail');
-  for(const x of ['148,000','مورد جديد تجريبي','خامه 3000 بيور','نحاس','فاتورة بالإجمالي','مشتريات مش خامات · 4,200','كل اللي اشتريته من الموردين','152,200'])assert(raw.includes(x),x);
+  for(const x of ['148,000','مورد جديد تجريبي','خامه 3000 بيور','نحاس','فاتورة بالإجمالي','مشتريات مش خامات · 4,200','كل اللي اشتريته','152,200'])assert(raw.includes(x),x);
   assert(!raw.includes('ماجيك 1')&&await p.locator('.fxDetail details .fxRow').count()===3);   // السوستة والماجيك والحبر
   await p.click('.fxDetail [data-fx=close]');
   assert.deepEqual(await p.evaluate(async()=>(await docRun(true)).bad.filter(x=>x.k==='raw:week').length),0);

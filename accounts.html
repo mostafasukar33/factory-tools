@@ -2740,6 +2740,15 @@ function partyModal(p) {
 const UNITS = ['كيلو', 'لفة', 'قطعة', 'وحدة', 'متر', 'كرتونة'];
 const KIND = {inv: 'فاتورة بيع', pay: 'دفعة مستلمة', pur: 'فاتورة شراء', ppay: 'دفعة مدفوعة', rinv: 'مرتجع بيع', rpur: 'مرتجع شراء', adj: 'خصم / تسوية', bnc: 'شيك مرتجع', open: 'رصيد أول المدة', man: 'حركة'};
 const isRet = e => e.kind === 'rinv' || e.kind === 'rpur';
+/* شغل وفلوس في حساب العميل نفسه (بطلبه 1/1/2027، «الحساب كله يبقى جوه العميل، مش عاوز أفتحله حساب مورد»): العميل ساعات بناخد منه شغل بدل اللي عليه، وساعات بنديله فلوس.
+   pur على عميل = «أخدت منه شغل» (بينزل من اللي عليه ويتحسب مشتريات مش خصم)، وppay على عميل = «اديته فلوس» (بيزوّد اللي عليه، ومش مصروف ولا دفعة مورد).
+   أي حسبة بتفرّق بين بيع وشرا لازم تسأل نوع الحركة (isBuy) مش قسم الحساب بس. عميل الشراكة (isPtnCust) بره الموضوع: ربح الشريك محسوب على «مرتجع/شغل» القديم */
+const isCustE = e => { const p = e && e.party && P.get(e.party); return !!p && p.sec !== 'sup'; };
+const isBuy = e => e.kind === 'pur' || e.kind === 'rpur';
+const isGot = e => isBuy(e) && isCustE(e), isGave = e => e.kind === 'ppay' && isCustE(e);
+const GOT = 'أخدنا شغل: ', GAVE = 'دفعة من المصنع';   // في الكشف (عند مصطفى وعند العميل). تطبيق أحمد بيعرف أصناف الشغل من GOT (gotItems في market.html)
+const isPtnCust = pid => db.ivps.some(v => !v.del && v.mode === 'k' && ptnParts(v).some(x => x.party === pid));
+const canGot = p => p.sec !== 'sup' && !p.noTot && !isPtnCust(p.id);
 const METHODS = ['نقدي', 'تحويل', 'شيك'];
 /* قسم الشيكات مقفول دلوقتي بطلب صاحب المشروع (محدش بيكتب شيكات). الكود موجود، ولو احتاجه نخلي دي true */
 const CHECKS_ON = false;
@@ -2763,6 +2772,8 @@ const vdate = e => e.chk && e.chk.st === 'c' && e.chk.cdate ? e.chk.cdate : e.da
 /* أرقام الفواتير اتشالت بطلب صاحب المشروع: مبنسجلهاش ومبنعرضهاش (القديم المخزن مبيتمسحش) */
 const noRef = t => String(t || '').replace(/ رقم \d+/g, '');
 function docTitle(e) {
+  if (isGot(e)) return e.kind === 'pur' ? 'شغل أخدناه منه' : 'شغل رجّعناه له';
+  if (isGave(e) && !e.chk) return `اديته فلوس${e.vault ? ' — ' + vName(e.vault) : ''}`;
   if (isDoc(e)) return KIND[e.kind];
   if ((e.kind === 'pay' || e.kind === 'ppay') && e.chk) return `${e.kind === 'pay' ? 'شيك وارد' : 'شيك صادر'}${e.chk.no ? ' رقم ' + e.chk.no : ''} — يستحق ${dispDate(e.chk.due)}`;
   if (e.kind === 'pay' || e.kind === 'ppay') return `${e.kind === 'pay' ? 'دفعة استلمتها' : 'دفعة دفعتها'}${e.vault ? ' — ' + vName(e.vault) : e.by ? ' — من جيب ' + partName(e.by) : ''}`;   // من غير طريقة الدفع (اتشالت بطلبه 17/10/2026)
@@ -2876,7 +2887,7 @@ function limitChip(p, b) {
    الـ ids زي ما هي (ppBack2/ppCall/ppMore/ppEdit2). اللاب لسه بالراس القديم (phdOld، .phd) */
 const telOf = ph => normDigits(ph || '').replace(/[^\d+]/g, '');
 const waOf = ph => { const d = telOf(ph).replace(/\D/g, ''); return /^01\d{9}$/.test(d) ? '2' + d : d.length >= 11 ? d : ''; };
-function partyHead(p, all, b, tDoc, tPay) {
+function partyHead(p, all, b, tDoc, tPay, x2 = []) {
   const sup = p.sec === 'sup', tel = telOf(p.phone), wa = waOf(p.phone), due = sup ? -b : b;
   const pct = due > 0 && tPay > 0 ? Math.round(tPay * 100 / (tPay + due)) : null, chips = payRhythm(p, all, b) + limitChip(p, b);
   const sub = [SEC1[p.sec], p.phone ? `<span dir="ltr">${esc(p.phone)}</span>` : '', p.note ? esc(p.note) : '', p.ast ? '<b>مكن وتوسعة</b>' : p.noTot ? '<b>حساب فرعي خارج الإجماليات</b>' : ''].filter(Boolean).join(' · ');
@@ -2886,15 +2897,15 @@ function partyHead(p, all, b, tDoc, tPay) {
     ${chips ? `<div class="ph2c">${chips}</div>` : ''}
     <div class="ph2b ${b < 0 ? 'cr' : b > 0 ? 'due' : 'ok'}"><span class="w">الرصيد<em>${b ? balWord(b) : 'خالص ✔'}</em></span><b data-ck="pb:${esc(p.id)}" data-cnt="${Math.abs(b)}">${fmtP(Math.abs(b))} <small>${CUR}</small></b></div>
     ${pct !== null ? `<div class="ph2p"><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="lb"><span>${sup ? 'دفعت له' : 'استلمت منه'} <b>${pct}%</b> من حسابه</span><span>الباقي ${100 - pct}%</span></div></div>` : ''}
-    <div class="ph2s"><div><span>${sup ? 'المشتريات' : 'المبيعات'}</span><b>${fmtP(tDoc)}</b></div><div class="tpay"><span>${sup ? 'اللي دفعته' : 'اللي استلمته'}</span><b>${fmtP(tPay)}</b></div></div>
+    <div class="ph2s"><div><span>${sup ? 'المشتريات' : 'المبيعات'}</span><b>${fmtP(tDoc)}</b></div><div class="tpay"><span>${sup ? 'اللي دفعته' : 'اللي استلمته'}</span><b>${fmtP(tPay)}</b></div>${x2.map(([n, v]) => `<div><span>${n}</span><b>${fmtP(v)}</b></div>`).join('')}</div>
     ${sup ? '<div class="ph2ic"><button class="btn line" id="ppSr2" type="button">📊 تقرير المورد المفصّل</button></div>' : ''}
   </div>`;
 }
-function phdOld(p, all, b, tDoc, tPay) {
+function phdOld(p, all, b, tDoc, tPay, x2 = []) {
   const sup = p.sec === 'sup', id = p.id;
   return `<div class="phd"><div class="pnm"><h2><button class="pbk" id="ppBack2" type="button" aria-label="رجوع">→</button>${esc(p.name)}</h2><span class="pmb">${p.phone ? `<a class="pmc" id="ppCall" href="tel:${esc(normDigits(p.phone).replace(/[^\d+]/g, ''))}" aria-label="اتصل"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>` : ''}<button class="pmc" id="ppMore" type="button" aria-label="كمان">⋯</button></span>${payRhythm(p, all, b)}${limitChip(p, b)}</div><small class="${p.note || p.noTot ? '' : 'pmin'}"><span class="psec">${SEC1[p.sec]}${p.phone ? ' — <span dir="ltr">' + esc(p.phone) + '</span>' : ''}</span>${p.note ? '<span class="pnt"><i class="sep"> — </i>' + esc(p.note) + '</span>' : ''}${p.noTot ? '<span class="pnt"><i class="sep"> — </i><b style="color:var(--gold)">حساب فرعي خارج الإجماليات</b></span>' : ''}<button class="ped" id="ppEdit2" type="button">✎ تعديل</button></small>
       <div class="bal"><span><i class="plb">الرصيد: </i>${balWord(b)}</span><b class="${b < 0 ? 'cr' : ''}" data-ck="pb:${esc(id)}" data-cnt="${Math.abs(b)}">${fmtP(Math.abs(b))} <small style="font-size:var(--f2);color:var(--gold)">${CUR}</small></b></div>
-      <div class="mini2"><span>${sup ? 'المشتريات' : 'المبيعات'}: <b>${fmtP(tDoc)}</b></span><span>${sup ? 'اللي دفعته' : 'اللي استلمته'}: <b>${fmtP(tPay)}</b></span></div></div>`;
+      <div class="mini2"><span>${sup ? 'المشتريات' : 'المبيعات'}: <b>${fmtP(tDoc)}</b></span><span>${sup ? 'اللي دفعته' : 'اللي استلمته'}: <b>${fmtP(tPay)}</b></span>${x2.map(([n, v]) => `<span>${n}: <b>${fmtP(v)}</b></span>`).join('')}</div></div>`;
 }
 function renderParty(id) {
   try { sessionStorage.setItem('fo_lastp', id); } catch (e) {}
@@ -2903,15 +2914,17 @@ function renderParty(id) {
   const sup = p.sec === 'sup';
   const b = balance(id);
   const all = partyEntries(id, true);
-  let run = 0, tDoc = 0, tPay = 0; const runAt = new Map();
+  let run = 0, tDoc = 0, tPay = 0, tGot = 0, tGave = 0; const runAt = new Map();
   all.forEach(e => {
-    if (!e.del) { run += (e.dr || 0) - (e.cr || 0); if (e.kind === 'inv' || e.kind === 'pur') tDoc += docTotal(e); if (isRet(e)) tDoc -= docTotal(e); if (e.kind === 'pay' || e.kind === 'ppay') tPay += e.amt || 0; if (e.kind === 'bnc') tPay -= e.amt || 0; }
+    if (!e.del) run += (e.dr || 0) - (e.cr || 0);
+    if (!e.del && !sup && (isBuy(e) || e.kind === 'ppay')) { if (isBuy(e)) tGot += (e.cr || 0) - (e.dr || 0); else tGave += e.amt || 0; }
+    else if (!e.del) { if (e.kind === 'inv' || e.kind === 'pur') tDoc += docTotal(e); if (isRet(e)) tDoc -= docTotal(e); if (e.kind === 'pay' || e.kind === 'ppay') tPay += e.amt || 0; if (e.kind === 'bnc') tPay -= e.amt || 0; }
     runAt.set(e.id, run);
   });
-  const nX = all.filter(e => e.del).length;
+  const nX = all.filter(e => e.del).length, x2 = [tGot ? ['أخدت منه شغل', tGot] : 0, tGave ? ['اديته فلوس', tGave] : 0].filter(Boolean);
   $('#p-party').innerHTML = `
     <div class="sech ppbar tb" style="margin-top:0"><a id="ppBack">→<em> كل الحسابات</em></a><b class="tt">${esc(p.name)}</b><span class="jb"><button id="jUp" type="button">↑ فوق</button><button id="jDn" type="button">↓ آخر حركة</button></span><a id="ppEdit" title="تعديل البيانات">✎<em> تعديل البيانات</em></a></div>
-    ${isWide() ? phdOld(p, all, b, tDoc, tPay) : partyHead(p, all, b, tDoc, tPay)}
+    ${isWide() ? phdOld(p, all, b, tDoc, tPay, x2) : partyHead(p, all, b, tDoc, tPay, x2)}
     ${isFwdSrc(p) ? (fwAutoLink(p), fwBar(p)) : ''}
     ${p.sec === 'mkt' && mkCreds() ? ((w, g) => w ? `<div class="sync mkwp ${g.paid ? 'ok' : ''}" id="ppWantL">📌 مطلوب من شريكك يحصّل منه <b>${fmtP(w.amt)}</b>${w.note ? ' — ' + esc(w.note) : ''}${g.paid ? ` · ✓ حصّل ${fmtP(g.paid)}` : ' · لسه'} <a>تعديل</a></div>` : '')(mkWants()[id], mkWants()[id] ? mkWantGot(id, mkWants()[id]) : null) : ''}
     <div class="acts">
@@ -2921,6 +2934,7 @@ function renderParty(id) {
       <div class="rare">
         <button class="btn line" id="ppRet" type="button">↩ ${sup ? 'مرتجع شراء' : 'مرتجع بيع'}</button>
         <button class="btn line" id="ppAdj" type="button">✂ خصم / تسوية</button>
+        ${canGot(p) ? '<button class="btn line" id="ppGot" type="button">📦 أخدت منه شغل</button><button class="btn line" id="ppGave" type="button">💸 اديته فلوس</button>' : ''}
         ${sup ? '<button class="btn line" id="ppSr" type="button">📊 تقرير المورد</button>' : '<button class="btn line" id="ppQt" type="button">📝 عرض سعر</button>'}
         ${p.sec === 'mkt' && mkCreds() && !mkWants()[id] ? '<button class="btn line" id="ppWant" type="button">📌 حصّل منه</button>' : ''}
       </div>
@@ -2937,13 +2951,14 @@ function renderParty(id) {
   $('#ppPay').onclick = $('#fbPay').onclick = () => payModal(p, sup ? 'ppay' : 'pay');
   $('#ppRet').onclick = () => docModal(p, sup ? 'rpur' : 'rinv');
   $('#ppAdj').onclick = () => adjModal(p);
+  if ($('#ppGot')) { $('#ppGot').onclick = () => docModal(p, 'pur'); $('#ppGave').onclick = () => payModal(p, 'ppay'); }
   if ($('#ppQt')) $('#ppQt').onclick = () => docModal(p, 'qt');
   $$('#ppSr, #ppSr2').forEach(b => b.onclick = () => supRepModal(p));   // تقرير المورد (بطلبه 13/12/2026)
   $$('#ppQts [data-q]').forEach(el => el.onclick = () => { const q = IDX.qt.get(el.dataset.q); if (q) qtModal(p, q); });
   if ($('#ppWant')) $('#ppWant').onclick = () => mkWantModal(p);
   /* الموبايل (بطلبه 30/10/2026): تعديل ومرتجع وخصم وحصّل منه ورا ⋯، وشريط رفيع بالاسم والرصيد لما تنزل في الكشف */
   $('#ppMore').onclick = () => {
-    modal(`<div class="kmenu">${[...(isWide() ? [['ppEdit2', '✎', 'تعديل البيانات']] : []), ['ppRet', '↩', sup ? 'مرتجع شراء' : 'مرتجع بيع'], ['ppAdj', '✂', 'خصم / تسوية'], ...($('#ppQt') ? [['ppQt', '📝', 'عرض سعر']] : []), ...($('#ppWant') ? [['ppWant', '📌', 'حصّل منه']] : [])]
+    modal(`<div class="kmenu">${[...(isWide() ? [['ppEdit2', '✎', 'تعديل البيانات']] : []), ['ppRet', '↩', sup ? 'مرتجع شراء' : 'مرتجع بيع'], ['ppAdj', '✂', 'خصم / تسوية'], ...($('#ppGot') ? [['ppGot', '📦', 'أخدت منه شغل'], ['ppGave', '💸', 'اديته فلوس']] : []), ...($('#ppQt') ? [['ppQt', '📝', 'عرض سعر']] : []), ...($('#ppWant') ? [['ppWant', '📌', 'حصّل منه']] : [])]
       .map(([bid, ic, n]) => `<button class="btn line" type="button" data-b="${bid}">${ic} ${n}</button>`).join('')}<button class="btn line" type="button" id="kmX">رجوع</button></div>`);
     $$('#modal .kmenu [data-b]').forEach(x => x.onclick = () => { const t = $('#' + x.dataset.b); closeModal(); t.click(); });
     $('#kmX').onclick = closeModal;
@@ -2991,7 +3006,7 @@ function entryCard(e, runB) {
   return `<div class="en row1 ${e.kind}${e.kind === 'adj' && e.dir === 'dn' ? ' dn' : ''} ${e.del ? 'x' : ''}" data-id="${esc(e.id)}">
     <div class="dh"><b>${e.kind === 'pay' || e.kind === 'ppay' ? '💵 ' : ''}${esc(docTitle(e))}</b><span>${dispDate(e.date)}${flags}</span></div>
     ${e.note && (e.kind === 'pay' || e.kind === 'ppay') ? `<div class="nt">${esc(e.note)}</div>` : ''}
-    <div class="dl tot"><span>${e.kind === 'pay' ? 'نزلت من اللي عليه' : e.kind === 'ppay' ? 'نزلت من اللي ليه' : e.cr ? 'دائن' : 'مدين'}</span><span class="money ${side}">${e.cr ? '−' : '+'} ${fmtP(amt)}</span></div>${balLine}</div>`;
+    <div class="dl tot"><span>${e.kind === 'pay' ? 'نزلت من اللي عليه' : isGave(e) ? 'اتحسبت عليه' : e.kind === 'ppay' ? 'نزلت من اللي ليه' : e.cr ? 'دائن' : 'مدين'}</span><span class="money ${side}">${e.cr ? '−' : '+'} ${fmtP(amt)}</span></div>${balLine}</div>`;
 }
 /* دوسة على بند في كشف الحساب = نافذة للبند ده لوحده (الاسم والوحدة والكمية والسعر)، ومن جواها "افتح الفاتورة كاملة" */
 function lineModal(p, e, i) {
@@ -3135,17 +3150,17 @@ function custItems(pid, kind) {
 function docModal(p, kind, e, opts = {}) {
   /* qt = عرض سعر (سجل qt لوحده، مش حركة: مبيلمسش الرصيد). opts.q = فاتورة جديدة بتتملى من عرض سعر اتوافق عليه */
   const isNew = !e, sale = kind === 'inv', qt = kind === 'qt', ret = kind === 'rinv' || kind === 'rpur', base = kind === 'rinv' || qt ? 'inv' : kind === 'rpur' ? 'pur' : kind;
-  const ttl = {inv: '🧾 فاتورة بيع', pur: '🧾 فاتورة شراء', rinv: '↩ مرتجع بيع', rpur: '↩ مرتجع شراء', qt: '📝 عرض سعر'}[kind];
+  const ttl = {inv: '🧾 فاتورة بيع', pur: '🧾 فاتورة شراء', rinv: '↩ مرتجع بيع', rpur: '↩ مرتجع شراء', qt: '📝 عرض سعر'}[kind], got = kind === 'pur' && p.sec !== 'sup';   // got = «أخدت منه شغل» في حساب عميل
   if (e && !qt && isLocked(e.date)) return lockedView(p, e);
   const src = e || opts.q || null;
   /* nl = فاتورة من السوق اتنقلت بالإجمالي وبنودها لسه: بتفتح فاضية، والإجمالي لازم يطابق، وأول حفظ بيشيل التنبيه */
   const nl = !!(e && e.mkNL), mkT = opts.mk ? opts.mk.amt : nl ? docTotal(e) : null, fill = isNew || nl;
   const lines = src && !nl ? src.lines.map(l => ({name: l.name, unit: l.unit, qty: fmtQ(l.qty), price: fmtP(l.price)})) : [{name: '', unit: 'كيلو', qty: '', price: ''}];
   /* المكان الجديد (بطلبه 30/12/2026): فاتورة الشرا ومرتجعها بيتكتب عليهم نزلت فين. الكيلو بس: مفيش أي أثر على المورد ولا الفلوس */
-  const plW = base === 'pur' && !p.ast && (astOn() || !!(e && e.pl)); let dpl = (opts.draft && opts.draft.pl) || (e && e.pl) || 'o'; const dpl0 = (e && e.pl) || 'o';
+  const plW = base === 'pur' && !p.ast && !got && (astOn() || !!(e && e.pl)); let dpl = (opts.draft && opts.draft.pl) || (e && e.pl) || 'o'; const dpl0 = (e && e.pl) || 'o';
   const dr = opts.draft || null, init = e && !nl ? JSON.stringify([e.date, lines.map(l => ({name: String(l.name || '').trim().replace(/\s+/g, ' '), unit: l.unit, qty: l.qty, price: l.price})), e.disc ? fmtP(e.disc) : '', e.note || '']) : '';   // dr = فاتورة مكملتش قبل ما البرنامج يتقفل (draftOffer)
   let bk = null, ub = null; const book = {get: k => (bk = bk || itemBook()).get(k)}, mine = custItems(p.id, base), uBook = () => ub || (ub = unitBook(p.id, base));   // كل أصناف كل الفواتير بتتحسب بس لما تحتاجها (كانت بتهنّج فتح الفاتورة)
-  modal(`<h3>${isNew ? ttl : nl ? '📝 اكتب بنود الفاتورة' : qt ? '📝 تعديل عرض السعر' : 'تعديل ' + esc(docTitle(e))}<small class="mnm">${esc(p.name)}</small></h3>
+  modal(`<h3>${isNew ? (got ? '📦 أخدت منه شغل' : ttl) : nl ? '📝 اكتب بنود الفاتورة' : qt ? '📝 تعديل عرض السعر' : 'تعديل ' + esc(docTitle(e))}<small class="mnm">${esc(p.name)}</small></h3>
     ${opts.q ? `<div class="sync" style="margin:0 0 10px;display:block" id="dcFromQ">📝 من عرض السعر بتاريخ ${dispDate(opts.q.date)}. راجع البنود والأسعار واحفظ، وهتنزل فاتورة في حسابه.</div>` : ''}
     ${mkT !== null ? `<div class="sync" style="margin:0 0 10px;display:block">📥 فاتورة من شريكك في السوق${nl ? ' (اتنقلت بالإجمالي)' : ''} — إجمالي: <b class="money">${fmtP(mkT)}</b><br><small>اكتب البنود (كمية وسعر) والإجمالي لازم يطابق ده.</small></div>` : ''}
     ${e && kind === 'inv' && isFwdSrc(p) ? `<div class="fwbox ${fwState(e)}"><span>${FW_TAG[fwState(e)]}${fwState(e) !== 'no' && fwdMain(p) ? ` <small>(في حساب ${esc(fwdMain(p).name)})</small>` : ''}</span>${fwState(e) !== 'ok' && fwdMain(p) ? `<button class="btn gold sm" id="fwOne" type="button">📤 ${fwState(e) === 'chg' ? 'انقل التعديل' : 'انقلها للحساب الأساسي'}</button>` : ''}${fwState(e) === 'no' ? '<button class="btn line sm" id="fwMk" type="button">✓ دي متنقلة بالفعل</button>' : ''}${e.fwMan && !fwCopyOf(e) ? '<button class="btn line sm" id="fwUn" type="button">↩ رجّعها متنقلتش</button>' : ''}</div>` : ''}
@@ -3161,10 +3176,10 @@ function docModal(p, kind, e, opts = {}) {
     <div id="dcWarn"></div>
     <div class="mfoot">
       ${mkT !== null ? `<div class="dmk" id="dcMk"><span>${MK_PN} كاتب <b>${fmtP(mkT)}</b></span><strong></strong></div>` : ''}
-      <div class="dtot"><span>${ret ? 'إجمالي المرتجع' : qt ? 'إجمالي العرض' : 'إجمالي الفاتورة'}<small id="dcDs"></small></span><b id="dcTot">0</b></div>
+      <div class="dtot"><span>${ret ? 'إجمالي المرتجع' : qt ? 'إجمالي العرض' : got ? 'إجمالي الشغل' : 'إجمالي الفاتورة'}<small id="dcDs"></small></span><b id="dcTot">0</b></div>
       ${kind === 'inv' || qt ? '<div class="dgm" id="dcGm"></div>' : ''}
-      ${!isNew && !qt ? `<div class="msec">${kind === 'inv' ? '<button class="btn line sm" id="dcDlv" type="button">🚚 إذن تسليم</button>' : ''}<button class="btn red sm" id="dcDel" type="button">${ret ? 'إلغاء المرتجع' : 'إلغاء الفاتورة'}</button></div>` : ''}
-      <div class="mrow"><button class="btn gold" id="dcOk" type="button">${isNew ? (qt ? 'حفظ العرض' : 'حفظ الفاتورة') : nl ? 'حفظ البنود' : 'حفظ التعديل'}</button><button class="btn line" id="dcX" type="button">رجوع</button></div></div>`, true);
+      ${!isNew && !qt ? `<div class="msec">${kind === 'inv' ? '<button class="btn line sm" id="dcDlv" type="button">🚚 إذن تسليم</button>' : ''}<button class="btn red sm" id="dcDel" type="button">${ret ? 'إلغاء المرتجع' : got ? 'إلغاء' : 'إلغاء الفاتورة'}</button></div>` : ''}
+      <div class="mrow"><button class="btn gold" id="dcOk" type="button">${isNew ? (qt ? 'حفظ العرض' : got ? 'حفظ (ينزل من حسابه)' : 'حفظ الفاتورة') : nl ? 'حفظ البنود' : 'حفظ التعديل'}</button><button class="btn line" id="dcX" type="button">رجوع</button></div></div>`, true);
   $$('#dcPl button').forEach(b => b.onclick = () => { dpl = b.dataset.v; $$('#dcPl button').forEach(x => x.classList.toggle('on', x === b)); });
   if ($('#fwMk')) $('#fwMk').onclick = () => { e.fwMan = true; touch(e); saveDB(); closeModal(); route(); toast('✔ اتعلّمت إنها متنقلة (من غير ما تتنقل تاني)'); };
   if ($('#fwUn')) $('#fwUn').onclick = () => { delete e.fwMan; touch(e); saveDB(); closeModal(); route(); toast('رجعت "متنقلتش"'); };
@@ -3310,7 +3325,7 @@ function docModal(p, kind, e, opts = {}) {
     /* تنبيهات قبل الحفظ: نفس الفاتورة اتسجلت قبل كده، أو العميل هيعدّي حد الرصيد */
     if (fill && !warned) {
       const w = [];
-      if (isNew && db.entries.some(x => !x.del && x.party === p.id && x.kind === kind && x.date === date && docTotal(x) === docTotal(doc))) w.push(`فيه ${KIND[kind]} بنفس المبلغ (${fmtP(docTotal(doc))}) لنفس الحساب في نفس اليوم. متأكد إنها مش متكررة؟`);
+      if (isNew && db.entries.some(x => !x.del && x.party === p.id && x.kind === kind && x.date === date && docTotal(x) === docTotal(doc))) w.push(`فيه ${got ? 'شغل أخدته منه' : KIND[kind]} بنفس المبلغ (${fmtP(docTotal(doc))}) لنفس الحساب في نفس اليوم. متأكد إنها مش متكررة؟`);
       else if (isNew && kind === 'inv' && !opts.mk && mkCreds() && mkPending().some(o => o.t === 'inv' && isoOf(o.ts) === date && o.amt === docTotal(doc) && mkPid(o) === p.id)) w.push(`${MK_PN} مسجل فاتورة بنفس المبلغ (${fmtP(docTotal(doc))}) للحساب ده في نفس اليوم ولسه في الوارد. متأكد إنها مش متكررة؟`);   // بطلبه 26/11/2026
       if (mkT !== null && docTotal(doc) !== mkT) w.push(`إجمالي البنود (${fmtP(docTotal(doc))}) مش مساوي لإجمالي شريكك (${fmtP(mkT)}). متأكد؟`);
       if (isNew && kind === 'inv') { const nb = balance(p.id) + docTotal(doc), lim = limitsOf(p); if (nb >= lim.r) w.push(`رصيد العميل هيبقى ${fmtP(nb)}، وده فوق الحد الأحمر (${fmtP(lim.r)}).`); }
@@ -3320,14 +3335,14 @@ function docModal(p, kind, e, opts = {}) {
       if (w.length) { warned = true; $('#dcWarn').innerHTML = `<div class="sync warn">${w.map(esc).join('<br>')}</div>`; $('#dcOk').textContent = 'متأكد، احفظ برضه'; return; }
     }
     if (qt) return qtSave(p, e, {date, lines: ls, disc, note});
-    doc.desc = docDesc(doc);
+    doc.desc = docDesc(Object.assign({party: p.id}, doc));
     let saved = e;
     if (isNew) {
       const ne = saved = addEntry(Object.assign({party: p.id}, opts.mk ? {id: 'e_mk_' + opts.mk.id} : {}, doc)); applyAmounts(ne);
       if (opts.q && !opts.q.del) { opts.q.inv = ne.id; opts.q.invAt = nowS(); touch(opts.q); }   // العرض اتقلب فاتورة: بيختفي من "عروض مستنية"
       if (opts.mk) mkSetSt(opts.mk.id, {done: true, dv: opts.mk.upd, back: '', bv: 0, pid: p.id});
       /* خانة "دفع دلوقتي" اتشالت من الفاتورة بطلبه 15/10/2026: الفاتورة للبنود بس، والدفعة من زرارها */
-      toast(ret ? 'اتسجل المرتجع ✔' : opts.q ? 'نزلت فاتورة في حسابه ✔' : 'اتسجلت الفاتورة ✔');
+      toast(got ? '✔ اتسجل الشغل ونزل من حسابه' : ret ? 'اتسجل المرتجع ✔' : opts.q ? 'نزلت فاتورة في حسابه ✔' : 'اتسجلت الفاتورة ✔');
     } else {
       const same = JSON.stringify([e.date, e.no, e.lines, e.disc || 0, e.note || '']) === JSON.stringify([date, no, ls, disc, note]);
       if (same && dpl === dpl0) return closeModal();
@@ -3352,10 +3367,11 @@ function payModal(p, kind, e, opts = {}) {
   const ck = e && e.chk || {};
   ensureVaults();
   const v0 = e ? e.vault || '' : (opts.vault || defVault(method));
+  const gv = !rec && p.sec !== 'sup';   // «اديته فلوس»: فلوس طلعت لعميل وبتتحسب عليه
   const AS = p.ast ? astPayItems(p, e, opts) : null;   // حساب مكن (المكن والتوسعة): الدفعة على أنهي حاجة، ومن الخزنة ولا من جيب شريك
-  modal(`<h3>💵 ${isNew ? (rec ? 'استلمت دفعة' : 'دفعت دفعة') : 'تعديل دفعة'}<small class="mnm">${esc(p.name)}</small></h3>
+  modal(`<h3>${gv ? '💸' : '💵'} ${isNew ? (rec ? 'استلمت دفعة' : gv ? 'اديته فلوس' : 'دفعت دفعة') : 'تعديل دفعة'}<small class="mnm">${esc(p.name)}</small></h3>
     <div class="fld"><label>المبلغ</label><div class="amtrow"><input class="inp num amt" id="pyAmt" placeholder="0" value="${e ? fmtP(e.amt) : ''}">${isNew && !AS && (rec ? balance(p.id) > 0 : balance(p.id) < 0) ? '<button class="btn line sm" id="pyAll" type="button">كل الرصيد</button>' : ''}</div>
-      <div class="hint" style="margin-top:4px" id="pyBal">${AS ? '' : `الرصيد الحالي: ${fmtP(Math.abs(balance(p.id)))} ${balWord(balance(p.id))}`}</div></div>
+      <div class="hint" style="margin-top:4px" id="pyBal">${AS ? '' : `الرصيد الحالي: ${fmtP(Math.abs(balance(p.id)))} ${balWord(balance(p.id))}${gv ? '. اللي هتديهوله بيتحسب عليه، ومش بيتسجل مصروف' : ''}`}</div></div>
     ${CHECKS_ON || method === 'شيك' ? `<div class="fld"><label>طريقة الدفع</label><div class="seg s3" id="pyM">${METHODS.map(m => `<button type="button" data-v="${m}" class="${m === method ? 'on' : ''}">${m}</button>`).join('')}</div></div>` : ''}
     <div id="pyChk" class="card" style="background:var(--gold-l);margin:0 0 10px">
       <div class="g2"><div class="fld"><label>رقم الشيك</label><input class="inp num" id="pyCn" inputmode="numeric" value="${esc(ck.no || '')}"></div>
@@ -3413,14 +3429,14 @@ function payModal(p, kind, e, opts = {}) {
       const b0 = balance(p.id), owe = Math.max(rec ? b0 : -b0, 0);
       if (AS) { const t = rec ? astBackWarn(o.ast, amt) : astPayWarn(o.ast, amt); if (t) w.push(t); }   // المقدم على المكن طبيعي، فالتنبيه بس لو هيعدّي المتفق عليه
       else if (amt > owe * 2 + 100000) w.push(owe ? `المبلغ ده (${fmtP(amt)}) أكبر بكتير من ${rec ? 'اللي عليه' : 'اللي ليه'} (${fmtP(owe)})، وبعده هيبقى ${rec ? 'ليه عندك' : 'عليه ليك'} ${fmtP(amt - owe)}. اتأكد إن مفيش صفر زيادة.`
-        : `${rec ? 'الحساب ده مش عليه حاجة دلوقتي' : 'انت مش مديون للحساب ده بحاجة دلوقتي'}، فبعد الدفعة دي هيبقى ${rec ? 'ليه عندك' : 'عليه ليك'} ${fmtP(amt)}. اتأكد من المبلغ.`);
+        : `${rec ? 'الحساب ده مش عليه حاجة دلوقتي' : 'انت مش مديون للحساب ده بحاجة دلوقتي'}، فبعد الدفعة دي هيبقى ${rec ? 'ليه عندك' : 'عليه ليك'} ${fmtP(amt + Math.max(rec ? -b0 : b0, 0))}. اتأكد من المبلغ.`);
       if (w.length) { warned = true; $('#pyWarn').innerHTML = `<div class="sync warn">${w.map(esc).join('<br>')}</div>`; $('#pyOk').textContent = 'متأكد، احفظ برضه'; return; }
     }
     const effOf = (x, v) => x.chk && !v ? [] : [{v, d: kind === 'ppay' ? -x.amt : x.amt}];
     const hits = isNew || !cntHits(effOf(e, e.vault), e.date, e.at || 0).length ? cntHits(effOf(o, o.vault), date, isNew ? nowS() : e.at || 0) : [];
     if (cntGate($('#pyOk'), hits, cnSt)) return;
     if (!by) rememberVault(method, vault);
-    o.desc = docDesc(o);
+    o.desc = docDesc(Object.assign({party: p.id}, o));
     if (cnSt.a) cntFix(hits, `${KIND[kind]} ${p.name} ${fmtP(amt)} بتاريخ ${dispDate(date)}`);
     if (isNew) { if (!o.chk) delete o.chk; applyAmounts(addEntry(Object.assign({party: p.id}, o))); toast(o.chk ? 'اتسجل الشيك ✔' : 'اتسجلت الدفعة ✔'); }
     else {
@@ -3518,13 +3534,14 @@ function ledgerTable(p) {
 function rowsOf(e) {
   const ref = '';
   if (isDoc(e)) {
-    const up = e.kind === 'inv' || e.kind === 'rpur', ret = isRet(e);   // up = بيتحط في المدين
-    const out = (e.lines || []).map((l, li) => ({li, date: e.date, desc: (ret ? 'مرتجع: ' : '') + l.name, ref, qty: `${fmtQ(l.qty)} ${l.unit}`, price: l.price, dr: up ? lineTot(l) : 0, cr: up ? 0 : lineTot(l), ret}));
+    const up = e.kind === 'inv' || e.kind === 'rpur', got = isGot(e), ret = isRet(e) || got;   // up = بيتحط في المدين. شغل أخدناه من عميل: سطره زي المرتجع (بينقّص) ومكتوب عليه GOT
+    const out = (e.lines || []).map((l, li) => ({li, date: e.date, desc: (got && e.kind === 'pur' ? GOT : ret ? 'مرتجع: ' : '') + l.name, ref, qty: `${fmtQ(l.qty)} ${l.unit}`, price: l.price, dr: up ? lineTot(l) : 0, cr: up ? 0 : lineTot(l), ret}));
     if (e.disc) out.push({date: e.date, desc: 'خصم', ref, dr: up ? 0 : e.disc, cr: up ? e.disc : 0, ret});
     return out;
   }
   if ((e.kind === 'pay' || e.kind === 'ppay') && e.chk) return [{date: e.date, desc: `شيك${e.chk.no ? ' رقم ' + e.chk.no : ''}`, ref: `يستحق ${dispDate(e.chk.due)}${e.chk.bank ? ' — ' + e.chk.bank : ''}`, dr: e.dr || 0, cr: e.cr || 0, pay: true}];
   if (e.kind === 'pay' && isMkPay(e)) return [{date: e.date, desc: 'دفعة', ref: '', dr: e.dr || 0, cr: e.cr || 0, pay: true}];   // دفعة من حركة السوق: "دفعة" وبس من غير تفاصيل (بطلب صاحب المشروع)
+  if (isGave(e)) return [{date: e.date, desc: GAVE, ref: String(e.id).startsWith('e_mk_') ? '' : e.note || '', dr: e.dr || 0, cr: 0}];   // فلوس اديناها لعميل: بتزوّد اللي عليه، فمش سطر «دفعة» أخضر
   if (e.kind === 'pay' || e.kind === 'ppay') return [{date: e.date, desc: 'دفعة', ref: e.note || '', dr: e.dr || 0, cr: e.cr || 0, pay: true}];
   if (e.kind === 'adj') return [{date: e.date, desc: e.dir === 'dn' ? 'خصم' : 'تسوية', ref: e.note || '', dr: e.dr || 0, cr: e.cr || 0, pay: e.dir === 'dn'}];
   if (e.kind === 'bnc') return [{date: e.date, desc: `شيك مرتجع${e.chkno ? ' رقم ' + e.chkno : ''}`, ref: e.note || '', dr: e.dr || 0, cr: e.cr || 0, bnc: true}];
@@ -3643,14 +3660,14 @@ function exportRc(p, e) {
 }
 /* آخر فاتورة لوحدها: بنودها وإجماليها بس، من غير الرصيد اللي قبلها ولا الدفعات (الكشف نفسه زي ما هو) */
 function invOnlyData(p, e) {
-  const sg = p.sec === 'sup' ? -1 : 1; let run = 0;
-  const rows = rowsWithRef(e).map(r => { run += r.dr - r.cr; const x = (r.dr - r.cr) * sg; return Object.assign(r, {run, gd: x > 0 ? x : 0, pd: x < 0 ? -x : 0}); });
+  const got = isGot(e) && e.kind === 'pur', sg = p.sec === 'sup' || got ? -1 : 1; let run = 0;
+  const rows = rowsWithRef(e).map(r => { if (got) { r.desc = r.desc.replace(GOT, ''); r.ret = false; } run += r.dr - r.cr; const x = (r.dr - r.cr) * sg; return Object.assign(r, {run, gd: x > 0 ? x : 0, pd: x < 0 ? -x : 0}); });
   return {invOnly: e, open: null, rows, n: 1, sg, close: run, from: e.date, to: e.date, tg: 0, tp: 0, lastInv: null};
 }
 /* back = جاي من صفحة الحساب (دوسة على فاتورة): زراير التعديل، و li = سطر الصنف اللي اتداس عليه */
 function invOnlyModal(p, e, back, li) {
   const s = invOnlyData(p, e), tot = docTotal(e), ln = li !== undefined && (e.lines || [])[+li];
-  modal(`<h3>${back ? 'فاتورة ' + dispDate(e.date) : 'آخر فاتورة بس'}<small class="mnm">${esc(p.name)}</small></h3>
+  modal(`<h3>${isGot(e) ? 'شغل أخدناه ' + dispDate(e.date) : back ? 'فاتورة ' + dispDate(e.date) : 'آخر فاتورة بس'}<small class="mnm">${esc(p.name)}</small></h3>
     <div class="stm"><div><span>تاريخ الفاتورة</span><b style="direction:rtl">${dispDate(e.date)}</b></div><div><span>عدد البنود</span><b>${(e.lines || []).length}</b></div>
       <div class="k"><span>إجمالي الفاتورة</span><b>${fmtP(tot)}</b></div></div>
     
@@ -3798,7 +3815,7 @@ function buildStmtPages1(p, s) {
     const pg = document.createElement('div'); pg.className = 'pg';
     pg.innerHTML = `<div class="strip"></div><div class="in">` + (first
       ? `<div class="hd"><img src="icons/logo-pdf.jpg" alt=""><div class="co"><b>فلاش <i class="al">أ</i>ون</b><span>لصناعة الخراطيم والكابلات الكهربائية</span>${web ? `<i class="web" data-url="${esc(webUrl(web))}">🌐 ${esc(web)}</i>` : ''}${phone && !info.length ? `<em>${esc(phone)}</em>` : ''}</div>
-         <div class="ti"><h3>${s.qt ? 'عرض سعر' : s.invOnly ? (p.sec === 'sup' ? 'فاتورة مشتريات' : 'فاتورة') : 'كشف حساب'}</h3><div>تاريخ الإصدار: <span>${dispDate(isoOf(issued))}</span></div><div>${s.qt ? 'تاريخ العرض' : s.invOnly ? 'تاريخ الفاتورة' : 'الفترة'}: <span>${esc(per)}</span></div></div></div>
+         <div class="ti"><h3>${s.qt ? 'عرض سعر' : s.invOnly ? (p.sec === 'sup' || isGot(s.invOnly) ? 'فاتورة مشتريات' : 'فاتورة') : 'كشف حساب'}</h3><div>تاريخ الإصدار: <span>${dispDate(isoOf(issued))}</span></div><div>${s.qt ? 'تاريخ العرض' : s.invOnly ? 'تاريخ الفاتورة' : 'الفترة'}: <span>${esc(per)}</span></div></div></div>
          ${info.length ? `<div class="coi">${info.map(([k, v]) => `<span>${k}: <b${k === 'العنوان' ? '' : ' class="ltr"'}>${esc(v)}</b></span>`).join('')}</div>` : ''}
          <div class="cust"><span>السادة / <b>${esc(p.name)}</b></span>${p.sec === 'sup' ? `<i>${SEC1[p.sec]}</i>` : ''}</div>
          ${p.sec === 'sup' && !s.invOnly ? `<div class="sbox"><div><span>إجمالي المشتريات من أول التعامل</span><b>${fmtP(aT.tg)}</b></div><div><span>إجمالي المدفوعات من أول التعامل</span><b>${fmtP(aT.tp)}</b></div><div class="k"><span>الرصيد</span><b>${fmtP(aT.close * aT.sg)}</b></div></div>` : ''}`
@@ -3843,7 +3860,7 @@ function buildStmtPages1(p, s) {
       if (g && r.e === g.e) {
         put('it' + (r.first ? ' f' : '') + (r.ret ? ' ret' : ''), `<td class="dt">${r.first ? dispDate(r.date) : ''}</td><td class="l">${esc(nm)}</td>${qp(r)}${nums(r.gd, r.pd)}<td></td>`, dispDate(r.date));
         g.gd += r.gd; g.pd += r.pd;
-        if (!--g.left) { const net = g.gd - g.pd; put('is', `<td></td><td class="l" colspan="3">${isRet(g.e) ? 'إجمالي المرتجع' : 'إجمالي الفاتورة'}</td>${nums(net > 0 ? net : 0, net < 0 ? -net : 0)}${balCell(r.run)}`); g = null; }
+        if (!--g.left) { const net = g.gd - g.pd; put('is', `<td></td><td class="l" colspan="3">${isGot(g.e) ? 'إجمالي الشغل' : isRet(g.e) ? 'إجمالي المرتجع' : 'إجمالي الفاتورة'}</td>${nums(net > 0 ? net : 0, net < 0 ? -net : 0)}${balCell(r.run)}`); g = null; }
         return;
       }
       put(kindCls(r), `<td class="dt">${dispDate(r.date)}</td><td class="l">${esc(r.desc)}${r.ref ? `<small class="rf">${esc(r.ref)}</small>` : ''}</td>${qp(r)}${nums(r.gd, r.pd)}${balCell(r.run)}`);
@@ -5396,7 +5413,7 @@ let ldgFilter = 'all', ldgScroll = false;
 const MK_ME = 'مصطفى', MK_PN = 'أحمد';
 const CG = {
   col: ['💵 تحصيل من العملاء', 'in'], mkcol: ['🏪 عملاء السوق', 'in'], cs: ['💰 بيع كاش', 'in'], inc: ['إيرادات أخرى', 'in'], ivcap: ['📦 إيداع مساهمين', 'in'], fromMk: ['🤝 استلام من ' + MK_PN, 'in'], toMkIn: ['🤝 استلم من ' + MK_ME, 'in'], trIn: ['⇄ تحويل من خزنة تانية', 'in'],
-  spay: ['💸 دفعات للموردين', 'out'], mkspay: ['💸 دفعات موردين من ' + MK_PN, 'out'], exp: ['مصروفاتي', 'out'], mkexp: ['⛽ مصروفات من ' + MK_PN, 'out'], part: ['👥 الشركاء', 'out'], ivdraw: ['📦 سحب مساهمين', 'out'], toMk: ['🤝 تسليم ل' + MK_PN, 'out'], hand: ['🤝 سلّم ل' + MK_ME + ' كاش', 'out'], mkTr: ['📲 تحويل ل' + MK_ME, 'out'], trOut: ['⇄ تحويل لخزنة تانية', 'out']
+  spay: ['💸 دفعات للموردين', 'out'], mkspay: ['💸 دفعات موردين من ' + MK_PN, 'out'], gave: ['💸 فلوس لعملاء', 'out'], mkgave: ['💸 فلوس لعملاء من ' + MK_PN, 'out'], exp: ['مصروفاتي', 'out'], mkexp: ['⛽ مصروفات من ' + MK_PN, 'out'], part: ['👥 الشركاء', 'out'], ivdraw: ['📦 سحب مساهمين', 'out'], toMk: ['🤝 تسليم ل' + MK_PN, 'out'], hand: ['🤝 سلّم ل' + MK_ME + ' كاش', 'out'], mkTr: ['📲 تحويل ل' + MK_ME, 'out'], trOut: ['⇄ تحويل لخزنة تانية', 'out']
 };
 const CG_ORD = Object.keys(CG);
 /* تسوية الجرد مش مقبوضات ولا مدفوعات ولا مصروف (بطلب صاحب المشروع): بتظبط رصيد الخزنة على الواقع بس، ومش بتبان في الخزنة ولا الأرباح */
@@ -5406,6 +5423,7 @@ const isMkCust = e => { const p = P.get(e.party); return !!p && p.sec === 'mkt';
 function cashGroup(m, side) {
   const r = m.r;
   if (m.mkOut) return 'mkTr';
+  if (m.src === 'pay' && isGave(r)) return side === 'mkt' ? 'mkgave' : 'gave';
   if (m.src === 'pay') return r.kind !== 'pay' ? (side === 'mkt' ? 'mkspay' : 'spay') : side === 'me' && isMkCust(r) ? 'mkcol' : 'col';
   if (ADJ_CATS.has(r.cat)) return '';
   if (r.type === 'tr') {
@@ -5576,7 +5594,7 @@ function fbKind(x) {
   const r = x.m.r;
   if (x.g === 'part') return 'الشركاء';
   if (x.g === 'ivcap' || x.g === 'ivdraw') return 'المساهمين';
-  if (x.m.src === 'pay') { const p = P.get(r.party); return p && p.sec === 'sup' ? 'دفعة مورد' : 'دفعة'; }
+  if (x.m.src === 'pay') { const p = P.get(r.party); return p && p.sec === 'sup' ? 'دفعة مورد' : r.kind === 'ppay' ? 'فلوس لعميل' : 'دفعة'; }
   return r.note ? cName(r.cat) : x.dir === 'in' ? 'إيراد' : 'مصروف';
 }
 function fbSub(o) {
@@ -6465,7 +6483,7 @@ function tradeSums(f, t) {
   for (const e of db.entries) {
     if (e.del || e.date < f || e.date > t) continue;
     const p = P.get(e.party); if (!p || p.noTot) continue;
-    if (p.sec === 'sup') { if (PUR_K.has(e.kind)) purch += (e.cr || 0) - (e.dr || 0); }
+    if (p.sec === 'sup' || isBuy(e)) { if (PUR_K.has(e.kind)) purch += (e.cr || 0) - (e.dr || 0); }   // isBuy: شغل أخدناه من عميل مشتريات زي أي مورد
     else if (SALE_K.has(e.kind)) sales += (e.dr || 0) - (e.cr || 0);
   }
   return {sales, purch};
@@ -6538,10 +6556,10 @@ function matLines(f = '', t = '9999') {
   const R = matRules(), all = [], ppk = {};
   for (const e of db.entries) {
     if (e.del || (e.kind !== 'pur' && e.kind !== 'rpur')) continue;
-    const p = P.get(e.party); if (!p || p.sec !== 'sup' || p.noTot) continue;
+    const p = P.get(e.party); if (!p || p.noTot) continue;   // وخامة أخدناها من عميل (اسمها معروف بس، من غير تخمين الكيلو)
     const sg = e.kind === 'rpur' ? -1 : 1, ls = (e.lines || []).filter(l => lineTot(l)), rev = ls.reduce((a, l) => a + lineTot(l), 0);
     ls.forEach(l => {
-      const g = matOf(l.name, R, e.kind === 'pur' ? l.unit : ''); if (!g) return;
+      const g = matOf(l.name, R, e.kind === 'pur' && p.sec === 'sup' ? l.unit : ''); if (!g) return;
       const v = lineTot(l) - (rev && e.disc ? Math.round(e.disc * lineTot(l) / rev) : 0), u = matKg(l.unit), ton = u === 1 && (+l.price || 0) >= MAT_TON, kg = (+l.qty || 0) * (ton ? 1000 : u);
       const x = {e, l, g, kg: sg * kg, v: sg * v, ton}; all.push(x);
       if (kg > 0) (ppk[g] = ppk[g] || []).push(v / kg);
@@ -6671,7 +6689,7 @@ function renderDash(box = $('#hDash')) {
   const pmS = isoOf(pm.getTime()), pmE = pmS.slice(0, 8) + pad2(Math.min(d, pmDays));
   const td = tradeSums(t, t), mn = tradeSums(m0, t), pv = tradeSums(pmS, pmE);
   let col = 0, paid = 0;
-  for (const e of db.entries) { if (e.del || !isPay(e) || e.date !== t) continue; const p = P.get(e.party); if (!p || p.noTot) continue; if (e.kind === 'pay') col += e.amt; else paid += e.amt; }
+  for (const e of db.entries) { if (e.del || !isPay(e) || e.date !== t) continue; const p = P.get(e.party); if (!p || p.noTot) continue; if (e.kind === 'pay') col += e.amt; else if (!isGave(e)) paid += e.amt; }
   const cs = cashSums(t, t), diff = mn.sales - pv.sales;
   box.innerHTML = `<div class="dash"><div><span>مبيعات النهارده</span><b>${fmtP(td.sales)}</b></div><div><span>تحصيل النهارده</span><b class="inc">${fmtP(col)}</b></div>
     <div><span>دفعت للموردين</span><b>${fmtP(paid)}</b></div><div><span>مصروفات النهارده</span><b class="exp">${fmtP(cs.exp + cs.part)}</b></div>
@@ -6806,7 +6824,7 @@ function buildReport() {
     let tin = 0, tout = 0, run = open; const by = new Map();
     const rows = mv.map(m => {
       if (m.sign > 0) tin += m.amt; else if (m.sign < 0) tout += m.amt; run += m.sign * m.amt;
-      const k = m.src === 'pay' ? (m.r.kind === 'pay' ? 'تحصيل من العملا' : 'دفعات للموردين') : m.r.type === 'tr' ? 'تحويلات بين الخزن' : cName(m.r.cat);
+      const k = m.src === 'pay' ? (m.r.kind === 'pay' ? 'تحصيل من العملا' : isGave(m.r) ? 'فلوس لعملا' : 'دفعات للموردين') : m.r.type === 'tr' ? 'تحويلات بين الخزن' : cName(m.r.cat);
       if (m.sign) { const x = by.get(k) || [0, 0]; x[m.sign > 0 ? 0 : 1] += m.amt; by.set(k, x); }
       return {cells: [dispDate(m.date), m.title, m.sub, m.sign > 0 ? fmtP(m.amt) : m.sign === 0 ? fmtP(m.amt) : '', m.sign < 0 ? fmtP(m.amt) : '', fmtP(run)], cls: m.sign > 0 ? 'pay' : m.sign < 0 ? 'ret' : ''};
     });
@@ -6817,21 +6835,22 @@ function buildReport() {
   }
   if (repKind === 'ah') {
     /* عملاء السوق: باع كام وحصّل كام في الفترة، وعليهم زادوا ولا قلّوا (من غير مصاريف). باع = كل حاجة غير الدفعات (فواتير − مرتجع − خصم)، فـ أول + باع − حصّل = آخر بالظبط */
-    const [f, t] = repRange(), n = addDays(t, 1), ps = liveParties().filter(p => p.sec === 'mkt' && !p.noTot), M = new Map(ps.map(p => [p.id, {p, s: 0, c: 0, inv: 0, ret: 0, oth: 0, ah: 0, mk: 0}]));
+    const [f, t] = repRange(), n = addDays(t, 1), ps = liveParties().filter(p => p.sec === 'mkt' && !p.noTot), M = new Map(ps.map(p => [p.id, {p, s: 0, c: 0, g: 0, o: 0, inv: 0, ret: 0, oth: 0, ah: 0, mk: 0}]));   // g = أخدنا منه شغل، o = اديناه فلوس: أول + باع − حصّل − g + o = آخر
     db.entries.forEach(e => {
       const x = M.get(e.party); if (!x || e.del || e.kind === 'open' || e.date < f || e.date > t) return;
       const v = (e.dr || 0) - (e.cr || 0);
       if (e.kind === 'pay') { x.c -= v; if (isMkRec(e)) { x.ah -= v; if (isMkv(e.vault)) x.mk -= v; } }
+      else if (isBuy(e)) x.g -= v; else if (e.kind === 'ppay') x.o += v;
       else { x.s += v; e.kind === 'inv' ? x.inv += v : e.kind === 'rinv' ? x.ret -= v : x.oth += v; }
     });
-    const L = [...M.values()].filter(x => x.s || x.c).map(x => Object.assign(x, {b0: balance(x.p.id, f), b1: balance(x.p.id, n)})).sort((a, b) => b.s - a.s || b.c - a.c);
+    const L = [...M.values()].filter(x => x.s || x.c || x.g || x.o).map(x => Object.assign(x, {b0: balance(x.p.id, f), b1: balance(x.p.id, n)})).sort((a, b) => b.s - a.s || b.c - a.c);
     const T = k => L.reduce((a, x) => a + x[k], 0), all0 = ps.reduce((a, p) => a + balance(p.id, f), 0), all1 = ps.reduce((a, p) => a + balance(p.id, n), 0);
-    const S = T('s'), C = T('c'), d = S - C, pend = mkCreds() ? mkPending().length : 0;
+    const S = T('s'), C = T('c'), GT = T('g'), OT = T('o'), d = S - C - GT + OT, pend = mkCreds() ? mkPending().length : 0;
     return {title: 'عملاء السوق — ' + MK_PN, period: (repMode === 'week' ? 'الأسبوع ' : '') + rangeText(f, t),
       cols: [{h: 'العميل', w: 40, c: 'l'}, {h: 'باع', w: 20, c: 'n'}, {h: 'حصّل', w: 20, c: 'n'}, {h: 'عليه دلوقتي', w: 20, c: 'b'}],
       rows: [...L.map(x => ({cells: [x.p.name, x.s ? fmtP(x.s) : '', x.c ? fmtP(x.c) : '', fmtP(x.b1)], id: x.p.id})),
         ...(L.length > 1 ? [{cells: ['الإجمالي', fmtP(S), fmtP(C), fmtP(T('b1'))], cls: 'op'}] : [])],
-      sum: [['باع', fmtP(S)], ['حصّل', fmtP(C)],
+      sum: [['باع', fmtP(S)], ['حصّل', fmtP(C)], ...(GT ? [['أخدنا منهم شغل', fmtP(GT)]] : []), ...(OT ? [['اديناهم فلوس', fmtP(OT)]] : []),
         [d > 0 ? 'عملاء السوق زادوا' : d < 0 ? 'عملاء السوق قلّوا' : 'عملاء السوق زي ما هم', fmtP(Math.abs(d)), 'sub'],
         ['كان عليهم أول الفترة', fmtP(all0)]],
       warn: pend ? `⚠ ${pend} ${pend === 1 ? 'حركة' : pend === 2 ? 'حركتين' : 'حركات'} من ${MK_PN} لسه في الوارد ومش محسوبة هنا` : '',   // على الشاشة بس، مش في الـ PDF
@@ -6859,13 +6878,13 @@ function buildReport() {
    نفس حسبة تقرير أحمد: باع = كل حاجة غير الدفعات (فواتير − مرتجع − خصم)، فـ أول + باع − حصّل = آخر بالظبط. عرض بس */
 function scReport(f, t) {
   const n = addDays(t, 1), secs = repScSide === 'all' ? ['mkt', 'site'] : [repScSide];
-  const ps = liveParties().filter(p => secs.includes(p.sec) && !p.noTot), M = new Map(ps.map(p => [p.id, {p, s: 0, c: 0}]));
+  const ps = liveParties().filter(p => secs.includes(p.sec) && !p.noTot), M = new Map(ps.map(p => [p.id, {p, s: 0, c: 0, g: 0, o: 0}]));
   db.entries.forEach(e => {
     const x = M.get(e.party); if (!x || e.del || e.kind === 'open' || e.date < f || e.date > t) return;
-    const v = (e.dr || 0) - (e.cr || 0); if (e.kind === 'pay') x.c -= v; else x.s += v;
+    const v = (e.dr || 0) - (e.cr || 0); if (e.kind === 'pay') x.c -= v; else if (isBuy(e)) x.g -= v; else if (e.kind === 'ppay') x.o += v; else x.s += v;
   });
   /* أي عميل عليه فلوس بيظهر حتى لو ملوش حركة في الفترة (بطلبه 23/11/2026: "عميل كبير مش داخل ولا اسمه مكتوب")، فالقايمة = "عليهم آخر الفترة" بالظبط */
-  const L = [...M.values()].map(x => Object.assign(x, {b1: balance(x.p.id, n)})).filter(x => x.s || x.c || x.b1).sort((a, b) => b.s - a.s || b.c - a.c || b.b1 - a.b1);
+  const L = [...M.values()].map(x => Object.assign(x, {b1: balance(x.p.id, n)})).filter(x => x.s || x.c || x.g || x.o || x.b1).sort((a, b) => b.s - a.s || b.c - a.c || b.b1 - a.b1);
   const T = (k, sec) => L.filter(x => !sec || x.p.sec === sec).reduce((a, x) => a + x[k], 0), S = T('s'), C = T('c');
   /* البيع الكاش من المصنع (بطلبه 23/11/2026): في "الكل" بس، بيتزوّد على المبيعات والتحصيل (اتقبض على طول)، فـ أول + باع − حصّل = آخر زي ما هي */
   const cs = repScSide === 'all' ? cashSums(f, t).cs : 0, ST = S + cs, CT = C + cs;
@@ -6876,8 +6895,8 @@ function scReport(f, t) {
     sum: [['إجمالي المبيعات', fmtP(ST)], ...(repScSide === 'all' ? [['منها عملاء السوق', fmtP(T('s', 'mkt')) + pc(T('s', 'mkt'))], ['منها عملاء المواقع', fmtP(T('s', 'site')) + pc(T('s', 'site'))]] : []),
       ...(cs ? [['منها بيع كاش من المصنع', fmtP(cs) + pc(cs)]] : []),
       ['إجمالي التحصيل', fmtP(CT)], ...(repScSide === 'all' ? [['منه عملاء السوق', fmtP(T('c', 'mkt'))], ['منه عملاء المواقع', fmtP(T('c', 'site'))]] : []),
-      ...(cs ? [['منه بيع كاش من المصنع', fmtP(cs)]] : []),
-      ['عدد العملا اللي اتعاملوا', String(L.filter(x => x.s || x.c).length)], ['كان عليهم أول الفترة', fmtP(all0)]],
+      ...(cs ? [['منه بيع كاش من المصنع', fmtP(cs)]] : []), ...(T('g') ? [['أخدنا منهم شغل', fmtP(T('g'))]] : []), ...(T('o') ? [['اديناهم فلوس', fmtP(T('o'))]] : []),
+      ['عدد العملا اللي اتعاملوا', String(L.filter(x => x.s || x.c || x.g || x.o).length)], ['كان عليهم أول الفترة', fmtP(all0)]],
     fin: ['عليهم آخر الفترة', fmtP(all1)]};
 }
 /* رسمة أعمدة للأرباح بالشهر (في الشاشة بس، مش في الـ PDF): الدهبي المبيعات والأخضر الربح */
@@ -8845,18 +8864,20 @@ async function hsConnect(t) {
 const mkSt = id => mkDb().st['st_' + id];
 /* أنواع العمليات: pay دفعة عميل، inv فاتورة عميل (إجمالي بس من الشريك، ومصطفى بيكتب بنودها)، spay دفعة مورد (كاش)، exp مصروف، hand كاش سلّمه الشريك لمصطفى.
    لما تتنقل: pay/spay بتبقى دفعة على الحساب (e_mk_<id>)، وinv فاتورة بيع على الحساب (e_mk_<id>)، وexp/hand بيبقوا حركة خزنة (t_mk_<id>) */
-const MK_T = {pay: 1, spay: 1, exp: 1, hand: 1, inv: 1, cs: 1, rt: 1, sinv: 1, srt: 1};   // sinv/srt = فاتورة/مرتجع شراء ببنودها من الشريك للمورد (16/11/2026): بيدخلوا لوحدهم pur/rpur بـ e_mk_<id>
-const isSD = o => o.t === 'sinv' || o.t === 'srt';
+/* cp = «أخدت منه شغل» من عميل ببنوده (pur على حساب العميل، بيدخل لوحده بإشعار زي sinv)، وco = «اديته فلوس» كاش لعميل (ppay من خزنة السوق، بموافقة زي كل الفلوس). بطلبه 1/1/2027 */
+const MK_T = {pay: 1, spay: 1, exp: 1, hand: 1, inv: 1, cs: 1, rt: 1, sinv: 1, srt: 1, cp: 1, co: 1};   // sinv/srt = فاتورة/مرتجع شراء ببنودها من الشريك للمورد (16/11/2026): بيدخلوا لوحدهم pur/rpur بـ e_mk_<id>
+const isSD = o => o.t === 'sinv' || o.t === 'srt' || o.t === 'cp';   // ورقة ببنودها بتدخل لوحدها
+const isSupO = o => o.t === 'spay' || o.t === 'sinv' || o.t === 'srt';   // حركة على مورد (sid/sname)، والباقي على عميل (cid/cname)
 /* فاتورة العميل ببنودها من أحمد (بطلبه 26/11/2026): بتدخل لوحدها ببنودها (mkInvPut) وإشعار بس زي فواتير الموردين، ومكانها «🔔 إشعارات» مش مجموعات الوارد */
 const mkLn = o => o.t === 'inv' && mkDocLines(o).length > 0;
 const mkNtOp = o => isSD(o) || mkLn(o);
 /* حماية من التكرار (بطلبه 26/11/2026، «نفس المبلغ في نفس اليوم»): فاتورة أحمد لحساب عنده فاتورة كتبها مصطفى بإيده (مش e_mk_) بنفس الإجمالي في نفس اليوم
    = مبتدخلش لوحدها، وبتستنى «دخّلها برضه» أو «دي نفسها، تجاهلها» */
-const mkDupOf = (o, pid) => o.t === 'inv' && pid ? db.entries.find(e => !e.del && e.kind === 'inv' && e.party === pid && e.date === isoOf(o.ts) && !String(e.id).startsWith('e_mk_') && docTotal(e) === o.amt) || null : null;   // rt = مرتجع/شغل: مبلغ + ملاحظة بيتنقل "خصم" (adj dn) على حساب العميل بـ e_mk_<id>، من غير خزنة
+const mkDupOf = (o, pid) => (o.t === 'inv' || o.t === 'cp') && pid ? db.entries.find(e => !e.del && e.kind === (o.t === 'cp' ? 'pur' : 'inv') && e.party === pid && e.date === isoOf(o.ts) && !String(e.id).startsWith('e_mk_') && docTotal(e) === o.amt) || null : null;   // rt = مرتجع/شغل: مبلغ + ملاحظة بيتنقل "خصم" (adj dn) على حساب العميل بـ e_mk_<id>، من غير خزنة
 /* مصروف الشريك اللي مصطفى قال إنه في الحقيقة دفعة لمورد (mkAsSpay): بيتسجل دفعة مورد e_mk_<id> بدل مصروف t_mk_<id>.
    العلامة هي الدفعة نفسها (مش حالة في شيت السوق)، فبتتزامن مع الحسابات في نفس الوقت، ولو اتمسحت المصروف بيرجع */
 const mkT = o => { if (o.t !== 'exp') return o.t; const e = E.get('e_mk_' + o.id); return e && !e.del ? 'spay' : 'exp'; };
-const mkRec = o => { const t = mkT(o); return t === 'pay' || t === 'spay' || t === 'inv' || t === 'rt' || isSD(o) ? E.get('e_mk_' + o.id) : IDX.tx.get('t_mk_' + o.id); };
+const mkRec = o => { const t = mkT(o); return t === 'pay' || t === 'spay' || t === 'inv' || t === 'rt' || t === 'co' || isSD(o) ? E.get('e_mk_' + o.id) : IDX.tx.get('t_mk_' + o.id); };
 /* اتنقلت؟ الحركة في الحسابات هي الأصل. لو لسه منزلتش على الجهاز ده من المزامنة، بنصدق حالة الشيت */
 function mkMoved(o) { const e = mkRec(o); if (e) return !e.del; const s = mkSt(o.id); return !!(s && s.done); }
 function mkState(o) { const s0 = mkSt(o.id); if (s0 && s0.ign) return 'ign'; if (mkMoved(o)) return 'done'; const s = mkSt(o.id); return s && s.back && s.bv === o.upd ? 'back' : 'new'; }
@@ -8866,13 +8887,13 @@ const mkArrived = o => !mkNeeds(o) || !!(mkSt(o.id) && mkSt(o.id).ok && mkSt(o.i
 /* الحساب اللي اتربط بيه: العميل الجديد بالـ id بتاعه، والمورد باسمه (علشان المرة الجاية يتقترح لوحده) */
 function mkAlias() {
   const d = mkDb(), a = {};
-  Object.values(d.st).forEach(s => { const o = d.ops[s.op]; if (!(s.pid && o)) return; if (o.t === 'spay' || isSD(o)) a['s:' + norm(o.sname)] = s.pid; else if (o.cid) a[o.cid] = s.pid; });
+  Object.values(d.st).forEach(s => { const o = d.ops[s.op]; if (!(s.pid && o)) return; if (isSupO(o)) a['s:' + norm(o.sname)] = s.pid; else if (o.cid) a[o.cid] = s.pid; });
   return a;
 }
 /* الحساب اللي العملية بتاعته. فاضي = لسه محتاج ربط (أو مفيش حساب أصلاً زي المصروف) */
 /* دفعة المورد اللي الشريك اختار مورّدها من القايمة (sid) بتبقى مربوطة بالحساب ده على طول، والمكتوبة بإيده باسمها زي الأول */
 const mkSidOk = o => { const x = o.sid && P.get(o.sid); return !!(x && !x.del && x.sec === 'sup'); };
-const mkPid = (o, al) => { const sp = o.t === 'spay' || isSD(o); if (sp && mkSidOk(o)) return o.sid; al = al || mkAlias(); const p = sp ? al['s:' + norm(o.sname)] : al[o.cid] || o.cid, x = p && P.get(p); return x && !x.del ? p : ''; };
+const mkPid = (o, al) => { const sp = isSupO(o); if (sp && mkSidOk(o)) return o.sid; al = al || mkAlias(); const p = sp ? al['s:' + norm(o.sname)] : al[o.cid] || o.cid, x = p && P.get(p); return x && !x.del ? p : ''; };
 const mkLive = () => Object.values(mkDb().ops).filter(o => !o.del && MK_T[o.t]);
 const mkPending = () => mkLive().filter(o => mkState(o) === 'new');
 function mkSetSt(opId, ch) {
@@ -8906,7 +8927,7 @@ function mkFollow() {
       msgs.push(`🗑 شريكك مسح: ${mkLine(o)} — واتشالت من الحسابات`);
       return;
     }
-    if (o.t === 'pay' || mkT(o) === 'spay') {
+    if (o.t === 'pay' || o.t === 'co' || mkT(o) === 'spay') {
       Object.assign(rec, {amt: o.amt, date: day});
       if (o.t === 'pay' && (o.m === 'cash') !== (rec.method === 'نقدي')) Object.assign(rec, {method: o.m === 'cash' ? 'نقدي' : 'تحويل', vault: o.m === 'cash' ? MKV : mkVaultFor(o.m)});
       if (o.t === 'pay') rec.note = 'حركة السوق' + (o.m === 'cash' ? '' : ' — ' + MK_M[o.m]);
@@ -9040,9 +9061,9 @@ function mkMove(o, f) {
   const rec = mkRec(o);
   if (rec && !rec.del) return false;
   const now = nowS();
-  if (o.t === 'pay' || o.t === 'spay') {
+  if (o.t === 'pay' || o.t === 'spay' || o.t === 'co') {
     const x = {party: f.pid, kind: o.t === 'pay' ? 'pay' : 'ppay', date: f.date, amt: f.amt, method: o.t === 'pay' && o.m !== 'cash' ? 'تحويل' : 'نقدي', vault: f.vault,
-      note: 'حركة السوق' + (o.t === 'spay' ? ' — دفعة مورد' : o.m === 'cash' ? '' : ' — ' + MK_M[o.m])};
+      note: 'حركة السوق' + (o.t === 'spay' ? ' — دفعة مورد' : o.t === 'co' ? ' — فلوس لعميل' : o.m === 'cash' ? '' : ' — ' + MK_M[o.m])};
     x.desc = docDesc(x);
     if (f.grp) x.mkg = f.grp;
     if (rec) { (rec.hist = rec.hist || []).push(snapshot(rec)); Object.assign(rec, x, {del: false}); delete rec.delAt; if (!f.grp) delete rec.mkg; applyAmounts(rec); touch(rec); }
@@ -9072,7 +9093,7 @@ function mkAuto() {
   mkPending().filter(o => o.t === 'inv' || o.t === 'rt' || isSD(o)).sort((a, b) => a.ts - b.ts).forEach(o => {
     const pid = mkPid(o, al), day = isoOf(o.ts);
     if (!pid || isLocked(day) || mkRec(o)) return;
-    if (o.t === 'inv') { if (mkDupOf(o, pid)) return; mkInvPut(o, pid); } else if (isSD(o)) { if (!mkSupDocPut(o, pid)) return; } else if (!mkMove(o, {pid, amt: o.amt, date: day})) return;
+    if (o.t === 'inv') { if (mkDupOf(o, pid)) return; mkInvPut(o, pid); } else if (isSD(o)) { if (o.t === 'cp' && (isPtnCust(pid) || mkDupOf(o, pid)) || !mkSupDocPut(o, pid)) return; } else if (!mkMove(o, {pid, amt: o.amt, date: day})) return;
     (d.au = d.au || {})[o.id] = nowS(); n++;
   });
   return n;
@@ -9173,7 +9194,7 @@ function mkWantCard() {
 /* mkUpd: الشيت بيرفض أي سطر وقته مش أكبر من اللي عنده، وبيقول "وصل" برضه، فلو الرصيد اتغير من حركة جاية من جهاز تاني بوقت أقدم
    (أو الجهاز ده نفسه كتب رصيد قبل ما توصله حركة) كان الرصيد الصح بيترفض ويتعلّم إنه اتبعت، والعميل يفضل غلط عند الشريك (بطلبه 3/11/2026).
    دلوقتي الوقت دايماً أكبر بواحد من آخر وقت الجهاز ده بعته للسطر ده (d.cu) */
-const mkCsSig = x => 'v6|' + x.name + '|' + x.bal + '|' + x.lim + '|' + x.lp + '|' + x.avg + '|' + JSON.stringify(x.want) + '|' + mkStHash(x);
+const mkCsSig = x => 'v6|' + x.name + '|' + x.bal + '|' + x.lim + '|' + x.lp + '|' + x.avg + '|' + JSON.stringify(x.want) + '|' + mkStHash(x) + (x.old ? '|old' : '');
 /* كشف الحساب اللي أحمد بيبعته للعميل أو المورد (بطلبه 23/11/2026، lib/mkstmt.js في السوق): نفس سطور كشف الحسابات بالظبط (rowsOfList) من أول الشهر من 3 شهور.
    s = [[تاريخ، بيان، كمية، سعر، مدين − دائن (بالقرش)، ملاحظة، نوع السطر pay/ret/bnc/op، رقم الفاتورة لو ليها أكتر من سطر]]، sf = أول يوم، so = الرصيد قبله (مدين − دائن).
    so + مجموع s = الرصيد بالقرش. لو كبير قوي الأقدم بيدخل في so (خانة الشيت 50 ألف حرف) */
@@ -9231,7 +9252,8 @@ function mkCustRows() {
     /* lp = آخر دفعة (للشريك: "آخر دفعة من كام يوم")، want = قايمة "حصّل من دول" */
     const b = bal.get(p.id) || 0, lim = limitClass(p, b) === 'lim-r' ? 'r' : limitClass(p, b) === 'lim-y' ? 'y' : '', lp = lps.get(p.id) || '', avg = avs.get(p.id) || 0, w = W[p.id] || null;
     const want = w ? {amt: w.amt, at: w.at, note: w.note || ''} : null, st = ST.get(p.id), x = {name: p.name, bal: b, lim, lp, avg, want, sf: st.sf, so: st.so, s: st.s};
-    const sig = 'v6|' + p.name + '|' + b + '|' + lim + '|' + lp + '|' + avg + '|' + JSON.stringify(want) + '|' + st.h;
+    if (isPtnCust(p.id)) x.old = 1;   // عميل شراكة: عند أحمد بيفضل «مرتجع/شغل» القديم، من غير «أخدت منه شغل» و«اديته فلوس»
+    const sig = 'v6|' + p.name + '|' + b + '|' + lim + '|' + lp + '|' + avg + '|' + JSON.stringify(want) + '|' + st.h + (x.old ? '|old' : '');
     if (d.cs[p.id] !== sig) out.push({row: {id: p.id, kind: 'cust', upd: mkUpd(d, p.id, now), del: false, view: ['', cell(p.name), b / 100, 'رصيد عميل', want ? 'مطلوب ' + want.amt / 100 : ''], data: x}, sig});
   });
   Object.keys(d.cs).forEach(id => { if (!seen.has(id) && d.cs[id] !== '-') out.push({row: {id, kind: 'cust', upd: mkUpd(d, id, now), del: true, view: ['', '', '', 'اتشال', ''], data: {name: '', bal: 0}}, sig: '-'}); });
@@ -9435,8 +9457,8 @@ function mkBeep() {
     [[880, 0], [1320, 0.16]].forEach(([f, d]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.22); o.connect(g); g.connect(a.destination); o.start(t + d); o.stop(t + d + 0.25); });
   } catch (e) {}
 }
-const mkSdTxt = o => o.t === 'sinv' ? 'فاتورة شراء' : 'مرتجع شراء';
-const mkLine = o => isSD(o) ? `🏭 ${mkSdTxt(o)} من ${o.sname} بـ ${fmtP(o.amt)}` : o.t === 'cnt' ? `🔒 قفّل يومه: عدّ ${fmtP(o.amt)}${o.amt === o.sys ? ' — مظبوط ✓' : ` — ${o.amt < o.sys ? 'ناقص' : 'زيادة'} ${fmtP(Math.abs(o.amt - o.sys))}`}` : o.t === 'rt' ? `↩️ ${o.cname} مرتجع/شغل ${fmtP(o.amt)}${o.note ? ' — ' + o.note : ''}` : o.t === 'inv' ? `🧾 ${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${fmtP(o.amt)}` : o.t === 'exp' ? `مصروف ${o.cat}: ${fmtP(o.amt)}${o.pl === 'n' ? ' (المكان الجديد)' : o.pl === 'o' ? ' (المكان القديم)' : ''}` : o.t === 'spay' ? `دفع للمورد ${o.sname} ${fmtP(o.amt)}` : o.t === 'hand' ? `سلّمك ${fmtP(o.amt)} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${fmtP(o.amt)}${o.buyer ? ' — ' + o.buyer : ''}` : `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${fmtP(o.amt)} ${MK_M[o.m] || ''}`;
+const mkSdTxt = o => o.t === 'cp' ? 'شغل من عميل' : o.t === 'sinv' ? 'فاتورة شراء' : 'مرتجع شراء';
+const mkLine = o => o.t === 'cp' ? `📦 أخد شغل من ${o.cname} بـ ${fmtP(o.amt)}` : o.t === 'co' ? `💸 إدى ${o.cname} ${fmtP(o.amt)} كاش` : isSD(o) ? `🏭 ${mkSdTxt(o)} من ${o.sname} بـ ${fmtP(o.amt)}` : o.t === 'cnt' ? `🔒 قفّل يومه: عدّ ${fmtP(o.amt)}${o.amt === o.sys ? ' — مظبوط ✓' : ` — ${o.amt < o.sys ? 'ناقص' : 'زيادة'} ${fmtP(Math.abs(o.amt - o.sys))}`}` : o.t === 'rt' ? `↩️ ${o.cname} مرتجع/شغل ${fmtP(o.amt)}${o.note ? ' — ' + o.note : ''}` : o.t === 'inv' ? `🧾 ${o.cname}${o.newc ? ' (عميل جديد)' : ''} فاتورة بـ ${fmtP(o.amt)}` : o.t === 'exp' ? `مصروف ${o.cat}: ${fmtP(o.amt)}${o.pl === 'n' ? ' (المكان الجديد)' : o.pl === 'o' ? ' (المكان القديم)' : ''}` : o.t === 'spay' ? `دفع للمورد ${o.sname} ${fmtP(o.amt)}` : o.t === 'hand' ? `سلّمك ${fmtP(o.amt)} كاش` : o.t === 'cs' ? `بيع كاش من المصنع ${fmtP(o.amt)}${o.buyer ? ' — ' + o.buyer : ''}` : `${o.cname}${o.newc ? ' (عميل جديد)' : ''} دفع ${fmtP(o.amt)} ${MK_M[o.m] || ''}`;
 let mkBarT;
 function mkAlert(list) {
   const b = $('#mkBar'); if (!b) return;
@@ -9641,10 +9663,10 @@ function lpAgo(pid) {
 /* ---------- شاشة وارد السوق ---------- */
 const mkTag = m => `<span class="mtag ${m}">${MK_M[m] || m}</span>`;
 /* معنى الألوان زي تطبيق الشريك: d-in فلوس دخلت معاه، d-out طلعت، d-to راحت لمصطفى، d-inv فاتورة/مرتجع */
-const mkDir = o => (o.t === 'cs' && !mkCsTr(o)) || (o.t === 'pay' && o.m === 'cash') ? 'd-in' : o.t === 'exp' || o.t === 'spay' ? 'd-out' : o.t === 'inv' || o.t === 'rt' ? 'd-inv' : 'd-to';
-const mkLTag = o => o.t === 'rt' ? '<span class="mtag rt">↩️ مرتجع/شغل</span>' : o.t === 'cs' ? '<span class="mtag cs">بيع كاش</span>' + (mkCsTr(o) ? ' ' + mkTag('tr') : '') : o.t === 'exp' ? '<span class="mtag exp">مصروف</span>' : o.t === 'inv' ? '<span class="mtag inv">فاتورة</span>' : mkTag(o.m || 'cash');
+const mkDir = o => (o.t === 'cs' && !mkCsTr(o)) || (o.t === 'pay' && o.m === 'cash') ? 'd-in' : o.t === 'exp' || o.t === 'spay' || o.t === 'co' ? 'd-out' : o.t === 'inv' || o.t === 'rt' || o.t === 'cp' ? 'd-inv' : 'd-to';
+const mkLTag = o => o.t === 'co' ? '<span class="mtag exp">اداله فلوس</span>' : o.t === 'rt' ? '<span class="mtag rt">↩️ مرتجع/شغل</span>' : o.t === 'cs' ? '<span class="mtag cs">بيع كاش</span>' + (mkCsTr(o) ? ' ' + mkTag('tr') : '') : o.t === 'exp' ? '<span class="mtag exp">مصروف</span>' : o.t === 'inv' ? '<span class="mtag inv">فاتورة</span>' : mkTag(o.m || 'cash');
 const mkCatNote = o => o.cat + (o.note && o.note !== o.cat ? ' — ' + o.note : '');
-const mkWhat = o => isSD(o) ? mkSdTxt(o) + ': ' + o.sname : o.t === 'rt' ? 'مرتجع/شغل: ' + o.cname + (o.note ? ' — ' + o.note : '') : o.t === 'pay' ? o.cname + ' — ' + (MK_M[o.m] || '') : o.t === 'inv' ? 'فاتورة: ' + o.cname + (mkLn(o) ? '' : ' (إجمالي بس)') : o.t === 'exp' ? 'مصروف' + mkPlTag(o) + ': ' + mkCatNote(o) : o.t === 'spay' ? 'دفعة لمورد: ' + o.sname : o.t === 'cs' ? 'بيع كاش من المصنع: ' + (o.buyer || '') + (mkCsTr(o) ? ' — تحويل' : '') : 'كاش سلّمه لك';
+const mkWhat = o => o.t === 'cp' ? 'أخد منه شغل: ' + o.cname : o.t === 'co' ? 'إدى فلوس لـ ' + o.cname : isSD(o) ? mkSdTxt(o) + ': ' + o.sname : o.t === 'rt' ? 'مرتجع/شغل: ' + o.cname + (o.note ? ' — ' + o.note : '') : o.t === 'pay' ? o.cname + ' — ' + (MK_M[o.m] || '') : o.t === 'inv' ? 'فاتورة: ' + o.cname + (mkLn(o) ? '' : ' (إجمالي بس)') : o.t === 'exp' ? 'مصروف' + mkPlTag(o) + ': ' + mkCatNote(o) : o.t === 'spay' ? 'دفعة لمورد: ' + o.sname : o.t === 'cs' ? 'بيع كاش من المصنع: ' + (o.buyer || '') + (mkCsTr(o) ? ' — تحويل' : '') : 'كاش سلّمه لك';
 /* حصّلت / راح لمصطفى / مصروف / معايا — نفس حسبة شريكك */
 function mkSums(ops) {
   let col = 0, toM = 0, sp = 0, inv = 0;
@@ -9661,8 +9683,8 @@ function mkGroups() {
     if (o.t === 'exp') { k = 'x:exp'; name = 'مصاريف السوق'; }
     else if (o.t === 'hand') { k = 'x:hand'; name = 'كاش سلّمه لك'; }
     else if (o.t === 'cs') { k = 'x:cs'; name = 'بيع كاش من المصنع'; }
-    else { pid = mkPid(o, al); k = pid || (o.t === 'spay' ? 's:' + norm(o.sname) : 'n:' + o.cid); name = pid ? P.get(pid).name : o.t === 'spay' ? o.sname : o.cname; }
-    if (!g.has(k)) g.set(k, {k, kind: o.t === 'inv' || o.t === 'rt' ? 'pay' : o.t, pid, cid: o.cid, name, nw: !pid && (o.t === 'pay' || o.t === 'inv' || o.t === 'rt' || o.t === 'spay'), ops: []});
+    else { pid = mkPid(o, al); k = o.t === 'co' ? 'co:' + (pid || o.cid) : pid || (o.t === 'spay' ? 's:' + norm(o.sname) : 'n:' + o.cid); name = pid ? P.get(pid).name : o.t === 'spay' ? o.sname : o.cname; }
+    if (!g.has(k)) g.set(k, {k, kind: o.t === 'inv' || o.t === 'rt' ? 'pay' : o.t, pid, cid: o.cid, name, nw: !pid && (o.t === 'pay' || o.t === 'inv' || o.t === 'rt' || o.t === 'spay' || o.t === 'co'), ops: []});
     g.get(k).ops.push(o);
   });
   const arr = [...g.values()];
@@ -9718,6 +9740,7 @@ function mkStatBind() {
 const MK_FOOT = {
   pay: g => g.nw ? 'اربطه بحساب وانقل' : 'انقل للحساب',
   spay: g => g.nw ? 'اربطه بحساب المورد وانقل' : 'انقل للمورد',
+  co: g => g.nw ? 'اربطه بحساب وانقل' : 'انقلها على حسابه',
   exp: () => 'سجّلها مصروف',
   hand: () => 'استلمت ✓',
   cs: () => 'سجّلها إيراد'
@@ -9729,6 +9752,7 @@ function mkGIcon(g) {
   if (g.kind === 'exp') return ['⛽', 'r'];
   if (g.kind === 'hand') return ['🤝', 'b'];
   if (g.kind === 'spay') return ['🏭', 'r'];
+  if (g.kind === 'co') return ['💸', 'r'];
   const ops = g.pend.length ? g.pend : g.ops;
   if (g.kind === 'cs') return ['💰', ops.every(o => mkCsTr(o)) ? 'b' : 'ah'];
   const pays = ops.filter(o => o.t === 'pay');
@@ -9740,7 +9764,7 @@ const mkGName = g => g.kind === 'hand' ? 'كاش سلّمهولك' : g.name;
 const mkWho = m => m === 'cash' ? MK_PN : m === 'tr' ? MK_ME : (MK_M[m] || m);
 const mkPill = o => o.t === 'pay' ? `<span class="mqp ${o.m === 'cash' ? 'ah' : 'b'}">${mkWho(o.m)}</span>`
   : o.t === 'cs' ? `<span class="mqp ${mkCsTr(o) ? 'b' : 'ah'}">بيع كاش${mkCsTr(o) ? ' · تحويل' : ''}</span>`
-  : o.t === 'spay' ? '<span class="mqp r">دفعة لمورد</span>' : o.t === 'exp' ? `<span class="mqp r">مصروف${mkPlTag(o)}</span>`
+  : o.t === 'co' ? '<span class="mqp r">اداله فلوس</span>' : o.t === 'spay' ? '<span class="mqp r">دفعة لمورد</span>' : o.t === 'exp' ? `<span class="mqp r">مصروف${mkPlTag(o)}</span>`
   : o.t === 'hand' ? '<span class="mqp b">تسليم</span>' : o.t === 'inv' ? '<span class="mqp y">فاتورة</span>' : isSD(o) ? `<span class="mqp y">${mkSdTxt(o)}</span>` : '<span class="mqp y">مرتجع/شغل</span>';
 const mkWhen = o => (isoOf(o.ts) !== todayISO() ? dispDate(isoOf(o.ts)) + ' · ' : '') + dispTime(o.ts);
 const mkFixed = o => { const s = mkSt(o.id); return mkState(o) === 'new' && s && s.back && s.bv !== o.upd ? ' <span class="mqfx">اتصلحت</span>' : ''; };
@@ -9781,7 +9805,7 @@ function mkRowDec(g) {
   let body = '';
   if (g.kind === 'hand') body = `<p class="mqq">الفلوس دي وصلت إيدك؟</p><div class="mqbs one"><button class="mqb1" data-mv="${esc(g.k)}" type="button">✓ استلمتها</button></div>`;
   else if (p.pendPays.length) {
-    const who = g.kind === 'spay' ? 'المورد' : g.kind === 'pay' ? 'العميل' : '';
+    const who = g.kind === 'spay' ? 'المورد' : g.kind === 'pay' || g.kind === 'co' ? 'العميل' : '';
     body = (g.nw ? `<p class="mqq warn">⚠ ${who ? who + ' ده' : 'ده'} مش مربوط بحساب عندك</p>` : '')
       + `<div class="mqbs one"><button class="mqb1" data-mv="${esc(g.k)}" type="button"${p.blocked ? ' disabled' : ''}>${g.nw ? 'اختار حسابه وانقل' : p.docs.length ? 'انقل الدفعات' : MK_FOOT[g.kind](g)}</button></div>`;
   }
@@ -9831,11 +9855,11 @@ function mkNtBox() {
   const L = mkNtList(); if (!L.length) return '';
   const al = mkAlias();
   const row = ({o, k}) => {
-    const pid = mkPid(o, al), nm = pid ? P.get(pid).name : o.t === 'inv' ? o.cname : o.sname, tt = o.t === 'inv' ? 'فاتورة' : mkSdTxt(o), s = mkSt(o.id), rec = mkRec(o), dup = k === 'wait' && pid && !rec && mkDupOf(o, pid);
+    const pid = mkPid(o, al), nm = pid ? P.get(pid).name : isSupO(o) ? o.sname : o.cname, tt = o.t === 'inv' ? 'فاتورة' : mkSdTxt(o), s = mkSt(o.id), rec = mkRec(o), dup = k === 'wait' && pid && !rec && mkDupOf(o, pid);
     const ls = mkDocLines(o).map(l => `${l.name} ${fmtQ(l.qty)} ${l.unit} × ${fmtP(l.price)}`).join('، ');
-    const w = k === 'new' ? `سجّل ${tt} ودخلت حسابه` : k === 'del' ? `مسح ${tt}${rec && rec.del ? ' واتشالت من حسابه' : ' — امسحها من حسابه بإيدك'}` : k === 'edit' ? (s && s.dv !== o.upd ? `عدّل ${tt} — انت كنت عدّلتها، ظبطها بإيدك` : `عدّل ${tt} واتعدّلت في حسابه`)
-      : `${tt} مدخلتش لوحدها: ${isLocked(isoOf(o.ts)) ? 'الفترة مقفولة' : dup ? '🔁 عندك فاتورة بنفس المبلغ في نفس اليوم' : pid ? 'كنت شلتها من حسابه' : o.t === 'inv' ? 'العميل مش في حساباتك' : 'المورد مش في حساباتك'}`;
-    return `<div class="mqg${k === 'wait' ? ' dec' : ''}" data-nt="${esc(o.id)}" role="button" tabindex="0">${mkHead(o.t === 'srt' ? '↩' : '🧾', k === 'wait' || k === 'del' ? 'r' : 'y', esc(nm), `${esc(w)} · ${mkWhen(o)}${ls ? '<br>' + esc(ls) : ''}`, o.amt)}${k === 'wait' ? `<div class="mqbs"><button class="mqb1" data-sdin="${esc(o.id)}" type="button">${dup ? 'دخّلها برضه' : 'دخّلها'}</button><button class="mqb2" data-sdig="${esc(o.id)}" type="button">${dup ? 'دي نفسها، تجاهلها' : 'تجاهلها'}</button></div>` : ''}</div>`;
+    const w = k === 'new' && o.t === 'cp' ? 'أخد منه شغل، ونزل من حسابه' : k === 'new' ? `سجّل ${tt} ودخلت حسابه` : k === 'del' ? `مسح ${tt}${rec && rec.del ? ' واتشالت من حسابه' : ' — امسحها من حسابه بإيدك'}` : k === 'edit' ? (s && s.dv !== o.upd ? `عدّل ${tt} — انت كنت عدّلتها، ظبطها بإيدك` : `عدّل ${tt} واتعدّلت في حسابه`)
+      : `${tt} مدخلتش لوحدها: ${isLocked(isoOf(o.ts)) ? 'الفترة مقفولة' : dup ? (o.t === 'cp' ? '🔁 مسجّل شغل منه بنفس المبلغ في نفس اليوم' : '🔁 عندك فاتورة بنفس المبلغ في نفس اليوم') : pid && !rec && o.t === 'cp' && isPtnCust(pid) ? 'ده عميل شراكة، فشغله مش هيبان في حساب الشريك' : pid ? 'كنت شلتها من حسابه' : isSupO(o) ? 'المورد مش في حساباتك' : 'العميل مش في حساباتك'}`;
+    return `<div class="mqg${k === 'wait' ? ' dec' : ''}" data-nt="${esc(o.id)}" role="button" tabindex="0">${mkHead(o.t === 'srt' ? '↩' : o.t === 'cp' ? '📦' : '🧾', k === 'wait' || k === 'del' ? 'r' : 'y', esc(nm), `${esc(w)} · ${mkWhen(o)}${ls ? '<br>' + esc(ls) : ''}`, o.amt)}${k === 'wait' ? `<div class="mqbs"><button class="mqb1" data-sdin="${esc(o.id)}" type="button">${dup ? 'دخّلها برضه' : 'دخّلها'}</button><button class="mqb2" data-sdig="${esc(o.id)}" type="button">${dup ? 'دي نفسها، تجاهلها' : 'تجاهلها'}</button></div>` : ''}</div>`;
   };
   return `<section class="mqsec need" id="mqNt"><div class="mqsh"><b>🔔 إشعارات <small>${L.length}</small></b>${L.some(x => x.k !== 'wait') ? '<button class="btn line sm" id="mkNtOk" type="button" style="width:auto;flex:none;padding:0 14px">تمام ✓</button>' : ''}</div>${L.map(row).join('')}</section>`;
 }
@@ -9926,8 +9950,8 @@ function mkArch() {
   const day = mkLive().filter(inR), ops = day.filter(mkDone).sort((a, b) => b.ts - a.ts), left = day.filter(o => !mkDone(o)), s = mkSums(day);
   const per = {day: 'اليوم', week: 'الأسبوع', month: 'الشهر', range: 'الفترة'}[mkAMode], perThis = mkAMode === 'range' ? 'الفترة دي' : per + ' ده';
   const prev = mkLive().filter(o => mkDone(o) && isoOf(o.ts) < f).reduce((m, o) => Math.max(m, o.ts), 0);
-  const nm = o => o.t === 'pay' || o.t === 'inv' || o.t === 'rt' ? o.cname : o.t === 'spay' || isSD(o) ? o.sname : o.t === 'exp' ? o.cat : o.t === 'cs' ? (o.buyer || 'مشتري') : 'تسليم كاش';
-  const ic = o => o.t === 'exp' ? ['⛽', 'r'] : o.t === 'spay' ? ['🏭', 'r'] : o.t === 'sinv' ? ['🧾', 'y'] : o.t === 'srt' ? ['↩', 'y'] : o.t === 'hand' ? ['🤝', 'b'] : o.t === 'inv' ? ['🧾', 'y'] : o.t === 'rt' ? ['↩', 'y'] : o.t === 'cs' ? ['💰', mkCsTr(o) ? 'b' : 'ah'] : o.m === 'cash' ? ['💵', 'ah'] : ['⇄', 'b'];
+  const nm = o => o.t === 'pay' || o.t === 'inv' || o.t === 'rt' || o.t === 'cp' || o.t === 'co' ? o.cname : isSupO(o) ? o.sname : o.t === 'exp' ? o.cat : o.t === 'cs' ? (o.buyer || 'مشتري') : 'تسليم كاش';
+  const ic = o => o.t === 'cp' ? ['📦', 'y'] : o.t === 'co' ? ['💸', 'r'] : o.t === 'exp' ? ['⛽', 'r'] : o.t === 'spay' ? ['🏭', 'r'] : o.t === 'sinv' ? ['🧾', 'y'] : o.t === 'srt' ? ['↩', 'y'] : o.t === 'hand' ? ['🤝', 'b'] : o.t === 'inv' ? ['🧾', 'y'] : o.t === 'rt' ? ['↩', 'y'] : o.t === 'cs' ? ['💰', mkCsTr(o) ? 'b' : 'ah'] : o.m === 'cash' ? ['💵', 'ah'] : ['⇄', 'b'];
   const pick = mkAMode === 'range' ? `<div class="g2" style="margin-top:8px"><div class="fld"><label>من</label><input class="inp" type="date" id="maFrom" value="${f}"></div><div class="fld"><label>إلى</label><input class="inp" type="date" id="maTo" value="${l}"></div></div>`
     : mkAMode === 'month' ? `<label style="margin-top:8px">📅 اختار شهر</label><input class="inp" type="month" id="maMonth" value="${f.slice(0, 7)}">`
     : `<label style="margin-top:8px">📅 اختار يوم</label><input class="inp" type="date" id="maDay" value="${mkDay || t}">`;
@@ -9976,7 +10000,7 @@ function mkOpMenu(o) {
     if ($('#omE')) $('#omE').onclick = () => mkAsExp(o);
     return;
   }
-  const mvTxt = o.t === 'inv' ? '📥 انقل الفاتورة' : o.t === 'rt' ? (pid ? '📥 انقلها خصم على الحساب' : 'اربطها بحساب وانقلها خصم') : o.t === 'exp' ? 'سجّلها مصروف' : o.t === 'cs' ? 'سجّلها إيراد' : o.t === 'hand' ? 'استلمت ✓' : pid ? 'انقل الدفعة دي بس' : o.t === 'spay' ? 'اربطها بحساب المورد وانقلها' : 'اربطها بحساب وانقلها';
+  const mvTxt = o.t === 'inv' ? '📥 انقل الفاتورة' : o.t === 'rt' ? (pid ? '📥 انقلها خصم على الحساب' : 'اربطها بحساب وانقلها خصم') : o.t === 'exp' ? 'سجّلها مصروف' : o.t === 'cs' ? 'سجّلها إيراد' : o.t === 'hand' ? 'استلمت ✓' : o.t === 'co' && pid ? 'انقلها على حسابه' : pid ? 'انقل الدفعة دي بس' : o.t === 'spay' ? 'اربطها بحساب المورد وانقلها' : 'اربطها بحساب وانقلها';
   modal(`<h3>${esc(mkWhat(o))} — <span class="money">${amt}</span></h3>
     <p class="hint" style="margin:-6px 0 12px">اتسجلت عند الشريك ${dispDate(isoOf(o.ts))} ${dispTime(o.ts)}${st === 'back' ? ` — 🔴 راجعة للشريك: ${esc(mkSt(o.id).back)}` : ''}</p>
     <div class="stack">
@@ -9993,7 +10017,7 @@ function mkOpMenu(o) {
 }
 function mkReturn(ops, name) {
   if (!ops.length) return;
-  modal(`<h3>رجّعها لشريكك</h3><p style="font-size:var(--f2)">${esc(name)}: ${ops.map(o => fmtP(o.amt) + ' ' + (o.t === 'pay' ? MK_M[o.m] : o.t === 'inv' ? 'فاتورة' : o.t === 'rt' ? 'مرتجع/شغل' : o.t === 'exp' ? o.cat : o.t === 'spay' ? 'دفعة مورد' : 'تسليم')).join(' + ')}</p>
+  modal(`<h3>رجّعها لشريكك</h3><p style="font-size:var(--f2)">${esc(name)}: ${ops.map(o => fmtP(o.amt) + ' ' + (o.t === 'pay' ? MK_M[o.m] : o.t === 'inv' ? 'فاتورة' : o.t === 'rt' ? 'مرتجع/شغل' : o.t === 'exp' ? o.cat : o.t === 'spay' ? 'دفعة مورد' : o.t === 'co' ? 'فلوس للعميل' : 'تسليم')).join(' + ')}</p>
     <div class="fld"><label>اكتبله إيه الغلط (هيظهرله عنده)</label><input class="inp" id="rtN" autocomplete="off" placeholder="مثلاً: المبلغ 4,500 مش 5,000"></div>
     <div class="g2"><button class="btn red" id="rtOk" type="button">رجّعها</button><button class="btn line" id="rtX" type="button">إلغاء</button></div>`);
   $('#rtX').onclick = closeModal;
@@ -10096,8 +10120,8 @@ const mkDocSig = e => JSON.stringify([e.date, e.party, (e.lines || []).map(l => 
 function mkSupDocPut(o, pid) {
   const ls = mkDocLines(o); if (!ls.length) return false;
   let rec = mkRec(o);
-  const doc = {kind: o.t === 'sinv' ? 'pur' : 'rpur', date: isoOf(o.ts), no: '', lines: ls, disc: 0, note: 'من ' + MK_PN + ' (السوق)'};
-  doc.desc = docDesc(doc);
+  const doc = {kind: o.t === 'srt' ? 'rpur' : 'pur', date: isoOf(o.ts), no: '', lines: ls, disc: 0, note: 'من ' + MK_PN + ' (السوق)'};
+  doc.desc = docDesc(Object.assign({party: pid}, doc));
   if (rec) { (rec.hist = rec.hist || []).push(snapshot(rec)); rec.del = false; delete rec.delAt; Object.assign(rec, doc, {party: pid}); applyAmounts(rec); }
   else { rec = addEntry(Object.assign({party: pid, id: 'e_mk_' + o.id}, doc)); applyAmounts(rec); }
   rec.mkSig = mkDocSig(rec); touch(rec);
@@ -10108,10 +10132,10 @@ function mkSupDocPut(o, pid) {
 function mkSdIn(o) {
   if (!o || o.del || mkState(o) !== 'new') return;
   if (isLocked(isoOf(o.ts))) return lockToast();
-  const inv = o.t === 'inv', sec = inv ? 'mkt' : 'sup';   // فاتورة العميل ببنودها (26/11/2026): نفس الطريقة على عملاء السوق
+  const inv = o.t === 'inv', sec = isSupO(o) ? 'sup' : 'mkt';   // فاتورة العميل ببنودها (26/11/2026): نفس الطريقة على عملاء السوق
   const put = pid => { if (inv) mkInvPut(o, pid); else if (!mkSupDocPut(o, pid)) return toast('مفيهاش بنود سليمة'); flushSave(); closeModal(); renderMkt(); renderMkHome(); mkSync(); toast('✔ دخلت حساب ' + P.get(pid).name); };
   const pid = mkPid(o); if (pid) return put(pid);
-  mkLinkModal({name: inv ? o.cname : o.sname}, sec, to => put(mkEnsureParty(sec, to)));
+  mkLinkModal({name: isSupO(o) ? o.sname : o.cname}, sec, to => put(mkEnsureParty(sec, to)));
 }
 /* "انقل كل الفواتير" (بطلبه 23/10/2026): كل فواتير الشريك المستنية بالإجمالي مرة واحدة، والبنود بعدين.
    العميل الجديد (مش مربوط بحساب) والفترة المقفولة بيفضلوا في الوارد يتنقلوا لوحدهم */
@@ -10154,16 +10178,16 @@ function nlModal(ev) {
 const mkCnt = d => Object.values(mkDb().ops).filter(o => o.t === 'cnt' && !o.del && o.day === d).sort((a, b) => b.upd - a.upd)[0] || null;
 const mkCntLine = (k, now) => `<div class="mkcnt ${k.amt === k.sys ? 'ok' : 'bad'}">🔒 ${now ? 'شريكك قفّل يومه النهارده' : 'شريكك قفّل اليوم ده'} (${dispTime(k.ts)}): عدّ <b>${fmtP(k.amt)}</b>${k.amt === k.sys ? ' — مظبوط ✓' : ` والمفروض <b>${fmtP(k.sys)}</b> — <b>${k.amt < k.sys ? 'ناقص' : 'زيادة'} ${fmtP(Math.abs(k.amt - k.sys))}</b>`}</div>`;
 /* ---------- "انقل كل الجاهز": دفعات (كاش أو تحويل) ودفعات موردين لحسابات متربطة، وبيع كاش. بشاشة تأكيد واحدة ---------- */
-const mkReady = () => { const al = mkAlias(); return mkPending().filter(o => (o.t === 'cs' || ((o.t === 'pay' || o.t === 'spay') && mkPid(o, al))) && mkArrived(o) && !isLocked(isoOf(o.ts))).sort((a, b) => a.ts - b.ts); };
+const mkReady = () => { const al = mkAlias(); return mkPending().filter(o => (o.t === 'cs' || ((o.t === 'pay' || o.t === 'spay' || o.t === 'co') && mkPid(o, al))) && mkArrived(o) && !isLocked(isoOf(o.ts))).sort((a, b) => a.ts - b.ts); };
 function mkBulk() {
   ensureMktVault();
   const ops = mkReady(); if (!ops.length) return;
   const al = mkAlias(), by = new Map();
-  ops.forEach(o => { const k = o.t === 'cs' ? 'x:cs' : mkPid(o, al); if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
+  ops.forEach(o => { const k = o.t === 'cs' ? 'x:cs' : (o.t === 'co' ? 'co:' : '') + mkPid(o, al); if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
   const isTr = o => (o.t === 'pay' && o.m !== 'cash') || mkCsTr(o), hasTr = ops.some(isTr), tot = ops.reduce((s, o) => s + o.amt, 0);
   modal(`<h3>⚡ انقل كل الجاهز</h3>
     
-    <div class="mkbl">${[...by.entries()].map(([k, L]) => `<div class="mkbg"><div class="mkbgh"><b>${k === 'x:cs' ? '💰 بيع كاش من المصنع' : (L[0].t === 'spay' ? '🏭 ' : '') + esc(P.get(k).name)}</b><b class="money">${fmtP(L.reduce((s, o) => s + o.amt, 0))}</b></div>
+    <div class="mkbl">${[...by.entries()].map(([k, L]) => `<div class="mkbg"><div class="mkbgh"><b>${k === 'x:cs' ? '💰 بيع كاش من المصنع' : (L[0].t === 'spay' ? '🏭 ' : L[0].t === 'co' ? '💸 ' : '') + esc(P.get(mkPid(L[0], al)).name)}</b><b class="money">${fmtP(L.reduce((s, o) => s + o.amt, 0))}</b></div>
       ${L.map(o => `<div class="mkbr"><span>${mkLTag(o)}${o.t === 'exp' ? ' <small>' + esc(o.cat) + '</small>' : ''}${o.t === 'cs' && o.buyer ? ' <small>' + esc(o.buyer) + '</small>' : ''}</span><span><b class="money">${fmtP(o.amt)}</b> <small class="tm">${dispDate(isoOf(o.ts))}</small></span></div>`).join('')}</div>`).join('')}</div>
     ${hasTr ? `<div class="fld"><label>التحويلات تدخل خزنة</label><select class="inp" id="mbV">${vaultOpts(mkVaultFor('tr'), 'من غير خزنة (في حساب العميل بس)')}</select></div>` : ''}
     <div class="mfoot"><div class="dtot"><span>الإجمالي</span><b>${fmtP(tot)}</b></div>
@@ -10175,7 +10199,7 @@ function mkBulk() {
     let n = 0;
     by.forEach((L, k) => {
       const pays = L.filter(o => o.t === 'pay'), grp = pays.length > 1 ? 'g_' + pays[0].id : '';   // دفعات نفس العميل = "دفعة" واحدة في حسابه
-      L.forEach(o => { if (mkMove(o, {pid: o.t === 'cs' ? '' : k, amt: o.amt, date: isoOf(o.ts), vault: isTr(o) ? (mkCsTr(o) && !tv ? mkCsVault() : tv) : MKV, to: '', grp: o.t === 'pay' ? grp : ''})) n++; });
+      L.forEach(o => { if (mkMove(o, {pid: o.t === 'cs' ? '' : mkPid(o, al), amt: o.amt, date: isoOf(o.ts), vault: isTr(o) ? (mkCsTr(o) && !tv ? mkCsVault() : tv) : MKV, to: '', grp: o.t === 'pay' ? grp : ''})) n++; });
     });
     if (hasTr) db.cfg.mkv = Object.assign({}, db.cfg.mkv, {tr: tv});
     saveDB(); closeModal(); renderMkt(); renderMkHome(); mkSync();
@@ -10190,11 +10214,11 @@ const mkCashOp = o => o.t === 'cs' ? !mkCsTr(o) : o.t !== 'pay' || o.m === 'cash
 function mkConfirm(ops, to) {
   ensureMktVault();
   const kind = ops[0].t, name = to.pid ? P.get(to.pid).name : to.newName;
-  const title = kind === 'rt' ? 'تأكيد المرتجع / الشغل (خصم على الحساب)' : kind === 'cs' ? 'تأكيد البيع الكاش' : kind === 'exp' ? 'تأكيد المصروف' : kind === 'hand' ? 'تأكيد الاستلام' : 'تأكيد النقل للحسابات';
-  const who = kind === 'cs' ? '<b>بيع كاش من المصنع</b>' + (ops.every(mkCsTr) ? ' (اتحوّل لك)' : ops.some(mkCsTr) ? '' : ' (الفلوس مع شريكك)') : kind === 'exp' ? `من ${esc(MK_PN)} ← بند <b>${esc([...new Set(ops.map(mkExpCatName))].join('، '))}</b>` : kind === 'hand' ? '<b>كاش من شريكك</b> ← بيدخل خزنتك' : `${kind === 'spay' ? 'من' : 'من'} <b>${esc(name)}</b>${to.newName ? ` <span class="nwt">${kind === 'spay' ? 'حساب مورد جديد' : 'حساب جديد في عملاء السوق'}</span>` : ''}`;
+  const title = kind === 'rt' ? 'تأكيد المرتجع / الشغل (خصم على الحساب)' : kind === 'cs' ? 'تأكيد البيع الكاش' : kind === 'exp' ? 'تأكيد المصروف' : kind === 'hand' ? 'تأكيد الاستلام' : kind === 'co' ? 'تأكيد فلوس اداها لعميل' : 'تأكيد النقل للحسابات';
+  const who = kind === 'cs' ? '<b>بيع كاش من المصنع</b>' + (ops.every(mkCsTr) ? ' (اتحوّل لك)' : ops.some(mkCsTr) ? '' : ' (الفلوس مع شريكك)') : kind === 'exp' ? `من ${esc(MK_PN)} ← بند <b>${esc([...new Set(ops.map(mkExpCatName))].join('، '))}</b>` : kind === 'hand' ? '<b>كاش من شريكك</b> ← بيدخل خزنتك' : `${kind === 'co' ? 'لـ' : 'من'} <b>${esc(name)}</b>${to.newName ? ` <span class="nwt">${kind === 'spay' ? 'حساب مورد جديد' : 'حساب جديد في عملاء السوق'}</span>` : ''}`;
   const key = o => o.t === 'pay' ? o.m : mkCsTr(o) ? 'tr' : o.t;
   modal(`<h3>${title}</h3>
-    <p style="margin-bottom:8px">${ops.length > 1 ? `${ops.length} عمليات` : 'عملية'} ${kind === 'spay' ? 'دفعة لمورد' : kind === 'pay' ? 'دفعة' : kind === 'rt' ? 'مرتجع/شغل' : ''} ${who}</p>
+    <p style="margin-bottom:8px">${ops.length > 1 ? `${ops.length} عمليات` : 'عملية'} ${kind === 'spay' ? 'دفعة لمورد' : kind === 'pay' ? 'دفعة' : kind === 'rt' ? 'مرتجع/شغل' : kind === 'co' ? 'فلوس' : ''} ${who}</p>${kind === 'co' ? `<p class="hint" style="margin:-4px 0 8px">بتطلع من الكاش اللي مع ${MK_PN} وبتتحسب على العميل، ومش مصروف.</p>` : ''}
     ${ops.map((o, i) => `<div class="mvr" data-i="${i}"><div class="mvh">${mkLTag(o)} <small>${o.t === 'exp' ? esc(o.cat) + ' — ' : ''}${(o.t === 'exp' || o.t === 'rt') && o.note && o.note !== o.cat ? esc(o.note) + ' — ' : ''}${o.t === 'cs' && o.buyer ? esc(o.buyer) + ' — ' : ''}اتسجلت ${dispTime(o.ts)}${isoOf(o.ts) !== todayISO() ? ' — ' + dispDate(isoOf(o.ts)) : ''}</small></div>
       <div class="g2"><div class="fld"><label>المبلغ</label><input class="inp num" data-f="amt" value="${fmtP(o.amt)}"></div>
         ${o.t === 'rt' ? `<div class="fld"><label>الخزنة</label><div class="mkcash">↩️ من غير خزنة</div><input type="hidden" data-f="v" value=""></div>`
@@ -10222,7 +10246,7 @@ function mkConfirm(ops, to) {
       if (r.o.t === 'hand' && (!r.to || isMkv(r.to))) return toast('اختار الخزنة اللي استلمت فيها');
     }
     let pid = to.pid || '';
-    if (kind === 'pay' || kind === 'spay' || kind === 'rt') pid = mkEnsureParty(kind === 'spay' ? 'sup' : 'mkt', to);
+    if (kind === 'pay' || kind === 'spay' || kind === 'rt' || kind === 'co') pid = mkEnsureParty(kind === 'spay' ? 'sup' : 'mkt', to);
     let n = 0;
     const grp = kind === 'pay' && rows.length > 1 ? 'g_' + ops[0].id : '';   // دفعات نفس العميل اللي اتنقلت مع بعض = "دفعة" واحدة في حسابه
     rows.forEach(r => { if (mkMove(r.o, {pid, pl: r.pl, amt: r.amt, date: r.date, vault: r.vault, to: r.to, grp})) n++; db.cfg.mkv = Object.assign({}, db.cfg.mkv, {[key(r.o)]: r.vault}, r.o.t === 'hand' ? {handTo: r.to} : {}); });
@@ -10331,17 +10355,18 @@ function daySum(d) {
 /* ملخص فترة (اليوم والأسبوع والشهر). detail = المصروفات متقسمة بالبند */
 function rangeSum(f, to, head, end, detail) {
   const t = tradeSums(f, to), cs = cashSums(f, to);
-  let col = 0, paid = 0;
-  for (const e of db.entries) { if (e.del || !isPay(e) || e.date < f || e.date > to) continue; const p = P.get(e.party); if (!p || p.noTot) continue; if (e.kind === 'pay') col += e.amt; else paid += e.amt; }
+  let col = 0, paid = 0, gave = 0;
+  for (const e of db.entries) { if (e.del || !isPay(e) || e.date < f || e.date > to) continue; const p = P.get(e.party); if (!p || p.noTot) continue; if (e.kind === 'pay') col += e.amt; else if (isGave(e)) gave += e.amt; else paid += e.amt; }
   const nx = new Date(to + 'T12:00:00'); nx.setDate(nx.getDate() + 1);
   const L = [head, `🧾 مبيعات: ${fmtP(t.sales + cs.cs)}`, `💵 تحصيل من العملاء: ${fmtP(col)}`, `🏭 دفعت للموردين: ${fmtP(paid)}`, `📤 مصروفات: ${fmtP(cs.exp + cs.part)}`];
   if (detail) [...cs.byCat].filter(([k]) => k.startsWith('− ')).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => L.push(`   • ${k.slice(2)}: ${fmtP(v)}`));
   if (detail && cs.part) L.push(`   • الشركاء: ${fmtP(cs.part)}`);
+  if (gave) L.push(`💸 فلوس اديناها لعملاء: ${fmtP(gave)}`);
   if (t.purch) L.push(`📦 مشتريات: ${fmtP(t.purch)}`);
   if (cs.inc - cs.cs) L.push(`📥 إيرادات تانية: ${fmtP(cs.inc - cs.cs)}`);
   L.push(`💰 رصيد الخزن ${end}: ${fmtP(vaultBal('', isoOf(nx.getTime())))}`);
   const n = mkCreds() ? mkPending().length : 0; if (n) L.push(`📥 وارد السوق مستني تنقله: ${n}`);
-  return {text: L.join('\n'), empty: !t.sales && !t.purch && !col && !paid && !cs.exp && !cs.part && !cs.inc};
+  return {text: L.join('\n'), empty: !t.sales && !t.purch && !col && !paid && !gave && !cs.exp && !cs.part && !cs.inc};
 }
 /* آخر أسبوع خلص: من الجمعة للخميس، وبيخلص الخميس 8 بالليل */
 function weekDone(now) {
@@ -10362,7 +10387,7 @@ function monthDone(now) {
 function monthSheet(M) {
   const [y, mo] = M.m.split('-').map(Number), pa = new Date(y, mo - 2, 1, 12), pm = isoOf(pa.getTime()).slice(0, 7);
   const pf = pm + '-01', pt = isoOf(new Date(y, mo - 1, 0, 12).getTime()), pName = MONTHS[pa.getMonth()];
-  const pays = (f, to) => { let col = 0, paid = 0; for (const e of db.entries) { if (e.del || !isPay(e) || e.date < f || e.date > to) continue; const p = P.get(e.party); if (!p || p.noTot) continue; if (e.kind === 'pay') col += e.amt; else paid += e.amt; } return {col, paid}; };
+  const pays = (f, to) => { let col = 0, paid = 0, gave = 0; for (const e of db.entries) { if (e.del || !isPay(e) || e.date < f || e.date > to) continue; const p = P.get(e.party); if (!p || p.noTot) continue; if (e.kind === 'pay') col += e.amt; else if (isGave(e)) gave += e.amt; else paid += e.amt; } return {col, paid, gave}; };
   const a = profitOf(M.f, M.to), b = profitOf(pf, pt), ca = pays(M.f, M.to), cb = pays(pf, pt);
   /* السهم بيقول طالع ولا نازل عن الشهر اللي فات، ومن غير نسبة لو الشهر اللي فات صفر */
   const cmp = (x, y0) => !y0 || x === y0 ? '' : ` (${x > y0 ? '▲' : '▼'} ${Math.round(Math.abs(x - y0) * 100 / Math.abs(y0))}% عن ${pName})`;
@@ -10370,7 +10395,7 @@ function monthSheet(M) {
   const L = [`📅 ملخص شهر ${MONTHS[mo - 1]} ${y}`,
     `🧾 مبيعات: ${fmtP(a.sales)}${cmp(a.sales, b.sales)}`,
     `💵 تحصيل من العملاء: ${fmtP(ca.col)}${cmp(ca.col, cb.col)}`,
-    `🏭 دفعت للموردين: ${fmtP(ca.paid)}`];
+    `🏭 دفعت للموردين: ${fmtP(ca.paid)}`, ...(ca.gave ? [`💸 فلوس اديناها لعملاء: ${fmtP(ca.gave)}`] : [])];
   if (a.purch) L.push(`📦 مشتريات: ${fmtP(a.purch)}${cmp(a.purch, b.purch)}`);
   L.push(`📤 مصروفات: ${fmtP(a.exp)}${cmp(a.exp, b.exp)}`);
   [...a.byCat].filter(([k]) => k.startsWith('− ')).sort((p, q) => q[1] - p[1]).slice(0, 6).forEach(([k, v]) => L.push(`   • ${k.slice(2)}: ${fmtP(v)}`));
@@ -10399,7 +10424,7 @@ function monthSheet(M) {
   const nx = new Date(M.to + 'T12:00:00'); nx.setDate(nx.getDate() + 1);
   L.push('', `💰 رصيد الخزن آخر الشهر: ${fmtP(vaultBal('', isoOf(nx.getTime())))}`);
   const n = mkCreds() ? mkPending().length : 0; if (n) L.push(`📥 وارد السوق مستني تنقله: ${n}`);
-  return {text: L.join('\n'), empty: !a.sales && !a.purch && !ca.col && !ca.paid && !a.exp && !a.part && !a.inc};
+  return {text: L.join('\n'), empty: !a.sales && !a.purch && !ca.col && !ca.paid && !ca.gave && !a.exp && !a.part && !a.inc};
 }
 /* الصبح: الفواتير اللي اتنقلت من السوق وبنودها لسه متكتبتش، والوارد اللي لسه متنقلش */
 function nlSum() {

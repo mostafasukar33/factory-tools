@@ -219,6 +219,8 @@ function range() {
 /* ---------- الجمع. KIND زي KINDS في lib/stats-link.js، والمعادلات زي profitOf (الحسابات بتقارنهم قبل ما تبعت) ---------- */
 const INV = 0, RINV = 1, ADJ = 2, PAY = 3, PUR = 6, RPUR = 7, PPAY = 8;
 const KN = ['فاتورة', 'مرتجع', 'خصم أو تسوية', 'دفعة', 'شيك مرتجع', 'حركة قديمة', 'فاتورة شرا', 'مرتجع للمورد', 'دفعة للمورد'];
+/* شغل أخدناه من عميل أو فلوس اديناهاله (بطلبه 1/1/2027، isGot/isGave في الحسابات): حركات شرا ودفع على حساب عميل. مش بيع ولا تحصيل */
+const own = x => x[2] >= PUR && !sup(x[1]), kn = x => own(x) ? x[2] === PPAY ? 'اديناه فلوس' : 'أخدنا منه شغل' : KN[x[2]];
 let memo = new Map();
 const once = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
 const inc = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
@@ -230,6 +232,7 @@ function agg(f, t) {
     for (const [d, p, k, v, , L] of D.e) {
       if (d < a || d > z) continue;
       if (sup(p)) { const o = P(r.sup, p); if (k === PPAY) { r.paid += v; o.c += v; } else { o.s -= v; if (k === PUR || k === RPUR || k === ADJ) r.purch -= v; } continue; }
+      if (k >= PUR) { if (k !== PPAY) r.purch -= v; continue; }
       const o = P(r.cust, p);
       if (k === PAY) { r.col -= v; o.c -= v; } else o.s += v;
       if (k < 3) { r.sales += v; r[D.parties[p][1]] += v; }
@@ -259,10 +262,11 @@ const people = () => once('pp', () => {
 });
 /* كل حاجة عن عميل أو مورد واحد. sg بيقلب المورد علشان الموجب = الدين (عليه لينا، أو علينا له).
    s = اشترى/سحبنا (كل اللي مش دفعة، زي agg بالظبط)، c = دفع/ادّيناه، end = رصيده آخر الشهر (بالرجوع من رصيد النهارده) */
-const PERIOD0 = () => ({s: 0, c: 0, n: 0, inv: 0, ret: 0, adj: 0, oth: 0, it: new Map()});
+const PERIOD0 = () => ({s: 0, c: 0, n: 0, inv: 0, ret: 0, adj: 0, oth: 0, got: 0, gave: 0, it: new Map()});
 function put(o, x, T) {
   const v = T.sg * x[3], k = x[2];
   if (k === T.pay) { o.c -= v; return; }
+  if (!T.s && k >= PUR) { if (k === PPAY) o.gave += v; else o.got -= v; return; }
   o.s += v; if (k === T.doc) { o.n++; o.inv += v; } else if (k === T.back) o.ret -= v; else if (k === ADJ) o.adj -= v; else o.oth += v;
 }
 /* حركات كل حساب مرة واحدة لكل الحسابات (أرقامها في D.e)، الأحدث فوق */
@@ -282,14 +286,14 @@ const party = k => once('P' + k, () => {
     let z = mo(T.E[0]), a = mo(T.E.at(-1)), end = T.bal; if (z < now) z = now;
     for (let m = z; m >= a; m = mAdd(m, -1)) T.M.set(m, PERIOD0());
     for (const i of T.E) put(T.M.get(mo(i)), D.e[i], T);
-    for (const o of T.M.values()) { o.end = end; end -= o.s - o.c; o.beg = end; }
+    for (const o of T.M.values()) { o.end = end; end -= o.s - o.c - o.got + o.gave; o.beg = end; }
     T.open = end;   // رصيد أول المدة
   } else T.open = T.bal;
   return T;
 });
 const partyIn = (k, f, t) => once('Q' + [k, f, t], () => {
   const T = party(k), o = PERIOD0(), a = dn(f), z = dn(t);
-  for (const i of T.E) { const x = D.e[i], L = x[5]; if (x[0] < a || x[0] > z) continue; put(o, x, T); if (L) for (let j = 0; j < L.length; j += 3) { const y = o.it.get(L[j]) || o.it.set(L[j], [0, 0]).get(L[j]); y[0] += L[j + 1]; y[1] += L[j + 2]; } }
+  for (const i of T.E) { const x = D.e[i], L = x[5]; if (x[0] < a || x[0] > z) continue; put(o, x, T); if (L && !own(x)) for (let j = 0; j < L.length; j += 3) { const y = o.it.get(L[j]) || o.it.set(L[j], [0, 0]).get(L[j]); y[0] += L[j + 1]; y[1] += L[j + 2]; } }
   return o;
 });
 /* كل مرة الصنف ده اتاخد فيها وسعره بعد الخصم، الأحدث فوق: [يوم، سعر، كمية، رقم الحركة] */
@@ -454,7 +458,7 @@ function stateOf(p, T) {
 }
 const mHead = s => `<div class="mr mh"><span>الشهر</span><b>${s ? 'سحبت' : 'بعتله'}</b><b>${s ? 'اديته' : 'حصّلت'}</b></div>`;
 const mRow = (k, m) => { const T = party(k), o = T.M.get(m), e = o.end, z = v => v ? num(v, v < 0 ? 'neg' : '') : '<b class="n no">0</b>'; return `<button type="button" class="mr" data-a="pm:${k}:${m}"><span>${mName(m)}${m.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + m.slice(0, 4)}${D.parties[k][3] ? '' : `<small>${!e ? 'خالص' : (T.s ? (e < 0 ? 'لينا ' : 'الباقي له ') : e < 0 ? 'ليه ' : 'الباقي عليه ') + fmt(Math.abs(e))}</small>`}</span>${z(o.s)}${z(o.c)}</button>`; };
-const mv = i => { const x = D.e[i]; return [x[0], KN[x[2]], num(Math.abs(x[3]), x[2] === PAY || x[2] === PPAY ? 'pos' : ''), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), [INV, RINV, PUR, RPUR].includes(x[2]) ? 'doc:' + i : '']; };
+const mv = i => { const x = D.e[i]; return [x[0], kn(x), num(Math.abs(x[3]), x[2] === PAY || x[2] === PPAY ? 'pos' : ''), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), [INV, RINV, PUR, RPUR].includes(x[2]) ? 'doc:' + i : '']; };
 const MF = {all: null, inv: [INV, PUR], pay: [PAY, PPAY], ret: [RINV, RPUR]};
 const mvSeg = () => `<div class="seg n4">${[['all', 'الكل'], ['inv', 'فواتير'], ['pay', 'دفعات'], ['ret', 'مرتجعات']].map(([k, n]) => `<button type="button" data-a="mf:${k}" class="${mf === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const mvList = k => party(+k).E.filter(i => !MF[mf] || MF[mf].includes(D.e[i][2]));
@@ -482,7 +486,7 @@ const SHEET = {
   itemAll: () => ['الأصناف اتباعت بكام', itemRows(agg(range().f, range().t)).join('')],
   col: () => ['مين دفع', custRows(agg(range().f, range().t), 'c').join('') || '<div class="emp">مفيش تحصيل في الفترة دي</div>'],
   supMv: () => ['سحبت ودفعت', supRows(agg(range().f, range().t)).join('')],
-  paid: () => ['دفعات الموردين', moves(within(D.e).filter(x => x[2] === PPAY).map(x => [x[0], esc(D.parties[x[1]][0]), num(x[3]), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), 'p:' + x[1]]))],
+  paid: () => ['دفعات الموردين', moves(within(D.e).filter(x => x[2] === PPAY && sup(x[1])).map(x => [x[0], esc(D.parties[x[1]][0]), num(x[3]), day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), 'p:' + x[1]]))],
   ret: () => ['المرتجعات', moves(within(D.e).filter(x => x[2] === RINV).map(x => [x[0], esc(D.parties[x[1]][0]), num(-x[3]), day(x[0]), 'p:' + x[1]]))],
   late: () => ['متأخرين في الدفع', people().filter(p => p.late).sort((x, y) => y.bal - x.bal).map(p => row(esc(p.name), num(p.bal), `آخر دفعة ${days(p.ago)}${p.avg ? ` · عادته كل ${p.avg} يوم` : ''}`, 'p:' + p.i)).join('')],
   stop: () => { const y = agg(add(today(), -365), today()); return ['وقفوا شرا', people().filter(p => p.stop).sort((p, q) => (y.cust.get(q.i)?.s || 0) - (y.cust.get(p.i)?.s || 0)).map(p => row(esc(p.name), num(y.cust.get(p.i)?.s || 0), `آخر فاتورة ${days(p.iago)} · عادته كل ${p.iavg} يوم`, 'p:' + p.i)).join('')]; },
@@ -526,7 +530,7 @@ const SHEET = {
   },
   pm(v) {
     const [k, m] = v.split(':'), T = party(+k), o = T.M.get(m) || Object.assign(PERIOD0(), {beg: 0, end: 0}), s = T.s, del = D.parties[k][3], B = (n, x) => row(n + ' ' + (s ? (x < 0 ? 'لينا عنده' : 'عليك له') : x < 0 ? 'ليه عندنا' : 'عليه'), num(Math.abs(x)), '', '', null, 'tot');
-    return [`${esc(D.parties[k][0])} · ${mName(m)} ${m.slice(0, 4)}`, (del ? '' : B('أول الشهر', o.beg)) + row(s ? 'فواتير سحبتها منه' : 'فواتير بعتهاله', num(o.inv), bills(o.n)) + (o.ret ? row('مرتجعات', num(-o.ret)) : '') + (o.adj ? row('خصومات وتسويات', num(-o.adj)) : '') + (o.oth ? row('حركات تانية', num(o.oth)) : '') + (o.s !== o.inv ? row(s ? 'سحبت منه' : 'بعتله', num(o.s), 'بعد المرتجع والخصم', '', null, 'tot') : '') + row(s ? 'اديته' : 'حصّلت منه', num(o.c, 'pos')) + (del ? '' : B('آخر الشهر', o.end)) +
+    return [`${esc(D.parties[k][0])} · ${mName(m)} ${m.slice(0, 4)}`, (del ? '' : B('أول الشهر', o.beg)) + row(s ? 'فواتير سحبتها منه' : 'فواتير بعتهاله', num(o.inv), bills(o.n)) + (o.ret ? row('مرتجعات', num(-o.ret)) : '') + (o.adj ? row('خصومات وتسويات', num(-o.adj)) : '') + (o.oth ? row('حركات تانية', num(o.oth)) : '') + (o.s !== o.inv ? row(s ? 'سحبت منه' : 'بعتله', num(o.s), 'بعد المرتجع والخصم', '', null, 'tot') : '') + row(s ? 'اديته' : 'حصّلت منه', num(o.c, 'pos')) + (o.got ? row('أخدنا منه شغل', num(o.got, 'pos')) : '') + (o.gave ? row('اديناه فلوس', num(o.gave)) : '') + (del ? '' : B('آخر الشهر', o.end)) +
       '<h3>حركات الشهر</h3>' + moves(T.E.filter(i => iso(D.e[i][0]).slice(0, 7) === m).map(mv))];
   },
   pmv: k => ['حركات ' + esc(D.parties[k][0]), `<div style="padding-top:10px">${mvSeg()}</div>` + pMoves(+k, 2000)],
@@ -542,7 +546,7 @@ const SHEET = {
   },
   doc(i) {
     const x = D.e[i], L = x[5], r = []; if (L) for (let j = 0; j < L.length; j += 3) r.push(row(esc(D.items[L[j]][0] || 'من غير اسم'), num(Math.abs(L[j + 2])), `${NQ.format(Math.abs(L[j + 1]))} ${esc(D.items[L[j]][1])}${L[j + 1] ? ` × ${fmt(L[j + 2] / L[j + 1])}` : ''}`, `pi:${x[1]}:${L[j]}`));
-    return [KN[x[2]], row(esc(D.parties[x[1]][0]), num(Math.abs(x[3])), WD[dow(iso(x[0]))] + ' ' + day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), '', null, 'tot') + ([INV, RINV, PUR, RPUR].includes(x[2]) ? r.length ? '<h3>الأصناف (بعد الخصم)</h3>' + r.join('') : '<div class="emp">أصناف الفاتورة دي مش موجودة هنا</div>' : '')];
+    return [kn(x), row(esc(D.parties[x[1]][0]), num(Math.abs(x[3])), WD[dow(iso(x[0]))] + ' ' + day(x[0]) + (x[4] ? ' · ' + esc(D.S[x[4]]) : ''), '', null, 'tot') + ([INV, RINV, PUR, RPUR].includes(x[2]) ? r.length ? '<h3>الأصناف (بعد الخصم)</h3>' + r.join('') : '<div class="emp">أصناف الفاتورة دي مش موجودة هنا</div>' : '')];
   },
   find: () => ['دوّر على عميل أو مورد', `<input class="inp fi" id="fI" type="search" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="اكتب أي حتة من الاسم" aria-label="الاسم" value="${esc(fq)}"><div id="fR">${found()}</div>`, 1],
   dates: () => ['اختار الفترة', `<div class="pad"><label>من<input class="inp" type="date" id="dF" max="${today()}" value="${cf || today().slice(0, 8) + '01'}"></label><label>لحد<input class="inp" type="date" id="dT" max="${today()}" value="${ct || today()}"></label><p id="dE" class="neg" role="alert"></p><button class="btn" type="button" data-a="setDates">اعرض</button></div>`],
